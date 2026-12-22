@@ -38,10 +38,10 @@ Updated: 2026-12-22
 
 ## Build phases
 - [x] Phase 1 audit, inventory, and isolated branch
-- [ ] Phase 2 design tokens and core components
-- [ ] Phase 3 persistent WebGL engine, quality tiers, and fallback
-- [ ] Phase 4 interactive letter universe and touch physics
-- [ ] Phase 5 chat and navigation redesign
+- [x] Phase 2 design tokens and core components
+- [ ] Phase 3 persistent WebGL engine, quality tiers, and fallback (initial scene mounted; performance fallback and browser validation pending)
+- [ ] Phase 4 interactive letter universe and touch physics (drag, spring return and pointer interaction implemented; device acceptance pending)
+- [ ] Phase 5 chat and navigation redesign (observatory chat surfaces and responsive workspace navigation started)
 - [ ] Phase 6 Model Intelligence and Image Studio redesign
 - [ ] Phase 7 remaining sections
 - [ ] Phase 8 performance, accessibility, and regression pass
@@ -50,3 +50,13 @@ Updated: 2026-12-22
 ## Change log
 - Audit captured from current source files and SPEC.md / STATUS.md / DECISIONS.md.
 - No application code changed at initial audit.
+
+### 2026-12-22 implementation update
+- Added Three.js, React Three Fiber and drei dependencies for the WebGL scene. CI install will resolve and synchronize package-lock; a successful dependency install has not yet been recorded on this branch.
+- Added a lazily loaded persistent scene in the root app shell, with nebula-dark atmosphere, stars, orbital rings, wireframe horizon, metallic 3D letter artifacts and draggable pointer/touch interactions.
+- Added initial quality control (High / Balanced / Lite), with reduced-motion and low-memory mobile defaulting to Lite. Lite disables the continuous render loop and hides the WebGL scene for reduced-motion users via CSS.
+- Added shared design tokens, glass panels, portal cards, accessible focus styles and responsive desktop rail/mobile bottom navigation.
+- Rebuilt the public landing and authenticated workspace home as an intelligence observatory. Provider counts are now labelled "configured · verification needed", not "ready".
+- Restyled the existing chat shell, composer and messages without changing its API, stream parsing, history, project context or provider selection. Added a Stop control wired to the existing AbortController.
+- Original scribble octopus remains untouched; current text wordmark remains until the original artwork is supplied.
+- Not yet verified: typecheck, lint, unit tests, production build, WebGL startup, touch drag physics, FPS, 360/768/1440 screenshots, provider live status persistence, or Render deployment.
