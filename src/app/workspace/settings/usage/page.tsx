@@ -6,7 +6,9 @@ import { useEffect, useState } from "react";
 type Budget = {
   dailyCapUsd: number;
   reservedUsd: number;
+  globalReservedUsd: number;
   requests: number;
+  globalRequests: number;
   resetAt: string;
   timezone: string;
   capSource: string;
@@ -26,7 +28,7 @@ export default function UsagePage() {
   }, []);
 
   const cap = budget?.dailyCapUsd || 0;
-  const used = budget?.reservedUsd || 0;
+  const used = budget?.globalReservedUsd || 0;
   const percentage = cap > 0 ? Math.min(100, (used / cap) * 100) : 100;
   const reset = budget ? new Date(budget.resetAt).toLocaleString() : "—";
 
@@ -39,12 +41,12 @@ export default function UsagePage() {
       {error && <p role="alert" className="mt-6 rounded-xl border border-rose-400/20 bg-rose-400/[.06] p-4 text-sm text-rose-200">{error}</p>}
       {budget && <section className="mt-7 rounded-2xl border border-white/10 bg-white/[.025] p-5">
         <div className="flex items-end justify-between gap-3">
-          <div><p className="text-xs text-zinc-500">YOUR RESERVED ESTIMATE TODAY</p><p className="mt-2 text-3xl font-semibold tabular-nums">${used.toFixed(4)}</p></div>
+          <div><p className="text-xs text-zinc-500">GLOBAL RESERVED ESTIMATE TODAY</p><p className="mt-2 text-3xl font-semibold tabular-nums">${used.toFixed(4)}</p></div>
           <p className="text-right text-sm text-zinc-400">of ${cap.toFixed(2)} daily cap</p>
         </div>
         <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-violet-400" style={{ width: percentage + "%" }} /></div>
         <div className="mt-4 flex flex-wrap justify-between gap-2 text-xs text-zinc-500">
-          <span>{budget.requests} AI requests reserved today</span>
+          <span>{budget.globalRequests} AI requests reserved today · your share: ${budget.reservedUsd.toFixed(4)}</span>
           <span>{Math.max(0, cap - used).toFixed(4)} USD remaining</span>
         </div>
         <div className="mt-5 border-t border-white/10 pt-4 text-xs text-zinc-500">
