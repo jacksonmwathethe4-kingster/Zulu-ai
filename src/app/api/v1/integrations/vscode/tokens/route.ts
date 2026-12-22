@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { createPersonalAccessToken } from "@/lib/personal-access-token";
-import { consumeDistributedRateLimit } from "@/lib/rate-limit";
+import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 
 export const runtime = "nodejs";
 const deleteSchema = z.object({ id: z.string().min(1) });
