@@ -4,9 +4,12 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 
 type Conversation = { id: string; title: string; updatedAt: string };
 type Message = { id?: string; role: string; content: string };
+type Project = { id: string; name: string };
 export default function ChatPage() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [conversationId, setConversationId] = useState("");
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [selectedProjectId, setSelectedProjectId] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -27,8 +30,14 @@ export default function ChatPage() {
     const data = await response.json();
     if (!response.ok) { setError(data.error || "Could not open conversation."); return; }
     setMessages(data.conversation.messages || []);
+    setSelectedProjectId(data.conversation.projectId || "");
   }
-  useEffect(() => { loadConversations().catch(() => setError("Could not load chat history.")); }, []);
+  useEffect(() => {
+    loadConversations().catch(() => setError("Could not load chat history."));
+    fetch("/api/v1/projects", { cache: "no-store" }).then(r => r.json()).then(data => setProjects(data.projects || [])).catch(() => undefined);
+    const projectId = new URLSearchParams(window.location.search).get("projectId");
+    if (projectId) setSelectedProjectId(projectId);
+  }, []);
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
 
   async function send(event: FormEvent<HTMLFormElement>) {
@@ -44,7 +53,7 @@ export default function ChatPage() {
       const response = await fetch("/api/v1/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: content, ...(conversationId ? { conversationId } : {}) }),
+        body: JSON.stringify({ message: content, ...(conversationId ? { conversationId } : {}), ...(selectedProjectId ? { projectId: selectedProjectId } : {}) }),
         signal: abort.current.signal
       });
       if (!response.ok) {
@@ -127,6 +136,7 @@ export default function ChatPage() {
           {error && <p role="alert" className="mx-auto mt-6 max-w-3xl rounded-xl border border-rose-400/20 bg-rose-400/5 p-3 text-sm text-rose-200">{error}</p>}
         </div>
         <form onSubmit={send} className="mx-auto w-full max-w-4xl px-4 pb-5 sm:px-8">
+          {projects.length > 0 && <div className="mb-2 flex items-center gap-2"><label htmlFor="project-context" className="text-xs text-zinc-500">Project context</label><select id="project-context" value={selectedProjectId} onChange={event => { setSelectedProjectId(event.target.value); setConversationId(""); setMessages([]); setError(""); }} className="max-w-[230px] rounded-lg border border-white/10 bg-[#11111b] px-3 py-2 text-xs text-zinc-300"><option value="">No project</option>{projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}</select></div>}
           <div className="rounded-2xl border border-white/10 bg-[#11111b] p-2 focus-within:border-violet-400/50">
             <textarea value={input} onChange={event => setInput(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} rows={2} maxLength={12000} placeholder="Message ZULU AI…" className="w-full resize-none bg-transparent px-3 py-2 text-sm outline-none placeholder:text-zinc-600"/>
             <div className="flex items-center justify-between px-2 pb-1">
