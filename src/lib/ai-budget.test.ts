@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { estimateAiRequestCostUsd, estimateInputTokens, getDailySpendCapUsd } from "./ai-budget";
+import { estimateAiRequestCostUsd, estimateInputTokens, getDailySpendCapUsd } from "./ai-budget-estimates";
 
 describe("daily AI budget estimates", () => {
   afterEach(() => {
