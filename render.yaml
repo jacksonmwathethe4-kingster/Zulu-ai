@@ -42,6 +42,8 @@ services:
         sync: false
       - key: ZULU_AUTO_PROVIDER_IDS
         sync: false
+      - key: ZULU_DAILY_SPEND_CAP_USD
+        value: "0.25"
       - key: GITHUB_CLIENT_ID
         sync: false
       - key: GITHUB_CLIENT_SECRET
