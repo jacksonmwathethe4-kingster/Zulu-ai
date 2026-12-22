@@ -114,7 +114,7 @@ export default function ChatPage() {
           {messages.length === 0 ? <div className="mx-auto mt-16 max-w-2xl text-center">
             <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-violet-400/20 bg-violet-400/10 text-2xl text-violet-200">✳</div>
             <h2 className="mt-6 text-3xl font-semibold tracking-tight">What are we thinking about?</h2>
-            <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-zinc-400">ZULU AI's conversation engine is wired for streaming model responses and private chat history. A model provider key must be configured before it can answer.</p>
+            <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-zinc-400">ZULU AI&apos;s conversation engine is wired for streaming model responses and private chat history. A model provider key must be configured before it can answer.</p>
             <div className="mt-7 rounded-2xl border border-amber-400/20 bg-amber-400/[0.04] p-4 text-left text-sm text-amber-100/80">Real intelligence is not enabled yet. This workspace will not invent answers or pretend a model is connected.</div>
           </div> : <div className="mx-auto max-w-3xl space-y-7">
             {messages.map((item,index) => <article key={item.id || index} className={item.role === "user" ? "ml-auto max-w-[88%] rounded-2xl bg-white/[0.06] px-4 py-3" : "max-w-full px-1 py-2"}>
