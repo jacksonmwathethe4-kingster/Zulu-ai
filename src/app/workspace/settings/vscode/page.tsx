@@ -96,8 +96,8 @@ export default function VSCodeSettingsPage() {
       <section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
         <h2 className="font-medium">Connect in VS Code</h2>
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-xs leading-5 text-zinc-400">
-          <li>Install the ZULU AI Companion extension from the ZULU AI VSIX build artifact.</li>
-          <li>Run “ZULU AI: Connect” from the VS Code Command Palette.</li>
+          <li>Open the <a href="https://github.com/jacksonmwathethe4-kingster/Zulu-ai/actions/workflows/vscode-extension.yml" target="_blank" rel="noreferrer" className="text-violet-200 underline">VS Code Extension build workflow ↗</a>, open its latest successful run, and download the <span className="font-mono">zulu-ai-vscode-extension</span> artifact. Extract the VSIX file.</li>
+          <li>In VS Code, open Extensions → … → Install from VSIX… and choose the extracted VSIX file. Then run “ZULU AI: Connect” from the Command Palette.</li>
           <li>Enter the ZULU AI server URL and paste the one-time token.</li>
           <li>Use the ZULU AI commands to inspect the repository, plan tasks, review proposed changes and check GitHub Actions.</li>
         </ol>
