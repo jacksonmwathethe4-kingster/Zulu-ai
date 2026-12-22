@@ -82,6 +82,7 @@ describe("current provider model catalogue", () => {
     expect(ids).not.toContain("gemini-4-argon");
     expect(ids).toContain("gemini-3.8-flash");
     expect(ids).toContain("gemini-3.6-flash");
+    expect(ids).toContain("gemini-4-hydrogen");
     expect(ids).not.toContain("gemini-3.5-flash");
     expect(ids).toContain("gemini-3.5-flash-lite");
     expect(ids).toContain("gemini-4-neon");
