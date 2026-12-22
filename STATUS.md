@@ -87,3 +87,26 @@ Limitations:
 6. Complete the intelligence acceptance tests before beginning the full visual redesign.
 
 Never label a feature WORKING until its relevant live test passes. Never commit secrets, execute unapproved code, or expose private user data.
+
+## 2026-12-22 status reconciliation
+
+This section supersedes older presentation-status rows above where they conflict.
+
+### Living Universe release
+- **WORKING — deployed:** the Living Universe visual redesign is live on Render at `https://zulu-ai.onrender.com`; latest verified live commit is `38ef4d7c6a370b3c27ebb8c64033d73dee7231a9`.
+- **IMPLEMENTED — owner/device acceptance pending:** persistent Three.js/R3F observatory scene, full 3D ZULU AI wordmark, touch interactions, reduced-motion safeguards, High/Balanced/Lite quality modes, responsive navigation, redesigned chat surface, and portal styling.
+- **IMPLEMENTED — owner acceptance pending:** Image Studio generation interface and local IndexedDB history (latest 12 images). The generation endpoint calls Cloudflare FLUX Schnell; actual image generation still needs a successful live owner test and applicable account-owner cost approval.
+- Original scribble octopus artwork remains absent; do not substitute generated artwork.
+
+### Provider intelligence
+- **WORKING — owner-confirmed:** Cloudflare Workers AI is the only provider confirmed live.
+- **NEEDS CONFIGURATION:** OpenAI (`OPENAI_API_KEY`), Anthropic (`ANTHROPIC_API_KEY`), and Gemini (`GOOGLE_AI_API_KEY`) have adapters and connection-test flows, but no successful live verification is recorded. Keys must be added server-side by the adult account owner; never paste them into chat or commit them.
+- **IMPLEMENTED — CI verified, not yet in production:** PR #14 updates Anthropic's default to `claude-sonnet-5-6` and corrects the Opus/Sonnet catalogue IDs to current documented API identifiers. The production branch remains unchanged until the draft PR is reviewed and approved.
+- Automatic routing remains restricted to the server allow-list (Cloudflare by default). Do not enable paid providers for automatic routing without explicit account-owner approval.
+
+### Remaining validation and limitations
+- **PENDING:** owner checks at 360px, 768px and 1440px; touch-device drag/throw/gravity testing; measured FPS and lazy 3D chunk size; live Image Studio generation; and live connection tests for any newly configured providers.
+- Trust Panel reports infrastructure and provider states, but a complete usage ledger with provider-reported token counts and defensible cost estimates is not yet complete. Never display invented cost or usage figures.
+- VS Code extension source and CI packaging workflow exist; installation and end-to-end acceptance remain pending.
+- Full account deletion and a production hard daily spending cap remain incomplete.
+
