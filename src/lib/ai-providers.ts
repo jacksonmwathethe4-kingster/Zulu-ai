@@ -203,7 +203,9 @@ async function* readSse(response: Response, extract: (payload: unknown) => strin
   try {
     while (true) {
       const { done, value } = await reader.read();
-      buffer += decoder.decode(value || new Uint8Array(), { stream: !done }).replace(/\r\n/g, "\n");
+      buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+      // Normalize the accumulated buffer, not just this chunk: a CRLF pair may be split across reads.
+      buffer = buffer.replace(/\r\n/g, "\n");
       if (done) buffer += "\n\n";
       let boundary = buffer.indexOf("\n\n");
       while (boundary !== -1) {
