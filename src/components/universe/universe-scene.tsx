@@ -260,6 +260,77 @@ function EnergyRipple({ pulse }: { pulse: number }) {
   );
 }
 
+function WorkspaceField({ section, color }: { section: string; color: string }) {
+  const group = useRef<THREE.Group>(null);
+  useFrame((state, delta) => {
+    if (!group.current) return;
+    group.current.rotation.y += delta * 0.035;
+    group.current.rotation.z = Math.sin(state.clock.elapsedTime * 0.12) * 0.035;
+  });
+  const research = section === "research";
+  const create = section === "create";
+  const code = section === "code";
+  return (
+    <group ref={group} position={[0, 0, -2.65]}>
+      <mesh rotation={[0.8, 0.25, 0.2]}>
+        <torusGeometry args={[3.9, 0.009, 5, 160]} />
+        <meshBasicMaterial color={color} transparent opacity={0.24} />
+      </mesh>
+      <mesh rotation={[1.05, -0.3, 0.65]}>
+        <torusGeometry args={[4.35, 0.006, 5, 160]} />
+        <meshBasicMaterial color={color} transparent opacity={0.16} />
+      </mesh>
+      {research ? (
+        <group>
+          {[-1.15, 0, 1.15].map((x, index) => (
+            <mesh key={x} position={[x, Math.sin(index * 2) * 0.38, 0.1]} rotation={[0.3, index * 0.7, 0.2]}>
+              <octahedronGeometry args={[0.22 + index * 0.035, 0]} />
+              <meshBasicMaterial color={color} wireframe transparent opacity={0.72} />
+            </mesh>
+          ))}
+          <mesh rotation={[0.2, 0.4, 0.1]}>
+            <torusGeometry args={[1.35, 0.012, 6, 96]} />
+            <meshBasicMaterial color={color} transparent opacity={0.38} />
+          </mesh>
+        </group>
+      ) : create ? (
+        <group>
+          {[0, 1, 2].map(index => (
+            <mesh key={index} position={[Math.cos(index * 2.1) * 1.25, Math.sin(index * 2.1) * 0.82, 0.15]} rotation={[0.3 + index * 0.2, 0.4, index * 0.6]}>
+              <icosahedronGeometry args={[0.2 + index * 0.035, 1]} />
+              <meshBasicMaterial color={color} wireframe transparent opacity={0.7} />
+            </mesh>
+          ))}
+        </group>
+      ) : code ? (
+        <group>
+          {[-1, 0, 1].map((x, index) => (
+            <mesh key={x} position={[x * 0.9, (index - 1) * 0.72, 0.12]} rotation={[0.35, 0.55, 0.25]}>
+              <boxGeometry args={[0.36, 0.36, 0.36]} />
+              <meshBasicMaterial color={color} wireframe transparent opacity={0.62} />
+            </mesh>
+          ))}
+        </group>
+      ) : (
+        <group>
+          <mesh rotation={[0.35, 0.2, 0.1]}>
+            <torusGeometry args={[1.22, 0.012, 6, 96]} />
+            <meshBasicMaterial color={color} transparent opacity={0.4} />
+          </mesh>
+          <mesh position={[1.5, 0.75, 0.2]}>
+            <icosahedronGeometry args={[0.16, 1]} />
+            <meshBasicMaterial color={color} wireframe transparent opacity={0.7} />
+          </mesh>
+          <mesh position={[-1.45, -0.65, 0.15]}>
+            <octahedronGeometry args={[0.14, 0]} />
+            <meshBasicMaterial color={color} wireframe transparent opacity={0.7} />
+          </mesh>
+        </group>
+      )}
+    </group>
+  );
+}
+
 function World({ quality, active, section, typingPulse, scrollDepth, skipIntro, onNavigate }: { quality: Quality; active: boolean; section: string; typingPulse: number; scrollDepth: number; skipIntro: boolean; onNavigate: (href: string) => void }) {
   const ring = useRef<THREE.Group>(null);
   const gravity = useRef<GravityField>({ active: false, point: new THREE.Vector3() });
@@ -301,6 +372,16 @@ function World({ quality, active, section, typingPulse, scrollDepth, skipIntro, 
     };
   }, [gl, scene, quality]);
   const lite = quality === "lite";
+  const atmosphere: Record<string, { primary: string; secondary: string; fog: string }> = {
+    chat: { primary: "#a78bfa", secondary: "#22d3ee", fog: "#0b0818" },
+    research: { primary: "#34d399", secondary: "#67e8f9", fog: "#061512" },
+    create: { primary: "#fb7185", secondary: "#fbbf24", fog: "#180b13" },
+    code: { primary: "#60a5fa", secondary: "#2dd4bf", fog: "#07111b" },
+    projects: { primary: "#a78bfa", secondary: "#60a5fa", fog: "#0c0a18" },
+    memory: { primary: "#c4b5fd", secondary: "#67e8f9", fog: "#0b0a18" },
+    trust: { primary: "#34d399", secondary: "#22d3ee", fog: "#061512" }
+  };
+  const theme = atmosphere[section] || atmosphere.chat;
   const count = quality === "high" ? 1300 : quality === "balanced" ? 550 : 0;
   const letters = useMemo(() => [
     { letter: "Z", position: [-1.95, 0.05, 0] as [number, number, number], color: "#f5f3ff", size: 1.55 },
@@ -360,9 +441,9 @@ function World({ quality, active, section, typingPulse, scrollDepth, skipIntro, 
       <directionalLight position={[4, 5, 5]} intensity={1.8} color="#ddd6fe" />
       {!lite && <pointLight position={[-4, 1, -2]} intensity={8} color="#7c3aed" distance={12} />}
       {!lite && <pointLight position={[4, -1, 1]} intensity={5} color="#22d3ee" distance={10} />}
-      {quality !== "lite" && <Stars radius={32} depth={18} count={count} factor={3} saturation={0} fade speed={0.15} />}
-      {quality === "high" && <Sparkles count={80} scale={[12, 7, 8]} size={2.2} speed={0.15} color="#a78bfa" />}
-      <group ref={ring}>
+      {quality !== "lite" && <Stars radius={32} depth={18} count={count} factor={3} saturation={0.18} fade speed={0.15} />}
+      {quality === "high" && <Sparkles count={80} scale={[12, 7, 8]} size={2.2} speed={0.15} color={theme.primary} />}
+      {!lite && <WorkspaceField section={section} color={theme.secondary} />}\n      <group ref={ring}>
         {!lite && (
           <group position={[0, 0, -1.7]}>
             <mesh>
