@@ -488,8 +488,8 @@ function World({ quality, active, section, typingPulse, scrollDepth, skipIntro, 
           </mesh>
         </Float>}
       </group>
-      {active && <PortalConstellation section={section} onNavigate={onNavigate} />}
-      {!lite && letters.map((item, index) => <Artifact key={item.letter + item.position[0]} {...item} index={index} registry={registry} gravity={gravity} shadowTexture={shadowTexture} skipIntro={skipIntro} active={active} />)}
+      {active && section === "home" && <PortalConstellation section={section} onNavigate={onNavigate} />}
+      {active && section === "home" && !lite && letters.map((item, index) => <Artifact key={item.letter + item.position[0]} {...item} index={index} registry={registry} gravity={gravity} shadowTexture={shadowTexture} skipIntro={skipIntro} active={active} />)}
       {!lite && <mesh
         position={[0, 0, -4]}
         onPointerDown={event => {
