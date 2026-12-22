@@ -1,0 +1,58 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { getAutoProviderCandidates, getProviderCatalogue, routeTask } from "./ai-providers";
+
+const keys = [
+  "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN",
+  "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_AI_API_KEY",
+  "ZULU_AUTO_PROVIDER_IDS"
+] as const;
+const original = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+
+afterEach(() => {
+  for (const key of keys) {
+    const value = original[key];
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+});
+
+describe("provider readiness and automatic routing", () => {
+  it("reports providers as unconfigured when server keys are absent", () => {
+    for (const key of keys) delete process.env[key];
+    const providers = getProviderCatalogue();
+    expect(providers.every(provider => !provider.configured)).toBe(true);
+  });
+
+  it("keeps automatic routing limited to the default free provider", () => {
+    process.env.CLOUDFLARE_ACCOUNT_ID = "test-account";
+    process.env.CLOUDFLARE_API_TOKEN = "test-token";
+    process.env.OPENAI_API_KEY = "test-openai-key";
+    process.env.ANTHROPIC_API_KEY = "test-anthropic-key";
+    process.env.GOOGLE_AI_API_KEY = "test-google-key";
+    delete process.env.ZULU_AUTO_PROVIDER_IDS;
+
+    const candidates = getAutoProviderCandidates("write a short note");
+    expect(candidates.map(item => item.provider.id)).toEqual(["cloudflare"]);
+  });
+
+  it("prioritizes task-appropriate providers only when explicitly allow-listed", () => {
+    process.env.CLOUDFLARE_ACCOUNT_ID = "test-account";
+    process.env.CLOUDFLARE_API_TOKEN = "test-token";
+    process.env.OPENAI_API_KEY = "test-openai-key";
+    process.env.ANTHROPIC_API_KEY = "test-anthropic-key";
+    process.env.GOOGLE_AI_API_KEY = "test-google-key";
+    process.env.ZULU_AUTO_PROVIDER_IDS = "cloudflare,openai,anthropic,google";
+
+    const coding = getAutoProviderCandidates("debug this TypeScript code");
+    const research = getAutoProviderCandidates("research the latest sources");
+    expect(coding.map(item => item.provider.id)).toEqual(["anthropic", "openai", "cloudflare", "google"]);
+    expect(research.map(item => item.provider.id)).toEqual(["google", "openai", "anthropic", "cloudflare"]);
+    expect(routeTask("research the latest sources")?.taskType).toBe("research");
+  });
+
+  it("does not route to a provider just because a key variable is set when it is not allow-listed", () => {
+    process.env.OPENAI_API_KEY = "test-openai-key";
+    process.env.ZULU_AUTO_PROVIDER_IDS = "cloudflare";
+    expect(getAutoProviderCandidates("general question")).toEqual([]);
+  });
+});
