@@ -106,9 +106,13 @@ export default function ChatPage() {
           if (line.startsWith("data:")) {
             const payload = line.slice(5).trim();
             if (payload && payload !== "[DONE]") {
-              let data: { error?: string; choices?: Array<{ delta?: { content?: string } }> };
+              let data: { error?: string; meta?: { provider?: string; model?: string; taskType?: string }; choices?: Array<{ delta?: { content?: string } }> };
               try { data = JSON.parse(payload); } catch { continue; }
               if (typeof data.error === "string") throw new Error(data.error);
+              if (data.meta) {
+                const routeMeta = [data.meta.provider, data.meta.model, data.meta.taskType === "manual" ? "manual selection" : data.meta.taskType].filter(Boolean).join(" · ");
+                setMessages(current => current.map((item, index) => index === current.length - 1 ? { ...item, meta: routeMeta } : item));
+              }
               const delta = data.choices?.[0]?.delta?.content;
               if (typeof delta === "string") {
                 answer += delta;
