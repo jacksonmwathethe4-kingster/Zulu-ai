@@ -805,3 +805,107 @@ body { background: transparent; color: var(--zulu-text); }
   .zulu-spatial-transition { animation-duration: .01ms; backdrop-filter: none; }
   .zulu-spatial-transition::before,.zulu-spatial-transition::after { animation: none; }
 }
+
+
+/* Destination identities — four atmospheres, one coherent universe */
+.zulu-world-chat,
+.zulu-world-research,
+.zulu-world-create,
+.zulu-world-code {
+  --world-accent: 167,139,250;
+  --world-secondary: 34,211,238;
+  position: relative;
+  isolation: isolate;
+}
+.zulu-world-chat::before,
+.zulu-world-research::before,
+.zulu-world-create::before,
+.zulu-world-code::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  opacity: .82;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(var(--world-accent),.13), transparent 43%),
+    radial-gradient(ellipse at 100% 72%, rgba(var(--world-secondary),.075), transparent 36%);
+}
+.zulu-world-chat { --world-accent: 167,139,250; --world-secondary: 34,211,238; }
+.zulu-world-research { --world-accent: 45,212,191; --world-secondary: 132,204,22; }
+.zulu-world-create { --world-accent: 251,113,133; --world-secondary: 251,191,36; }
+.zulu-world-code { --world-accent: 96,165,250; --world-secondary: 45,212,191; }
+
+.zulu-world-research .zulu-kicker { color: rgba(153,246,228,.9); }
+.zulu-world-research .zulu-kicker::before { background: linear-gradient(90deg,#2dd4bf,#a3e635); box-shadow: 0 0 12px rgba(45,212,191,.35); }
+.zulu-world-research section.rounded-2xl,
+.zulu-world-research form.rounded-2xl,
+.zulu-world-research article.rounded-xl {
+  border-color: rgba(45,212,191,.2) !important;
+  background:
+    radial-gradient(ellipse at 100% 0%,rgba(45,212,191,.09),transparent 46%),
+    linear-gradient(145deg,rgba(10,30,31,.78),rgba(8,15,19,.76));
+}
+.zulu-world-research form.rounded-2xl:focus-within { border-color: rgba(45,212,191,.48) !important; box-shadow: 0 18px 54px rgba(20,184,166,.09); }
+.zulu-world-research button.rounded-xl { background-color: #0f766e; }
+.zulu-world-research article a { color: #99f6e4; }
+
+.zulu-world-create .zulu-kicker { color: rgba(253,164,175,.92); }
+.zulu-world-create .zulu-kicker::before { background: linear-gradient(90deg,#fb7185,#fbbf24); box-shadow: 0 0 12px rgba(251,113,133,.35); }
+.zulu-world-create section.rounded-2xl,
+.zulu-world-create form.rounded-2xl,
+.zulu-world-create article.rounded-xl {
+  border-color: rgba(251,113,133,.2) !important;
+  background:
+    radial-gradient(ellipse at 100% 0%,rgba(251,113,133,.095),transparent 46%),
+    linear-gradient(145deg,rgba(35,17,29,.8),rgba(17,11,19,.76));
+}
+.zulu-world-create input:focus,
+.zulu-world-create textarea:focus { border-color: rgba(251,113,133,.6); box-shadow: 0 0 0 3px rgba(251,113,133,.1); }
+.zulu-world-create button.bg-violet-500 { background: linear-gradient(110deg,#be456e,#b45309); }
+.zulu-world-create .text-violet-200,
+.zulu-world-create .text-violet-300 { color: #fda4af; }
+
+.zulu-world-code .zulu-kicker,
+.zulu-world-code > div > div > p:first-child { color: rgba(147,197,253,.92); }
+.zulu-world-code .zulu-kicker::before { background: linear-gradient(90deg,#60a5fa,#2dd4bf); box-shadow: 0 0 12px rgba(96,165,250,.35); }
+.zulu-world-code section.rounded-2xl,
+.zulu-world-code form.rounded-2xl,
+.zulu-world-code article.rounded-xl {
+  border-color: rgba(96,165,250,.2) !important;
+  background:
+    radial-gradient(ellipse at 100% 0%,rgba(96,165,250,.09),transparent 46%),
+    linear-gradient(145deg,rgba(12,23,39,.82),rgba(8,12,21,.78));
+}
+.zulu-world-code textarea:focus { border-color: rgba(96,165,250,.62); box-shadow: 0 0 0 3px rgba(96,165,250,.1); }
+.zulu-world-code button.bg-violet-500 { background: linear-gradient(110deg,#2563eb,#0f766e); }
+.zulu-world-code .text-violet-200,
+.zulu-world-code .text-violet-300 { color: #93c5fd; }
+
+.zulu-world-chat .zulu-chat-header { border-color: rgba(167,139,250,.2) !important; }
+.zulu-world-chat .zulu-hero-orb { filter: drop-shadow(0 0 34px rgba(139,92,246,.3)); }
+.zulu-universe-root:has(.zulu-world-research) .zulu-side-rail .zulu-rail-link.is-active,
+.zulu-universe-root:has(.zulu-world-research) .zulu-mobile-nav a.is-active {
+  color: #ccfbf1; background: linear-gradient(120deg,rgba(20,184,166,.2),rgba(132,204,22,.07));
+  box-shadow: inset 0 0 0 1px rgba(45,212,191,.28);
+}
+.zulu-universe-root:has(.zulu-world-create) .zulu-side-rail .zulu-rail-link.is-active,
+.zulu-universe-root:has(.zulu-world-create) .zulu-mobile-nav a.is-active {
+  color: #ffe4e6; background: linear-gradient(120deg,rgba(244,63,94,.2),rgba(245,158,11,.07));
+  box-shadow: inset 0 0 0 1px rgba(251,113,133,.28);
+}
+.zulu-universe-root:has(.zulu-world-code) .zulu-side-rail .zulu-rail-link.is-active,
+.zulu-universe-root:has(.zulu-world-code) .zulu-mobile-nav a.is-active {
+  color: #dbeafe; background: linear-gradient(120deg,rgba(59,130,246,.2),rgba(45,212,191,.07));
+  box-shadow: inset 0 0 0 1px rgba(96,165,250,.28);
+}
+.zulu-universe-root:has(.zulu-world-research) .zulu-quality-dot { background: #2dd4bf; box-shadow: 0 0 10px #2dd4bf; }
+.zulu-universe-root:has(.zulu-world-create) .zulu-quality-dot { background: #fb7185; box-shadow: 0 0 10px #fb7185; }
+.zulu-universe-root:has(.zulu-world-code) .zulu-quality-dot { background: #60a5fa; box-shadow: 0 0 10px #60a5fa; }
+
+@media (prefers-reduced-motion: reduce) {
+  .zulu-world-chat::before,
+  .zulu-world-research::before,
+  .zulu-world-create::before,
+  .zulu-world-code::before { opacity: .65; }
+}
