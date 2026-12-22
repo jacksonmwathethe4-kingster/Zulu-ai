@@ -10,3 +10,4 @@ coverage
 *.log
 .DS_Store
 *.tsbuildinfo
+\n# Generated native wrapper project\nandroid/\n
