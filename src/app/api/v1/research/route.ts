@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/session";
 import { getAutoProviderCandidates, generateWithProvider } from "@/lib/ai-providers";
+import { withAiBudget } from "@/lib/ai-budget";
 import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 import { auditResearchCitations } from "@/lib/research-citations";
 import { searchPublicWeb } from "@/lib/web-search";

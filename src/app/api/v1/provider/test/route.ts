@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/session";
 import { db } from "@/lib/db";
 import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 import { getProviderCatalogue, generateWithProvider, type ProviderId } from "@/lib/ai-providers";
+import { withAiBudget } from "@/lib/ai-budget";
 export const runtime = "nodejs";
 
 const schema = z.object({ providerId: z.enum(["cloudflare", "openai", "anthropic", "google"]) });
