@@ -6,9 +6,10 @@ import { Suspense, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
 type Quality = "high" | "balanced" | "lite";
-type ArtifactProps = { letter: string; position: [number, number, number]; color: string; size: number; active: boolean };
+type GravityField = { active: boolean; point: THREE.Vector3 };
+type ArtifactProps = { letter: string; position: [number, number, number]; color: string; size: number; active: boolean; index: number; registry: React.MutableRefObject<Array<THREE.Vector3 | null>>; gravity: React.MutableRefObject<GravityField> };
 
-function Artifact({ letter, position, color, size, active }: ArtifactProps) {
+function Artifact({ letter, position, color, size, active, index, registry, gravity }: ArtifactProps) {
   const group = useRef<THREE.Group>(null);
   const velocity = useRef(new THREE.Vector3());
   const home = useMemo(() => new THREE.Vector3(...position), [position]);
@@ -16,12 +17,14 @@ function Artifact({ letter, position, color, size, active }: ArtifactProps) {
   const last = useRef(new THREE.Vector3(...position));
   const dragging = useRef(false);
   const arrival = useRef(0);
+  const wasGathered = useRef(false);
   const [pressed, setPressed] = useState(false);
 
   useFrame((state, delta) => {
     if (!group.current || !active) return;
     const dt = Math.min(delta, 0.04);
     const p = group.current.position;
+    registry.current[index] = p;
     if (arrival.current < 1) {
       arrival.current = Math.min(1, arrival.current + dt / 1.35);
       const eased = 1 - Math.pow(1 - arrival.current, 3);
@@ -30,9 +33,28 @@ function Artifact({ letter, position, color, size, active }: ArtifactProps) {
     }
     if (!dragging.current) {
       velocity.current.multiplyScalar(Math.pow(0.91, dt * 60));
+      if (gravity.current.active) {
+        wasGathered.current = true;
+        const fieldPull = gravity.current.point.clone().sub(p);
+        if (fieldPull.length() < 5) velocity.current.addScaledVector(fieldPull, dt * 2.2);
+      } else {
+        if (wasGathered.current) {
+          const scatter = p.clone().sub(gravity.current.point);
+          if (scatter.length() > 0.001) velocity.current.addScaledVector(scatter.normalize(), 1.25);
+          wasGathered.current = false;
+        }
+        const pull = home.clone().sub(p);
+        if (pull.length() > 0.02) velocity.current.addScaledVector(pull, dt * (pressed ? 2.8 : 1.15));
+      }
       p.addScaledVector(velocity.current, dt);
-      const pull = home.clone().sub(p);
-      if (pull.length() > 0.02) velocity.current.addScaledVector(pull, dt * (pressed ? 2.8 : 1.15));
+      for (let otherIndex = 0; otherIndex < registry.current.length; otherIndex++) {
+        if (otherIndex === index) continue;
+        const other = registry.current[otherIndex];
+        if (!other) continue;
+        const separation = p.clone().sub(other);
+        const distance = separation.length();
+        if (distance > 0.001 && distance < 0.88) velocity.current.addScaledVector(separation.normalize(), dt * 4.5);
+      }
       if (p.distanceTo(home) < 0.018 && velocity.current.length() < 0.03) {
         p.copy(home);
         velocity.current.set(0, 0, 0);
@@ -96,6 +118,8 @@ function Artifact({ letter, position, color, size, active }: ArtifactProps) {
 
 function World({ quality, active }: { quality: Quality; active: boolean }) {
   const ring = useRef<THREE.Group>(null);
+  const gravity = useRef<GravityField>({ active: false, point: new THREE.Vector3() });
+  const registry = useRef<Array<THREE.Vector3 | null>>([]);
   const lite = quality === "lite";
   const count = quality === "high" ? 1300 : quality === "balanced" ? 550 : 0;
   const letters = useMemo(() => [
@@ -137,7 +161,25 @@ function World({ quality, active }: { quality: Quality; active: boolean }) {
           </mesh>
         </Float>}
       </group>
-      {active && letters.map(item => <Artifact key={item.letter + item.position[0]} {...item} active={active && !lite} />)}
+      {active && letters.map((item, index) => <Artifact key={item.letter + item.position[0]} {...item} index={index} registry={registry} gravity={gravity} active={active && !lite} />)}
+      {active && !lite && <mesh
+        position={[0, 0, -4]}
+        onPointerDown={event => {
+          event.stopPropagation();
+          gravity.current.active = true;
+          gravity.current.point.set(event.point.x, event.point.y, 0);
+          const canvas = event.nativeEvent.target;
+          if (canvas instanceof HTMLCanvasElement) canvas.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={event => {
+          if (gravity.current.active) gravity.current.point.set(event.point.x, event.point.y, 0);
+        }}
+        onPointerUp={event => { event.stopPropagation(); gravity.current.active = false; }}
+        onPointerCancel={() => { gravity.current.active = false; }}
+      >
+        <planeGeometry args={[100, 100]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>}
       {!lite && <mesh rotation={[-Math.PI / 2.25, 0, 0]} position={[0, -2.45, -2.8]}>
         <planeGeometry args={[30, 20, 1, 1]} />
         <meshBasicMaterial color="#312e81" wireframe transparent opacity={0.09} />
