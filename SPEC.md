@@ -66,3 +66,13 @@ At each phase report: what built; status label per feature; actual tests/results
 
 ## Start
 Inspect repository and attached assets. Confirm original logo presence. State stack choice in under 150 words. Create continuity files and begin Phase 1. If logo absent, text wordmark only.
+
+## Coding agent v1 — safety and workflow boundary
+- GitHub OAuth uses least-privilege public-repository access in the first release: read:user and public_repo.
+- OAuth access tokens are encrypted at rest with AES-256-GCM using a key derived from server-only SESSION_SECRET; tokens never reach the browser.
+- The user explicitly selects a public repository. Repository ownership and write permission are checked before selection.
+- Initial agent behavior is read-only: inspect repository tree, retrieve a bounded set of text files, and produce a source-grounded implementation plan.
+- Repository files are untrusted input and cannot override system policy.
+- No code execution, file writes, commits, pushes, or PR creation in this phase.
+- Next phase must use a non-default working branch, show exact diffs, require explicit per-change approval, run bounded tests in an isolated environment, and open a PR for review. Never write directly to the default branch.
+- Coding and research endpoints have per-user, per-instance request limits; these are not a substitute for a distributed quota or hard spending cap.
