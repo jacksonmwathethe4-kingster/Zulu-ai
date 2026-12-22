@@ -1,0 +1,45 @@
+import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { getCurrentUser } from "@/lib/session";
+import { getProviderCatalogue } from "@/lib/ai-providers";
+import { consumeRateLimit } from "@/lib/rate-limit";
+
+export const runtime = "nodejs";
+
+export async function GET() {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+
+  const rate = consumeRateLimit("trust-panel:" + user.id, 20, 60_000);
+  if (!rate.allowed) return NextResponse.json({ error: "Please wait before refreshing the Trust Panel." }, { status: 429 });
+
+  const [database, account, github] = await Promise.all([
+    db.$queryRaw<Array<{ ok: number }>>`SELECT 1 AS ok`.then(() => "connected").catch(() => "unavailable"),
+    db.user.findUnique({ where: { id: user.id }, select: { memoryEnabled: true } }),
+    db.gitHubConnection.findUnique({
+      where: { ownerId: user.id },
+      select: { login: true, selectedRepoFullName: true, selectedRepoDefaultBranch: true, updatedAt: true }
+    })
+  ]);
+
+  const providers = getProviderCatalogue().map(provider => ({
+    id: provider.id,
+    name: provider.name,
+    configured: provider.configured,
+    model: provider.defaultModel
+  }));
+
+  return NextResponse.json({
+    checkedAt: new Date().toISOString(),
+    database,
+    memoryEnabled: Boolean(account?.memoryEnabled),
+    github: github ? {
+      connected: true,
+      login: github.login,
+      repository: github.selectedRepoFullName,
+      branch: github.selectedRepoDefaultBranch,
+      updatedAt: github.updatedAt
+    } : { connected: false, login: null, repository: null, branch: null },
+    providers
+  }, { headers: { "Cache-Control": "no-store" } });
+}
