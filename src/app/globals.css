@@ -18,3 +18,17 @@ body {
 }
 button, input { font: inherit; }
 ::selection { background: #6551bb88; }
+
+.zulu-login-mark { isolation: isolate; animation: zulu-login-float 5s ease-in-out infinite; }
+.zulu-login-ring { animation: zulu-login-spin 14s linear infinite; box-shadow: 0 0 34px #8b75ff18, inset 0 0 24px #8b75ff10; }
+.zulu-login-ring--inner { animation-direction: reverse; animation-duration: 10s; }
+.zulu-login-glow { animation: zulu-login-breathe 3.8s ease-in-out infinite; }
+.zulu-login-orbit { animation: zulu-login-drift 4.5s ease-in-out infinite; }
+.zulu-login-orbit--two { animation-delay: -2s; animation-duration: 5.5s; }
+@keyframes zulu-login-spin { to { transform: rotate(360deg); } }
+@keyframes zulu-login-float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-7px) rotate(2deg); } }
+@keyframes zulu-login-breathe { 0%, 100% { opacity: .55; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.08); } }
+@keyframes zulu-login-drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-5px, 7px); } }
+@media (prefers-reduced-motion: reduce) {
+  .zulu-login-mark, .zulu-login-ring, .zulu-login-glow, .zulu-login-orbit { animation: none !important; }
+}
