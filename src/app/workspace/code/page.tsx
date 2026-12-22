@@ -13,7 +13,8 @@ type Proposal = {
   proposalToken: string; repository: string; baseBranch: string; baseSha: string;
   branch: string; provider: string; model: string; expiresInSeconds: number; changes: Change[];
 };
-type Applied = { branchUrl: string; commitUrl: string; branch: string; commitSha: string; changedFiles: string[] };\ntype PullRequest = { url: string; number: number; draft: boolean };
+type Applied = { branchUrl: string; commitUrl: string; branch: string; commitSha: string; changedFiles: string[] };
+type PullRequest = { url: string; number: number; draft: boolean };
 
 export default function CodeWorkspace() {
   const [repository, setRepository] = useState<Repository | null>(null);
@@ -22,7 +23,9 @@ export default function CodeWorkspace() {
   const [filesReviewed, setFilesReviewed] = useState<string[]>([]);
   const [provider, setProvider] = useState("");
   const [proposal, setProposal] = useState<Proposal | null>(null);
-  const [applied, setApplied] = useState<Applied | null>(null);\n  const [pullRequest, setPullRequest] = useState<PullRequest | null>(null);\n  const [creatingPr, setCreatingPr] = useState(false);
+  const [applied, setApplied] = useState<Applied | null>(null);
+  const [pullRequest, setPullRequest] = useState<PullRequest | null>(null);
+  const [creatingPr, setCreatingPr] = useState(false);
   const [busy, setBusy] = useState(false);
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState("");
@@ -165,7 +168,8 @@ export default function CodeWorkspace() {
         <h2 className="mt-1 text-lg font-semibold">{applied.branch}</h2>
         <p className="mt-2 text-xs text-zinc-400">{applied.changedFiles.length} file(s) committed. The default branch was not changed.</p>
         <div className="mt-4 flex flex-wrap gap-4 text-sm"><a className="text-emerald-200 underline" href={applied.branchUrl} target="_blank" rel="noreferrer">Review branch ↗</a><a className="text-emerald-200 underline" href={applied.commitUrl} target="_blank" rel="noreferrer">View commit ↗</a></div>
-        <p className="mt-3 break-all font-mono text-[10px] text-zinc-500">{applied.commitSha}</p>\n        {!pullRequest ? <button type="button" disabled={creatingPr} onClick={createDraftPullRequest} className="mt-4 rounded-xl border border-emerald-300/30 px-4 py-2.5 text-xs text-emerald-100 disabled:opacity-50">{creatingPr ? "Creating draft PR…" : "Create draft pull request"}</button> : <p className="mt-4 text-sm text-emerald-100">Draft PR #{pullRequest.number} created · <a className="underline" href={pullRequest.url} target="_blank" rel="noreferrer">Review on GitHub ↗</a></p>}
+        <p className="mt-3 break-all font-mono text-[10px] text-zinc-500">{applied.commitSha}</p>
+        {!pullRequest ? <button type="button" disabled={creatingPr} onClick={createDraftPullRequest} className="mt-4 rounded-xl border border-emerald-300/30 px-4 py-2.5 text-xs text-emerald-100 disabled:opacity-50">{creatingPr ? "Creating draft PR…" : "Create draft pull request"}</button> : <p className="mt-4 text-sm text-emerald-100">Draft PR #{pullRequest.number} created · <a className="underline" href={pullRequest.url} target="_blank" rel="noreferrer">Review on GitHub ↗</a></p>}
       </section>}
 
       {plan && <section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
