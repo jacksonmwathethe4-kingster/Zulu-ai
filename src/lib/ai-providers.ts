@@ -33,20 +33,23 @@ const definitions: Record<ProviderId, { name: string; key: string; defaultModel:
   anthropic: {
     name: "Anthropic Claude",
     key: "ANTHROPIC_API_KEY",
-    defaultModel: "claude-sonnet-4-5-20250929",
+    defaultModel: "claude-sonnet-5-5",
     models: [
-      { id: "claude-haiku-4-5-20251001", label: "Claude Haiku 4.5 · fast" },
-      { id: "claude-sonnet-4-5-20250929", label: "Claude Sonnet 4.5 · balanced" },
-      { id: "claude-opus-4-1-20250805", label: "Claude Opus 4.1 · advanced" }
+      { id: "claude-haiku-5-5", label: "Claude Haiku 5.5 · efficient" },
+      { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5 · advanced" },
+      { id: "claude-opus-5-5", label: "Claude Opus 5.5 · flagship" },
+      { id: "claude-fable-5-2", label: "Claude Fable 5.2 · deep reasoning" }
     ]
   },
   google: {
     name: "Google Gemini",
     key: "GOOGLE_AI_API_KEY",
-    defaultModel: "gemini-2.5-flash",
+    defaultModel: "gemini-4-argon",
     models: [
-      { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash · fast" },
-      { id: "gemini-2.5-pro", label: "Gemini 2.5 Pro · advanced" }
+      { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite · efficient" },
+      { id: "gemini-3.5-flash", label: "Gemini 3.5 Flash · balanced" },
+      { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash · fast" },
+      { id: "gemini-4-argon", label: "Gemini 4 Argon · advanced" }
     ]
   }
 };
