@@ -148,3 +148,36 @@ export async function reserveFlatAiBudget(input: {
 export async function settleAiBudgetReservation(id: string) {
   await db.aiBudgetReservation.update({ where: { id }, data: { status: "settled", settledAt: new Date() } }).catch(() => undefined);
 }
+
+export async function withAiBudget<T>(
+  input: {
+    ownerId: string;
+    providerId: string;
+    model: string;
+    messages: BudgetMessage[];
+    reason: string;
+    maxOutputTokens?: number;
+  },
+  operation: () => Promise<T>
+): Promise<T> {
+  const reservation = await reserveAiBudget(input);
+  const result = await operation();
+  await settleAiBudgetReservation(reservation.id);
+  return result;
+}
+
+export async function withFlatAiBudget<T>(
+  input: {
+    ownerId: string;
+    providerId: string;
+    model: string;
+    reason: string;
+    amountUsd: number;
+  },
+  operation: () => Promise<T>
+): Promise<T> {
+  const reservation = await reserveFlatAiBudget(input);
+  const result = await operation();
+  await settleAiBudgetReservation(reservation.id);
+  return result;
+}
