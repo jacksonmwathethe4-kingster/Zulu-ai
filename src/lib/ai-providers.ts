@@ -47,7 +47,7 @@ const definitions: Record<ProviderId, { name: string; key: string; defaultModel:
     defaultModel: "gemini-4-argon",
     models: [
       { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite · efficient" },
-      { id: "gemini-3.5-flash", label: "Gemini 3.5 Flash · balanced" },
+      { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash · balanced" },
       { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash · fast" },
       { id: "gemini-4-argon", label: "Gemini 4 Argon · advanced" }
     ]
