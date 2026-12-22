@@ -56,6 +56,23 @@ export async function POST(request: NextRequest) {
 export async function DELETE() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  const connection = await db.gitHubConnection.findUnique({ where: { ownerId: user.id } });
+  if (connection && process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET) {
+    try {
+      const basic = Buffer.from(process.env.GITHUB_CLIENT_ID + ":" + process.env.GITHUB_CLIENT_SECRET).toString("base64");
+      await fetch("https://api.github.com/applications/" + process.env.GITHUB_CLIENT_ID + "/grant", {
+        method: "DELETE",
+        headers: {
+          Accept: "application/vnd.github+json",
+          Authorization: "Basic " + basic,
+          "X-GitHub-Api-Version": "2022-11-28",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ access_token: decryptGitHubToken(connection.accessTokenEncrypted) }),
+        signal: AbortSignal.timeout(10000)
+      });
+    } catch { /* Local credentials are still deleted if remote revocation is unavailable. */ }
+  }
   await db.gitHubConnection.deleteMany({ where: { ownerId: user.id } });
   return NextResponse.json({ disconnected: true });
 }
