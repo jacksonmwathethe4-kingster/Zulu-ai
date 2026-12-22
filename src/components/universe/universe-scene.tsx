@@ -1,0 +1,154 @@
+"use client";
+
+import { Canvas, ThreeEvent, useFrame } from "@react-three/fiber";
+import { Float, RoundedBox, Sparkles, Stars, Text } from "@react-three/drei";
+import { Suspense, useMemo, useRef, useState } from "react";
+import * as THREE from "three";
+
+type Quality = "high" | "balanced" | "lite";
+type ArtifactProps = { letter: string; position: [number, number, number]; color: string; size: number; active: boolean };
+
+function Artifact({ letter, position, color, size, active }: ArtifactProps) {
+  const group = useRef<THREE.Group>(null);
+  const velocity = useRef(new THREE.Vector3());
+  const home = useMemo(() => new THREE.Vector3(...position), [position]);
+  const last = useRef(new THREE.Vector3(...position));
+  const dragging = useRef(false);
+  const [pressed, setPressed] = useState(false);
+
+  useFrame((state, delta) => {
+    if (!group.current || !active) return;
+    const dt = Math.min(delta, 0.04);
+    const p = group.current.position;
+    if (!dragging.current) {
+      velocity.current.multiplyScalar(Math.pow(0.91, dt * 60));
+      p.addScaledVector(velocity.current, dt);
+      const pull = home.clone().sub(p);
+      if (pull.length() > 0.02) velocity.current.addScaledVector(pull, dt * (pressed ? 2.8 : 1.15));
+      if (p.distanceTo(home) < 0.018 && velocity.current.length() < 0.03) {
+        p.copy(home);
+        velocity.current.set(0, 0, 0);
+      }
+    }
+    group.current.rotation.y += dt * (pressed ? 2.4 : 0.12);
+    group.current.rotation.x = THREE.MathUtils.damp(group.current.rotation.x, pressed ? 0.35 : 0, 5, dt);
+    const scale = pressed ? 1.16 : 1;
+    group.current.scale.setScalar(THREE.MathUtils.damp(group.current.scale.x, scale, 8, dt));
+    last.current.copy(p);
+  });
+
+  function start(event: ThreeEvent<PointerEvent>) {
+    event.stopPropagation();
+    dragging.current = true;
+    setPressed(true);
+    event.target.setPointerCapture?.(event.pointerId);
+  }
+  function move(event: ThreeEvent<PointerEvent>) {
+    if (!dragging.current || !group.current) return;
+    event.stopPropagation();
+    group.current.position.x = THREE.MathUtils.clamp(event.point.x, -3.8, 3.8);
+    group.current.position.y = THREE.MathUtils.clamp(event.point.y, -2.2, 2.2);
+    velocity.current.set(0, 0, 0);
+  }
+  function end(event: ThreeEvent<PointerEvent>) {
+    if (!dragging.current || !group.current) return;
+    event.stopPropagation();
+    dragging.current = false;
+    setPressed(false);
+    const p = group.current.position;
+    velocity.current.set((p.x - last.current.x) * 13, (p.y - last.current.y) * 13, 0);
+  }
+
+  return (
+    <group ref={group} position={position}>
+      <Text
+        fontSize={size}
+        letterSpacing={-0.07}
+        anchorX="center"
+        anchorY="middle"
+        color={color}
+        outlineWidth={0.012}
+        outlineColor="#a78bfa"
+        material-metalness={0.72}
+        material-roughness={0.22}
+        onPointerOver={() => setPressed(true)}
+        onPointerOut={() => { if (!dragging.current) setPressed(false); }}
+        onPointerDown={start}
+        onPointerMove={move}
+        onPointerUp={end}
+        onPointerCancel={end}
+      >
+        {letter}
+      </Text>
+    </group>
+  );
+}
+
+function World({ quality, active }: { quality: Quality; active: boolean }) {
+  const ring = useRef<THREE.Group>(null);
+  const lite = quality === "lite";
+  const count = quality === "high" ? 1300 : quality === "balanced" ? 550 : 0;
+  const letters = useMemo(() => [
+    { letter: "Z", position: [-1.95, 0.05, 0] as [number, number, number], color: "#f5f3ff", size: 1.55 },
+    { letter: "U", position: [-0.65, 0.05, 0] as [number, number, number], color: "#c4b5fd", size: 1.55 },
+    { letter: "L", position: [0.65, 0.05, 0] as [number, number, number], color: "#a5b4fc", size: 1.55 },
+    { letter: "U", position: [1.85, 0.05, 0] as [number, number, number], color: "#67e8f9", size: 1.55 }
+  ], []);
+  useFrame((state, delta) => {
+    if (ring.current && active && !lite) {
+      ring.current.rotation.z += delta * 0.025;
+      ring.current.rotation.x = Math.sin(state.clock.elapsedTime * 0.11) * 0.08;
+    }
+  });
+  return (
+    <>
+      <color attach="background" args={["#07070d"]} />
+      <fog attach="fog" args={["#07070d", 8, 23]} />
+      <ambientLight intensity={lite ? 0.7 : 0.42} />
+      <directionalLight position={[4, 5, 5]} intensity={1.8} color="#ddd6fe" />
+      {!lite && <pointLight position={[-4, 1, -2]} intensity={8} color="#7c3aed" distance={12} />}
+      {!lite && <pointLight position={[4, -1, 1]} intensity={5} color="#22d3ee" distance={10} />}
+      {quality !== "lite" && <Stars radius={32} depth={18} count={count} factor={3} saturation={0} fade speed={0.15} />}
+      {quality === "high" && <Sparkles count={80} scale={[12, 7, 8]} size={2.2} speed={0.15} color="#a78bfa" />}
+      <group ref={ring}>
+        {!lite && [2.8, 3.3].map((radius, i) => (
+          <mesh key={radius} rotation={[0.95 + i * 0.2, 0.18, i * 0.5]}>
+            <torusGeometry args={[radius, 0.008, 6, 180]} />
+            <meshBasicMaterial color={i ? "#2563eb" : "#8b5cf6"} transparent opacity={0.34} />
+          </mesh>
+        ))}
+        {!lite && <Float speed={0.5} rotationIntensity={0.12} floatIntensity={0.18}>
+          <RoundedBox args={[0.55, 0.55, 0.55]} radius={0.08} smoothness={4} position={[-3.2, 1.35, -1.3]} rotation={[0.3, 0.6, 0.2]}>
+            <meshStandardMaterial color="#171329" metalness={0.8} roughness={0.22} emissive="#6d28d9" emissiveIntensity={0.18} />
+          </RoundedBox>
+          <mesh position={[3.15, -1.15, -1.8]} rotation={[0.7, 0.3, 0.2]}>
+            <octahedronGeometry args={[0.42, 0]} />
+            <meshStandardMaterial color="#101c32" metalness={0.85} roughness={0.2} emissive="#0891b2" emissiveIntensity={0.22} wireframe />
+          </mesh>
+        </Float>}
+      </group>
+      {active && letters.map(item => <Artifact key={item.letter + item.position[0]} {...item} active={active && !lite} />)}
+      {!lite && <mesh rotation={[-Math.PI / 2.25, 0, 0]} position={[0, -2.45, -2.8]}>
+        <planeGeometry args={[30, 20, 1, 1]} />
+        <meshBasicMaterial color="#312e81" wireframe transparent opacity={0.09} />
+      </mesh>}
+    </>
+  );
+}
+
+export default function UniverseScene({ quality, active }: { quality: Quality; active: boolean }) {
+  return (
+    <Canvas
+      dpr={quality === "high" ? [1, 1.5] : [1, 1.15]}
+      frameloop={quality === "lite" ? "demand" : "always"}
+      camera={{ position: [0, 0, 8], fov: 42 }}
+      gl={{ alpha: true, antialias: quality === "high", powerPreference: "low-power" }}
+      style={{ position: "absolute", inset: 0, pointerEvents: "auto", touchAction: "pan-y" }}
+      onCreated={({ gl }) => { gl.setClearColor("#07070d", 0); }}
+    >
+      <Suspense fallback={null}>
+        <World quality={quality} active={active} />
+      </Suspense>
+    </Canvas>
+  );
+}
