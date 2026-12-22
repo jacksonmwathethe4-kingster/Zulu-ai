@@ -86,10 +86,13 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    let jobs: JobsResponse["jobs"] = [];\n    let jobDataForLogs: JobsResponse["jobs"] = [];
+    let jobs: JobsResponse["jobs"] = [];
+    let jobDataForLogs: JobsResponse["jobs"] = [];
     if (latest.id && latest.status === "completed") {
-      const jobData = await githubRequest(token, repoPath + "/actions/runs/" + latest.id + "/jobs?per_page=20") as JobsResponse;\n      jobDataForLogs = jobData.jobs || [];
-      jobs = (jobData.jobs || []).map(job => ({\n        id: job.id,
+      const jobData = await githubRequest(token, repoPath + "/actions/runs/" + latest.id + "/jobs?per_page=20") as JobsResponse;
+      jobDataForLogs = jobData.jobs || [];
+      jobs = (jobData.jobs || []).map(job => ({
+        id: job.id,
         name: job.name, status: job.status, conclusion: job.conclusion,
         steps: (job.steps || []).map(step => ({
           name: step.name, status: step.status, conclusion: step.conclusion
