@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/session";
 import { getAutoProviderCandidates, generateWithProvider } from "@/lib/ai-providers";
-import { consumeDistributedRateLimit } from "@/lib/rate-limit";
+import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 import { auditResearchCitations } from "@/lib/research-citations";
 
 export const runtime = "nodejs";
