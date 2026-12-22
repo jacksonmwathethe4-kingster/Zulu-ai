@@ -196,8 +196,14 @@ export async function generateWithProvider(input: {
 
 
 type ChatMessage = { role: string; content: string };
+export type ProviderUsage = { inputTokens?: number; outputTokens?: number; totalTokens?: number };
+type UsageCallback = (usage: ProviderUsage) => void;
 
-async function* readSse(response: Response, extract: (payload: unknown) => string | null): AsyncGenerator<string> {
+async function* readSse(
+  response: Response,
+  extract: (payload: unknown) => string | null,
+  onPayload?: (payload: unknown) => void
+): AsyncGenerator<string> {
   if (!response.ok) throw new Error("The AI provider rejected the streaming request. Check its key, model and quota.");
   if (!response.body) throw new Error("The provider returned an empty stream.");
   const reader = response.body.getReader();
@@ -220,6 +226,7 @@ async function* readSse(response: Response, extract: (payload: unknown) => strin
           if (!data || data === "[DONE]") continue;
           let payload: unknown;
           try { payload = JSON.parse(data); } catch { continue; }
+          onPayload?.(payload);
           const text = extract(payload);
           if (text) yield text;
         }
@@ -236,8 +243,9 @@ export async function* streamWithProvider(input: {
   providerId: ProviderId;
   model: string;
   messages: ChatMessage[];
+  onUsage?: UsageCallback;
 }): AsyncGenerator<string> {
-  const { providerId, model, messages } = input;
+  const { providerId, model, messages, onUsage } = input;
   let response: Response;
   if (providerId === "cloudflare" || providerId === "openai") {
     const cloudflare = providerId === "cloudflare";
@@ -251,6 +259,7 @@ export async function* streamWithProvider(input: {
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
       body: JSON.stringify({
         model, messages, stream: true, max_completion_tokens: 2048,
+        ...(!cloudflare ? { stream_options: { include_usage: true } } : {}),
         ...(cloudflare ? { chat_template_kwargs: { enable_thinking: false } } : {})
       }),
       signal: AbortSignal.timeout(90000)
@@ -261,6 +270,13 @@ export async function* streamWithProvider(input: {
       if (typeof content === "string") return content;
       if (Array.isArray(content)) return content.map(part => part.text || "").join("");
       return null;
+    }, payload => {
+      const usage = (payload as { usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } }).usage;
+      if (usage) onUsage?.({
+        inputTokens: usage.prompt_tokens,
+        outputTokens: usage.completion_tokens,
+        totalTokens: usage.total_tokens
+      });
     });
     return;
   }
@@ -281,6 +297,18 @@ export async function* streamWithProvider(input: {
     yield* readSse(response, payload => {
       const data = payload as { type?: string; delta?: { type?: string; text?: string } };
       return data.type === "content_block_delta" && data.delta?.type === "text_delta" ? data.delta.text || null : null;
+    }, payload => {
+      const data = payload as {
+        type?: string;
+        message?: { usage?: { input_tokens?: number; output_tokens?: number } };
+        usage?: { output_tokens?: number };
+      };
+      if (data.type === "message_start" && data.message?.usage) {
+        onUsage?.({ inputTokens: data.message.usage.input_tokens });
+      }
+      if (data.type === "message_delta" && data.usage) {
+        onUsage?.({ outputTokens: data.usage.output_tokens });
+      }
     });
     return;
   }
@@ -305,5 +333,12 @@ export async function* streamWithProvider(input: {
   yield* readSse(response, payload => {
     const data = payload as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
     return data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("") || null;
+  }, payload => {
+    const usage = (payload as { usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; totalTokenCount?: number } }).usageMetadata;
+    if (usage) onUsage?.({
+      inputTokens: usage.promptTokenCount,
+      outputTokens: usage.candidatesTokenCount,
+      totalTokens: usage.totalTokenCount
+    });
   });
 }
