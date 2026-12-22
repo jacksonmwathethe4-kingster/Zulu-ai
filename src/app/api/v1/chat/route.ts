@@ -6,6 +6,7 @@ import { streamWithProvider, getProviderCatalogue, getAutoProviderCandidates, ty
 import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 import { searchPublicWeb, type PublicWebResult } from "@/lib/web-search";
 import { validateChatAttachment, MAX_CHAT_ATTACHMENTS, MAX_CHAT_ATTACHMENT_TOTAL_BYTES } from "@/lib/chat-attachments";
+import { reserveAiBudget, settleAiBudgetReservation } from "@/lib/ai-budget";
 
 export const runtime = "nodejs";
 const requestSchema = z.object({
@@ -240,6 +241,13 @@ export async function POST(request: NextRequest) {
           answer = "";
           let candidateUsage: ProviderUsage = {};
           const candidateStarted = Date.now();
+          const budgetReservation = await reserveAiBudget({
+            ownerId: user.id,
+            providerId: candidate.provider.id,
+            model: candidateModel,
+            messages,
+            reason: "chat"
+          });
           try {
             let metadataSent = false;
             for await (const token of streamWithProvider({
@@ -264,6 +272,7 @@ export async function POST(request: NextRequest) {
             completed = true;
             finalUsage = candidateUsage;
             finalLatencyMs = Date.now() - candidateStarted;
+            await settleAiBudgetReservation(budgetReservation.id);
             break;
           } catch (error) {
             lastError = error;
