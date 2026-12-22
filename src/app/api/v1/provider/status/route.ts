@@ -1,21 +1,17 @@
 import { NextResponse } from "next/server";
+import { getProviderCatalogue, resolveProvider } from "@/lib/ai-providers";
 export const runtime = "nodejs";
+
 export async function GET() {
-  const cloudflareReady = Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN);
-  const baseUrl = cloudflareReady
-    ? "Cloudflare Workers AI"
-    : process.env.AI_BASE_URL || "OpenAI-compatible default";
-  const keyConfigured = Boolean(process.env.CLOUDFLARE_API_TOKEN || process.env.AI_API_KEY);
-  const model = process.env.AI_MODEL || (cloudflareReady ? "@cf/zai-org/glm-4.7-flash" : null);
-  const modelConfigured = Boolean(model);
+  const providers = getProviderCatalogue().map(provider => ({
+    ...provider,
+    status: provider.configured ? "configured" : "not_configured"
+  }));
+  const active = resolveProvider();
   return NextResponse.json({
-    configured: keyConfigured && modelConfigured && (cloudflareReady || Boolean(process.env.AI_BASE_URL || process.env.AI_API_KEY)),
-    provider: baseUrl,
-    model,
-    checks: {
-      apiKey: keyConfigured ? "configured" : "missing",
-      accountId: cloudflareReady ? "configured" : "missing",
-      model: modelConfigured ? "configured" : "missing"
-    }
+    configured: Boolean(active),
+    provider: active?.name || "No provider configured",
+    model: active?.defaultModel || null,
+    providers
   }, { headers: { "Cache-Control": "no-store" } });
 }
