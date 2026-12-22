@@ -155,14 +155,15 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
 function PortalNode({ destination, position, selected, onNavigate }: { destination: PortalDestination; position: [number, number, number]; selected: boolean; onNavigate: (href: string) => void }) {
   const group = useRef<THREE.Group>(null);
   const halo = useRef<THREE.Mesh>(null);
+  const innerRing = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
   useEffect(() => () => { document.body.style.cursor = ""; }, []);
   useFrame((_, delta) => {
     if (!group.current) return;
     const target = hovered ? 1.14 : selected ? 1.06 : 1;
     group.current.scale.setScalar(THREE.MathUtils.damp(group.current.scale.x, target, 7, delta));
-    group.current.rotation.z += delta * (hovered ? 0.16 : 0.035);
-    if (halo.current) halo.current.rotation.z -= delta * 0.08;
+    if (halo.current) halo.current.rotation.z += delta * (hovered ? 0.16 : 0.035);
+    if (innerRing.current) innerRing.current.rotation.z -= delta * 0.08;
   });
   return (
     <group
@@ -176,7 +177,7 @@ function PortalNode({ destination, position, selected, onNavigate }: { destinati
         <torusGeometry args={[0.53, 0.012, 6, 64]} />
         <meshBasicMaterial color={destination.color} transparent opacity={hovered || selected ? 0.72 : 0.28} />
       </mesh>
-      <mesh>
+      <mesh ref={innerRing}>
         <torusGeometry args={[0.39, 0.035, 10, 64]} />
         <meshBasicMaterial color={destination.color} transparent opacity={hovered || selected ? 0.95 : 0.66} />
       </mesh>
