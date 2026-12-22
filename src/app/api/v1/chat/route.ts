@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { streamWithProvider, getProviderCatalogue, routeTask, type ProviderId } from "@/lib/ai-providers";
+import { streamWithProvider, getProviderCatalogue, getAutoProviderCandidates, routeTask, type ProviderId } from "@/lib/ai-providers";
 
 export const runtime = "nodejs";
 const requestSchema = z.object({
@@ -46,12 +46,15 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Enter a valid message and model selection." }, { status: 400 });
 
   const catalogue = getProviderCatalogue();
-  const automatic = !parsed.data.providerId || parsed.data.providerId === "auto"
-    ? routeTask(parsed.data.message)
-    : null;
-  const selected = parsed.data.providerId === "auto" || !parsed.data.providerId
+  const isAutomatic = !parsed.data.providerId || parsed.data.providerId === "auto";
+  const automaticCandidates = isAutomatic ? getAutoProviderCandidates(parsed.data.message) : [];
+  const automatic = automaticCandidates[0] || null;
+  const selected = isAutomatic
     ? automatic?.provider
     : catalogue.find(item => item.id === parsed.data.providerId);
+  const providerCandidates = isAutomatic
+    ? automaticCandidates.map(item => ({ provider: item.provider, taskType: item.taskType }))
+    : selected ? [{ provider: selected, taskType: "manual" as const }] : [];
   if (!selected || !selected.configured) {
     return NextResponse.json({
       error: parsed.data.providerId === "auto" || !parsed.data.providerId
@@ -120,15 +123,36 @@ export async function POST(request: NextRequest) {
     async start(controller) {
       let answer = "";
       try {
-        for await (const token of streamWithProvider({
-          providerId: selected.id as ProviderId,
-          model,
-          messages
-        })) {
-          answer += token;
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: token } }] })}\n\n`));
+        let completed = false;
+        let lastError: unknown = null;
+        for (const candidate of providerCandidates) {
+          const candidateModel = candidate.provider.defaultModel;
+          answer = "";
+          try {
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ meta: {
+              providerId: candidate.provider.id,
+              provider: candidate.provider.name,
+              model: candidateModel,
+              taskType: candidate.taskType
+            } })}\\n\\n`));
+            for await (const token of streamWithProvider({
+              providerId: candidate.provider.id as ProviderId,
+              model: candidateModel,
+              messages
+            })) {
+              answer += token;
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: token } }] })}\\n\\n`));
+            }
+            if (!answer.trim()) throw new Error("The selected model returned no readable answer.");
+            completed = true;
+            break;
+          } catch (error) {
+            lastError = error;
+            // Never switch providers after any user-visible output has been sent.
+            if (answer.length > 0 || !isAutomatic) throw error;
+          }
         }
-        if (!answer.trim()) throw new Error("The selected model returned no readable answer.");
+        if (!completed) throw lastError instanceof Error ? lastError : new Error("No approved automatic provider could complete the request.");
         await db.message.create({
           data: { conversationId: conversation.id, role: "assistant", content: answer, model: `${selected.id}:${model}` }
         });
