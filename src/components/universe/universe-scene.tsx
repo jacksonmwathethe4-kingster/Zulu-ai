@@ -199,7 +199,9 @@ function World({ quality, active, section, typingPulse, scrollDepth }: { quality
     { letter: "Z", position: [-1.95, 0.05, 0] as [number, number, number], color: "#f5f3ff", size: 1.55 },
     { letter: "U", position: [-0.65, 0.05, 0] as [number, number, number], color: "#c4b5fd", size: 1.55 },
     { letter: "L", position: [0.65, 0.05, 0] as [number, number, number], color: "#a5b4fc", size: 1.55 },
-    { letter: "U", position: [1.85, 0.05, 0] as [number, number, number], color: "#67e8f9", size: 1.55 }
+    { letter: "U", position: [1.85, 0.05, 0] as [number, number, number], color: "#67e8f9", size: 1.55 },
+    { letter: "A", position: [-0.42, -1.08, 0] as [number, number, number], color: "#c4b5fd", size: 0.72 },
+    { letter: "I", position: [0.42, -1.08, 0] as [number, number, number], color: "#67e8f9", size: 0.72 }
   ], []);
   useFrame((state, delta) => {
     const views: Record<string, [number, number, number]> = {
