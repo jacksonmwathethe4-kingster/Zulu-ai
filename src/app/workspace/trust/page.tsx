@@ -79,7 +79,7 @@ export default function TrustPage() {
           </ul>
           <h3 className="mt-6 text-sm font-medium text-zinc-200">Known limitations</h3>
           <ul className="mt-3 space-y-3 text-xs leading-5 text-zinc-400">
-            <li>• Current request limits are per server instance; they are not a hard account spending cap.</li>
+            <li>• Request limits are shared through Neon across app instances, but they are not a hard account spending cap.</li>
             <li>• Provider configuration does not guarantee availability, quota or model access.</li>
             <li>• Research sources are public indexes; citations are not independently verified against every generated claim.</li>
             <li>• This panel reports connection state, not an independent security audit.</li>
