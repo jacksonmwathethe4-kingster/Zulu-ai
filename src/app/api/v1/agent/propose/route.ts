@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { getCurrentUserFromRequest } from "@/lib/session";
 import { decryptGitHubToken, githubRequest } from "@/lib/github-connection";
 import { generateWithProvider, getAutoProviderCandidates } from "@/lib/ai-providers";
-import { consumeDistributedRateLimit } from "@/lib/rate-limit";
+import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 import { allowedAgentPath, createProposalToken, newAgentBranch, type AgentFileChange } from "@/lib/agent-proposal";
 
 export const runtime = "nodejs";
