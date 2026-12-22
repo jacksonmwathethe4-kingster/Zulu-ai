@@ -58,7 +58,7 @@ export function getProviderCatalogue() {
     id,
     name: definitions[id].name,
     configured: isConfigured(id),
-    defaultModel: process.env[id === "cloudflare" ? "CLOUDFLARE_AI_MODEL" : id === "openai" ? "OPENAI_MODEL" : id === "anthropic" ? "ANTHROPIC_MODEL" : "GOOGLE_AI_MODEL"] || definitions[id].defaultModel,
+    defaultModel: process.env[id === "cloudflare" ? "CLOUDFLARE_AI_MODEL" : id === "openai" ? "OPENAI_MODEL" : id === "anthropic" ? "ANTHROPIC_MODEL" : "GOOGLE_AI_MODEL"] || (id === "cloudflare" ? process.env.AI_MODEL : undefined) || definitions[id].defaultModel,
     models: definitions[id].models
   }));
 }
