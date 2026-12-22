@@ -61,7 +61,8 @@ export default function MemoryPage() {
   return <main className="zulu-page min-h-screen px-5 py-8 sm:px-8">
     <div className="mx-auto max-w-3xl">
       <Link href="/workspace" className="text-sm text-zinc-500">← Workspace</Link>
-      <h1 className="mt-8 text-3xl font-semibold">Your memory</h1>
+      <p className="zulu-kicker mt-8">PORTAL 06 / PERSONAL CONTEXT</p>
+      <h1 className="mt-2 text-3xl font-semibold">Your memory</h1>
       <p className="mt-3 text-sm leading-6 text-zinc-400">Memory is optional and starts off. ZULU AI only stores something when you deliberately save it here. It never silently turns chat messages into long-term memory.</p>
       <section className="mt-7 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
         <div className="flex items-center justify-between gap-4">
