@@ -35,7 +35,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
   const inWorkspace = pathname.startsWith("/workspace");
   const section = pathname === "/" || pathname === "/workspace" ? "home" : pathname.replace("/workspace/", "").split("/")[0] || "home";
   const active = pathname === "/" || pathname === "/workspace";
-  const showWorkspaceNavigation = inWorkspace && pathname !== "/workspace/chat";
+  const showWorkspaceNavigation = inWorkspace;
   const [quality, setQuality] = useState<Quality>("balanced");
   const [ready, setReady] = useState(false);
   const [paused, setPaused] = useState(false);
