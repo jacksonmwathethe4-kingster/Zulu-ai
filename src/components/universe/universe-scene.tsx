@@ -86,7 +86,8 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
     event.stopPropagation();
     const nextX = THREE.MathUtils.clamp(event.point.x, -3.8, 3.8);
     const nextY = THREE.MathUtils.clamp(event.point.y, -2.2, 2.2);
-    velocity.current.set((nextX - group.current.position.x) * 13, (nextY - group.current.position.y) * 13, 0);\n    group.current.position.set(nextX, nextY, group.current.position.z);
+    velocity.current.set((nextX - group.current.position.x) * 13, (nextY - group.current.position.y) * 13, 0);
+    group.current.position.set(nextX, nextY, group.current.position.z);
   }
   function end(event: ThreeEvent<PointerEvent>) {
     if (!dragging.current || !group.current) return;
@@ -98,6 +99,7 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
 
   return (
     <group ref={group} position={position}>
+      {burst && <Sparkles count={22} scale={1.35} size={3.5} speed={1.8} color={color} />}
       <Text3D
         font={helvetikerBold}
         size={size}
