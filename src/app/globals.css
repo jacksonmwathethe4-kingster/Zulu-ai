@@ -304,3 +304,20 @@ body { background: transparent; color: var(--zulu-text); }
   .zulu-quality-control,.zulu-rail-link,.zulu-mobile-nav a,.zulu-module { transition: none !important; }
   .zulu-module:hover { transform: none; }
 }
+
+@media (max-width: 1023px) {
+  body:has(.zulu-mobile-nav) .zulu-chat-shell {
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+  body:has(.zulu-mobile-nav) .zulu-chat-shell > section {
+    height: calc(100dvh - 82px - env(safe-area-inset-bottom));
+    min-height: 0;
+    max-height: calc(100dvh - 82px - env(safe-area-inset-bottom));
+  }
+  body:has(.zulu-mobile-nav) .zulu-chat-scroll {
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
+}
