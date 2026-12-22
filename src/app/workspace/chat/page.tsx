@@ -164,8 +164,8 @@ export default function ChatPage() {
           className="w-full resize-none bg-transparent px-2 py-2 text-[15px] leading-6 text-zinc-100 outline-none placeholder:text-zinc-500"
         />
         <div className="zulu-composer-dock mt-3 border-t border-white/[.07] pt-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="zulu-composer-layout">
+            <div className="zulu-composer-control-grid">
               <div className="zulu-control-group">
                 <span className="zulu-control-icon">✧</span>
                 <div className="zulu-control-field">
@@ -202,7 +202,7 @@ export default function ChatPage() {
                 </div>
               </div>}
             </div>
-            <div className="zulu-send-cluster">
+            <div className="zulu-send-cluster zulu-composer-actions">
               <span className="hidden text-[10px] text-zinc-600 sm:block">ENTER TO SEND</span>
               {busy && <button type="button" onClick={() => abort.current?.abort()} className="zulu-stop-button">Stop</button>}
               <button disabled={busy || !input.trim()} className="zulu-action zulu-send-button disabled:opacity-40">{busy ? <><span className="zulu-send-spinner"/> Thinking</> : <>Send <span aria-hidden="true">↗</span></>}</button>

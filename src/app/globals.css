@@ -554,3 +554,191 @@ body { background: transparent; color: var(--zulu-text); }
 @media (prefers-reduced-motion: reduce) {
   .zulu-header-command-dock,.zulu-header-command-dock * { transition: none !important; }
 }
+
+
+/* Mobile-first command layout and consistent workspace controls */
+.zulu-mobile-nav {
+  gap: 5px;
+  min-height: 68px;
+  padding: 7px;
+  border-color: rgba(196,181,253,.2);
+  background: linear-gradient(145deg,rgba(17,15,29,.96),rgba(7,7,14,.94));
+  box-shadow: 0 16px 48px rgba(0,0,0,.48), inset 0 1px rgba(255,255,255,.055);
+}
+.zulu-mobile-nav a,.zulu-mobile-nav button {
+  position: relative;
+  min-height: 52px;
+  border: 1px solid transparent;
+  color: #858198;
+  transition: color 160ms ease, background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+.zulu-mobile-nav a.is-active,.zulu-mobile-nav button.is-active {
+  color: #f4efff;
+  border-color: rgba(167,139,250,.2);
+  background: linear-gradient(145deg,rgba(139,92,246,.2),rgba(34,211,238,.055));
+  box-shadow: inset 0 1px rgba(255,255,255,.06), 0 5px 18px rgba(91,33,245,.1);
+}
+.zulu-mobile-nav a.is-active::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  width: 16px;
+  height: 2px;
+  border-radius: 99px;
+  background: #c4b5fd;
+  box-shadow: 0 0 10px rgba(196,181,253,.7);
+  transform: translateX(-50%);
+}
+.zulu-mobile-nav span { font-size: 19px; }
+.zulu-mobile-nav small { font-size: 9px; font-weight: 600; letter-spacing: .015em; }
+.zulu-side-rail .zulu-rail-link small { display: block; }
+.zulu-more-sheet {
+  max-height: min(72dvh, 560px);
+  overflow-y: auto;
+  padding: 10px;
+  border-color: rgba(196,181,253,.22);
+  background: linear-gradient(155deg,rgba(20,17,34,.98),rgba(7,7,14,.98));
+}
+.zulu-more-sheet a[aria-current="page"] {
+  color: #f3eaff;
+  background: rgba(139,92,246,.14);
+}
+.zulu-composer-layout {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.zulu-composer-control-grid {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.zulu-composer-control-grid .zulu-control-group {
+  width: 100%;
+  min-width: 0;
+}
+.zulu-composer-control-grid .zulu-control-select { max-width: 100%; }
+.zulu-composer-actions { justify-content: flex-end; min-width: max-content; }
+@media (max-width: 680px) {
+  .zulu-composer-layout { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .zulu-composer-control-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .zulu-composer-control-grid .zulu-project-control { grid-column: 1 / -1; }
+  .zulu-composer-actions {
+    width: 100%;
+    justify-content: flex-end;
+    padding-top: 9px;
+    border-top: 1px solid rgba(196,181,253,.09);
+  }
+  .zulu-composer-actions .zulu-send-button { min-width: 132px; min-height: 44px; }
+  .zulu-composer-actions .zulu-stop-button { min-height: 42px; }
+}
+@media (max-width: 380px) {
+  .zulu-composer-control-grid { grid-template-columns: minmax(0,1fr); }
+  .zulu-composer-control-grid .zulu-project-control { grid-column: auto; }
+  .zulu-mobile-nav { gap: 2px; padding: 6px; }
+  .zulu-mobile-nav small { font-size: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zulu-mobile-nav a,.zulu-mobile-nav button { transition: none !important; }
+}
+
+
+/* Unified workspace surface language */
+.zulu-page {
+  color: #f2f1fa;
+}
+.zulu-page > div {
+  width: 100%;
+}
+.zulu-page .zulu-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(196,181,253,.82);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .2em;
+}
+.zulu-page .zulu-kicker::before {
+  content: "";
+  width: 18px;
+  height: 1px;
+  background: linear-gradient(90deg,#a78bfa,rgba(34,211,238,.7));
+  box-shadow: 0 0 10px rgba(167,139,250,.35);
+}
+.zulu-page h1 {
+  color: #faf9ff;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+.zulu-page h2 {
+  color: #f0edfa;
+  letter-spacing: -.025em;
+}
+.zulu-page section.rounded-2xl,
+.zulu-page form.rounded-2xl,
+.zulu-page article.rounded-2xl,
+.zulu-page article.rounded-xl {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(196,181,253,.15) !important;
+  background:
+    radial-gradient(ellipse at 100% 0%,rgba(139,92,246,.055),transparent 42%),
+    linear-gradient(145deg,rgba(19,17,31,.76),rgba(9,9,16,.72));
+  box-shadow: 0 16px 48px rgba(0,0,0,.16), inset 0 1px rgba(255,255,255,.035);
+}
+.zulu-page input:not([type="checkbox"]),
+.zulu-page textarea,
+.zulu-page select {
+  min-height: 44px;
+  border: 1px solid rgba(196,181,253,.15);
+  border-radius: 13px;
+  background-color: rgba(5,5,12,.48);
+  color: #f2f1fa;
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+.zulu-page textarea { min-height: 92px; }
+.zulu-page input:not([type="checkbox"]):focus,
+.zulu-page textarea:focus,
+.zulu-page select:focus {
+  border-color: rgba(167,139,250,.58);
+  background-color: rgba(11,9,22,.78);
+  box-shadow: 0 0 0 3px rgba(139,92,246,.09);
+}
+.zulu-page button:not(:disabled) {
+  transition: transform 160ms ease, filter 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+.zulu-page button:not(:disabled):hover { filter: brightness(1.1); }
+.zulu-page button:not(:disabled):active { transform: translateY(1px) scale(.985); }
+.zulu-page a[class*="rounded-xl"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  text-decoration: none;
+  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, filter 160ms ease;
+}
+.zulu-page a[class*="rounded-xl"]:hover { transform: translateY(-1px); filter: brightness(1.1); }
+.zulu-page a:not([class*="rounded-xl"]) { text-underline-offset: 3px; }
+.zulu-page article a { text-decoration-thickness: 1px; }
+.zulu-page label { color: #c4c0d4; }
+.zulu-page p { text-wrap: pretty; }
+@media (max-width: 600px) {
+  .zulu-page { padding-left: 16px !important; padding-right: 16px !important; }
+  .zulu-page > div > .mt-8 { margin-top: 22px; }
+  .zulu-page section.rounded-2xl,
+  .zulu-page form.rounded-2xl { border-radius: 19px; }
+  .zulu-page input:not([type="checkbox"]),
+  .zulu-page textarea,
+  .zulu-page select { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zulu-page button:not(:disabled),
+  .zulu-page a[class*="rounded-xl"],
+  .zulu-page input,
+  .zulu-page textarea,
+  .zulu-page select { transition: none !important; }
+}
