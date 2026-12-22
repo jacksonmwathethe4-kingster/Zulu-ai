@@ -6,6 +6,7 @@ import { decryptGitHubToken, githubRequest } from "@/lib/github-connection";
 import { generateWithProvider, getAutoProviderCandidates } from "@/lib/ai-providers";
 import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 import { allowedAgentPath, createProposalToken, newAgentBranch, type AgentFileChange } from "@/lib/agent-proposal";
+import { discoverImportedAgentPaths, rankAgentContextPaths } from "@/lib/agent-context";
 
 export const runtime = "nodejs";
 const schema = z.object({ task: z.string().trim().min(5).max(1500) });
@@ -38,33 +39,33 @@ export async function POST(request: NextRequest) {
     const baseSha = ref.object?.sha;
     if (!baseSha) return NextResponse.json({ error: "Could not identify the current base commit." }, { status: 502 });
 
-    const keywords = parsed.data.task.toLowerCase().split(/[^a-z0-9]+/).filter(word => word.length > 2).slice(0, 12);
-    const selected = (treeData.tree || [])
-      .filter(entry => entry.type === "blob" && entry.mode === "100644" && entry.size !== undefined && entry.size <= 16000 && allowedAgentPath(entry.path))
-      .sort((a, b) => {
-        const score = (path: string) => {
-          const lower = path.toLowerCase();
-          return (/(^|\/)(readme\.md|package\.json|tsconfig\.json)$/i.test(path) ? 10 : 0) +
-            (/(^|\/)(src|app|lib|server|api)(\/|$)/.test(lower) ? 5 : 0) +
-            keywords.filter(word => lower.includes(word)).length * 5;
-        };
-        return score(b.path) - score(a.path);
-      }).slice(0, 6);
-
+    const allPaths = (treeData.tree || []).filter(entry => entry.mode === "100644" && entry.size !== undefined && entry.size <= 16000 && allowedAgentPath(entry.path)).map(entry => entry.path);
+    const selectedPaths = rankAgentContextPaths(
+      (treeData.tree || []).filter(entry => entry.mode === "100644" && allowedAgentPath(entry.path)),
+      parsed.data.task,
+      6
+    );
     const sourceFiles: { path: string; content: string; sha: string }[] = [];
     let total = 0;
-    for (const entry of selected) {
-      if (total >= 42000) break;
-      try {
-        const encodedPath = entry.path.split("/").map(encodeURIComponent).join("/");
-        const data = await githubRequest(token, repoPath + "/contents/" + encodedPath + "?ref=" + encodeURIComponent(baseSha)) as ContentResponse;
-        if (data.type !== "file" || data.encoding !== "base64" || !data.content || !data.sha) continue;
-        const content = Buffer.from(data.content.replace(/\n/g, ""), "base64").toString("utf8");
-        if (!content || content.includes("\u0000") || content.length > 16000) continue;
-        sourceFiles.push({ path: entry.path, content, sha: data.sha });
-        total += content.length;
-      } catch { /* Skip files GitHub cannot read. */ }
-    }
+    const readPaths = async (paths: string[]) => {
+      for (const path of paths) {
+        if (total >= 52000 || sourceFiles.length >= 14) break;
+        if (sourceFiles.some(file => file.path === path)) continue;
+        try {
+          const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+          const data = await githubRequest(token, repoPath + "/contents/" + encodedPath + "?ref=" + encodeURIComponent(baseSha)) as ContentResponse;
+          if (data.type !== "file" || data.encoding !== "base64" || !data.content || !data.sha) continue;
+          const content = Buffer.from(data.content.replace(/\\n/g, ""), "base64").toString("utf8");
+          if (!content || content.includes("\\u0000") || content.length > 16000) continue;
+          sourceFiles.push({ path, content, sha: data.sha });
+          total += content.length;
+        } catch { /* Skip files GitHub cannot read. */ }
+      }
+    };
+    await readPaths(selectedPaths);
+    const relatedPaths = discoverImportedAgentPaths(sourceFiles, allPaths, 8);
+    await readPaths(relatedPaths);
+
     if (!sourceFiles.length) return NextResponse.json({ error: "No safe, readable source files were found for this task." }, { status: 422 });
 
     const candidate = candidates[0];

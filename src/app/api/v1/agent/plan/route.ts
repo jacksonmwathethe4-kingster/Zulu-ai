@@ -5,6 +5,7 @@ import { getCurrentUserFromRequest } from "@/lib/session";
 import { decryptGitHubToken, githubRequest } from "@/lib/github-connection";
 import { generateWithProvider, getAutoProviderCandidates } from "@/lib/ai-providers";
 import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
+import { discoverImportedAgentPaths, rankAgentContextPaths } from "@/lib/agent-context";
 
 export const runtime = "nodejs";
 const schema = z.object({ task: z.string().trim().min(5).max(1500) });
@@ -44,26 +45,28 @@ export async function POST(request: NextRequest) {
   try {
     const token = decryptGitHubToken(connection.accessTokenEncrypted);
     const treeData = await githubRequest(token, "/repos/" + connection.selectedRepoFullName + "/git/trees/" + encodeURIComponent(connection.selectedRepoDefaultBranch) + "?recursive=1") as TreeResponse;
-    const keywords = parsed.data.task.toLowerCase().split(/[^a-z0-9]+/).filter(word => word.length > 2).slice(0, 12);
-    const selected = (treeData.tree || [])
-      .filter(entry => entry.type === "blob" && entry.size !== undefined && entry.size <= 20000 && textFile.test(entry.path) && !ignored.test(entry.path))
-      .sort((a, b) => scorePath(b.path, keywords) - scorePath(a.path, keywords))
-      .slice(0, 8);
-
+    const allPaths = (treeData.tree || []).map(entry => entry.path);
+    const selectedPaths = rankAgentContextPaths(treeData.tree || [], parsed.data.task, 8);
     const files: { path: string; content: string }[] = [];
     let totalChars = 0;
-    for (const entry of selected) {
-      if (totalChars >= 65000) break;
-      try {
-        const encodedPath = entry.path.split("/").map(part => encodeURIComponent(part)).join("/");
-        const data = await githubRequest(token, "/repos/" + connection.selectedRepoFullName + "/contents/" + encodedPath + "?ref=" + encodeURIComponent(connection.selectedRepoDefaultBranch)) as ContentResponse;
-        if (data.type !== "file" || data.encoding !== "base64" || typeof data.content !== "string") continue;
-        const content = Buffer.from(data.content.replace(/\n/g, ""), "base64").toString("utf8").slice(0, 12000);
-        if (!content || content.includes("\u0000")) continue;
-        files.push({ path: entry.path, content });
-        totalChars += content.length;
-      } catch { /* Skip individual files that GitHub cannot return. */ }
-    }
+    const readPaths = async (paths: string[]) => {
+      for (const path of paths) {
+        if (totalChars >= 65000 || files.length >= 16) break;
+        if (files.some(file => file.path === path)) continue;
+        try {
+          const encodedPath = path.split("/").map(part => encodeURIComponent(part)).join("/");
+          const data = await githubRequest(token, "/repos/" + connection.selectedRepoFullName + "/contents/" + encodedPath + "?ref=" + encodeURIComponent(connection.selectedRepoDefaultBranch)) as ContentResponse;
+          if (data.type !== "file" || data.encoding !== "base64" || typeof data.content !== "string") continue;
+          const content = Buffer.from(data.content.replace(/\\n/g, ""), "base64").toString("utf8").slice(0, 12000);
+          if (!content || content.includes("\\u0000")) continue;
+          files.push({ path, content });
+          totalChars += content.length;
+        } catch { /* Skip individual files that GitHub cannot return. */ }
+      }
+    };
+    await readPaths(selectedPaths);
+    const relatedPaths = discoverImportedAgentPaths(files, allPaths, 8);
+    await readPaths(relatedPaths);
 
     if (!files.length) return NextResponse.json({ error: "No readable source files were found in the selected repository." }, { status: 422 });
 
