@@ -5,17 +5,25 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 type Conversation = { id: string; title: string; updatedAt: string };
 type Message = { id?: string; role: string; content: string };
 type Project = { id: string; name: string };
+type Provider = { id: string; name: string; configured: boolean; defaultModel: string; models: {id:string;label:string}[] };
+type ProviderStatus = { providers: Provider[]; provider: string; model: string | null };
+
 export default function ChatPage() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [conversationId, setConversationId] = useState("");
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState("");
+  const [providers, setProviders] = useState<Provider[]>([]);
+  const [selectedProviderId, setSelectedProviderId] = useState("");
+  const [selectedModelId, setSelectedModelId] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
   const abort = useRef<AbortController | null>(null);
+  const activeProvider = providers.find(provider => provider.id === selectedProviderId);
+  const activeModel = activeProvider?.models.find(model => model.id === selectedModelId);
 
   async function loadConversations() {
     const response = await fetch("/api/v1/chat", { cache: "no-store" });
@@ -35,6 +43,15 @@ export default function ChatPage() {
   useEffect(() => {
     loadConversations().catch(() => setError("Could not load chat history."));
     fetch("/api/v1/projects", { cache: "no-store" }).then(r => r.json()).then(data => setProjects(data.projects || [])).catch(() => undefined);
+    fetch("/api/v1/provider/status", { cache: "no-store" }).then(r => r.json()).then((data: ProviderStatus) => {
+      const ready = (data.providers || []).filter(provider => provider.configured);
+      setProviders(data.providers || []);
+      const preferred = ready[0];
+      if (preferred) {
+        setSelectedProviderId(preferred.id);
+        setSelectedModelId(preferred.defaultModel);
+      }
+    }).catch(() => setError("Could not load model catalogue."));
     const projectId = new URLSearchParams(window.location.search).get("projectId");
     if (projectId) setSelectedProjectId(projectId);
   }, []);
@@ -44,6 +61,7 @@ export default function ChatPage() {
     event.preventDefault();
     const content = input.trim();
     if (!content || busy) return;
+    if (!selectedProviderId) { setError("No AI provider is configured. Open Connections & intelligence to set one up."); return; }
     setInput("");
     setError("");
     setBusy(true);
@@ -53,7 +71,13 @@ export default function ChatPage() {
       const response = await fetch("/api/v1/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: content, ...(conversationId ? { conversationId } : {}), ...(selectedProjectId ? { projectId: selectedProjectId } : {}) }),
+        body: JSON.stringify({
+          message: content,
+          providerId: selectedProviderId,
+          modelId: selectedModelId,
+          ...(conversationId ? { conversationId } : {}),
+          ...(selectedProjectId ? { projectId: selectedProjectId } : {})
+        }),
         signal: abort.current.signal
       });
       if (!response.ok) {
@@ -93,7 +117,7 @@ export default function ChatPage() {
           split = buffer.indexOf("\n");
         }
       }
-      if (!answer.trim()) setError("The model connection is configured, but it returned no readable answer. Please retry.");
+      if (!answer.trim()) setError("The selected model returned no readable answer. Please retry.");
       await loadConversations();
     } catch (err) {
       if (err instanceof Error && err.name !== "AbortError") setError(err.message);
@@ -113,18 +137,18 @@ export default function ChatPage() {
         <nav className="space-y-1 overflow-y-auto">
           {conversations.map(item => <button key={item.id} onClick={() => openConversation(item.id)} className={"w-full truncate rounded-lg px-3 py-2 text-left text-sm " + (item.id === conversationId ? "bg-violet-500/15 text-violet-200" : "text-zinc-400 hover:bg-white/5")}>{item.title}</button>)}
         </nav>
-        <div className="mt-auto border-t border-white/10 pt-4 text-xs text-zinc-600">Model: Cloudflare Workers AI · GLM-4.7-Flash</div>
+        <div className="mt-auto border-t border-white/10 pt-4 text-xs text-zinc-500">Model: {activeProvider?.name || "Not configured"}{activeModel ? " · " + activeModel.label : ""}</div>
       </aside>
       <section className="flex min-h-screen min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between border-b border-white/10 px-4 py-4 sm:px-7">
           <div><Link href="/workspace" className="text-xs text-zinc-500 md:hidden">← Workspace</Link><h1 className="font-medium">Intelligence</h1></div>
-          <span className="rounded-full border border-emerald-400/20 bg-emerald-400/5 px-3 py-1 text-[11px] text-emerald-200">Model configured</span>
+          <Link href="/workspace/settings" className="text-xs text-violet-300">Connections ↗</Link>
         </header>
         <div className="flex-1 overflow-y-auto px-4 py-8 sm:px-8">
           {messages.length === 0 ? <div className="mx-auto mt-16 max-w-2xl text-center">
             <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-violet-400/20 bg-violet-400/10 text-2xl text-violet-200">✳</div>
             <h2 className="mt-6 text-3xl font-semibold tracking-tight">What are we thinking about?</h2>
-            <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-zinc-400">Ask ZULU AI anything. Responses are generated by the configured model and saved to your private chat history.</p>
+            <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-zinc-400">Choose a configured model, then ask ZULU AI anything. Your private chat history is saved.</p>
             <div className="mt-7 rounded-2xl border border-violet-400/20 bg-violet-400/[0.04] p-4 text-left text-sm text-violet-100/80">Your AI workspace is ready. Send a message to begin.</div>
           </div> : <div className="mx-auto max-w-3xl space-y-7">
             {messages.map((item,index) => <article key={item.id || index} className={item.role === "user" ? "ml-auto max-w-[88%] rounded-2xl bg-white/[0.06] px-4 py-3" : "max-w-full px-1 py-2"}>
@@ -136,12 +160,27 @@ export default function ChatPage() {
           {error && <p role="alert" className="mx-auto mt-6 max-w-3xl rounded-xl border border-rose-400/20 bg-rose-400/5 p-3 text-sm text-rose-200">{error}</p>}
         </div>
         <form onSubmit={send} className="mx-auto w-full max-w-4xl px-4 pb-5 sm:px-8">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <label htmlFor="model-provider" className="text-xs text-zinc-500">Provider</label>
+            <select id="model-provider" value={selectedProviderId} onChange={event => {
+              const provider = providers.find(item => item.id === event.target.value);
+              setSelectedProviderId(event.target.value);
+              setSelectedModelId(provider?.defaultModel || "");
+            }} className="max-w-[190px] rounded-lg border border-white/10 bg-[#11111b] px-3 py-2 text-xs text-zinc-200">
+              {providers.filter(provider => provider.configured).map(provider => <option key={provider.id} value={provider.id}>{provider.name}</option>)}
+              {!providers.some(provider => provider.configured) && <option value="">No provider configured</option>}
+            </select>
+            <label htmlFor="model-choice" className="text-xs text-zinc-500">Model</label>
+            <select id="model-choice" value={selectedModelId} onChange={event => setSelectedModelId(event.target.value)} disabled={!activeProvider} className="max-w-[210px] rounded-lg border border-white/10 bg-[#11111b] px-3 py-2 text-xs text-zinc-200 disabled:opacity-50">
+              {activeProvider?.models.map(model => <option key={model.id} value={model.id}>{model.label}</option>)}
+            </select>
+          </div>
           {projects.length > 0 && <div className="mb-2 flex items-center gap-2"><label htmlFor="project-context" className="text-xs text-zinc-500">Project context</label><select id="project-context" value={selectedProjectId} onChange={event => { setSelectedProjectId(event.target.value); setConversationId(""); setMessages([]); setError(""); }} className="max-w-[230px] rounded-lg border border-white/10 bg-[#11111b] px-3 py-2 text-xs text-zinc-300"><option value="">No project</option>{projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}</select></div>}
           <div className="rounded-2xl border border-white/10 bg-[#11111b] p-2 focus-within:border-violet-400/50">
             <textarea value={input} onChange={event => setInput(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} rows={2} maxLength={12000} placeholder="Message ZULU AI…" className="w-full resize-none bg-transparent px-3 py-2 text-sm outline-none placeholder:text-zinc-600"/>
             <div className="flex items-center justify-between px-2 pb-1">
               <span className="text-[11px] text-zinc-600">Enter to send · Shift + Enter for a new line</span>
-              <button disabled={busy || !input.trim()} className="rounded-xl bg-violet-500 px-4 py-2 text-xs font-semibold text-white disabled:opacity-40">{busy ? "Thinking…" : "Send"}</button>
+              <button disabled={busy || !input.trim() || !selectedProviderId} className="rounded-xl bg-violet-500 px-4 py-2 text-xs font-semibold text-white disabled:opacity-40">{busy ? "Thinking…" : "Send"}</button>
             </div>
           </div>
         </form>
