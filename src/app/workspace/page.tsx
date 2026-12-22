@@ -5,12 +5,12 @@ export default async function Workspace() {
   const user=await getCurrentUser();
   if(!user) redirect("/login");
   const modules=[
-    ["Projects","NOT BUILT","Organise chats, files and context."],
-    ["Research","NOT BUILT","Source-backed research workspace."],
-    ["Create","NOT BUILT","Image generation workspace."],
-    ["Code","NOT BUILT","Your software development workspace."],
-    ["Connect","NEEDS CONFIGURATION","Configure model providers."]
-  ];
+    ["Projects","NOT BUILT","Organise chats, files and context.",null],
+    ["Research","NOT BUILT","Source-backed research workspace.",null],
+    ["Create","NOT BUILT","Image generation workspace.",null],
+    ["Code","NOT BUILT","Your software development workspace.",null],
+    ["Connect","NEEDS CONFIGURATION","Configure model providers.","/workspace/settings"]
+  ] as const;
   return (
     <main className="min-h-screen p-5 sm:p-8">
       <header className="flex items-center justify-between border-b border-white/10 pb-5">
@@ -27,12 +27,13 @@ export default async function Workspace() {
           <span className="mt-4 inline-block text-sm text-violet-200">Open chat →</span>
         </Link>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {modules.map(([title,state,description,path])=>(
-            <article key={title} className="rounded-2xl border border-white/10 bg-white/[0.025] p-5">
+          {modules.map(([title,state,description,path])=>{
+            const card=<article className="rounded-2xl border border-white/10 bg-white/[0.025] p-5 transition hover:border-violet-400/30">
               <div className="flex items-center justify-between gap-2"><h2 className="font-medium">{title}</h2><span className="text-[10px] tracking-wide text-zinc-500">{state}</span></div>
               <p className="mt-3 text-sm text-zinc-500">{description}</p>
-            </article>
-          ))}
+            </article>;
+            return path ? <Link key={title} href={path}>{card}</Link> : <div key={title}>{card}</div>;
+          })}
         </div>
       </section>
     </main>
