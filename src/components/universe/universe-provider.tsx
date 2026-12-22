@@ -11,7 +11,7 @@ const primary = [
   { href: "/workspace/chat", icon: "◌", label: "Chat" },
   { href: "/workspace/projects", icon: "⌘", label: "Projects" },
   { href: "/workspace/research", icon: "⌕", label: "Research" },
-  { href: "/workspace/create", icon: "✳", label: "Create" }
+  { href: "/workspace/create", icon: "✳", label: "Image Studio" }
 ];
 type BoundaryProps = { children: React.ReactNode; onError: () => void };
 class UniverseBoundary extends Component<BoundaryProps, { failed: boolean }> {
@@ -23,14 +23,17 @@ class UniverseBoundary extends Component<BoundaryProps, { failed: boolean }> {
 
 const secondary = [
   { href: "/workspace/code", label: "Coding Agent" },
-  { href: "/workspace/settings", label: "Model Intelligence" },
+  { href: "/workspace/settings#providers", label: "Model Intelligence" },
+  { href: "/workspace/settings#integrations", label: "Integrations" },
   { href: "/workspace/memory", label: "Memory" },
-  { href: "/workspace/trust", label: "Trust & Privacy" }
+  { href: "/workspace/trust", label: "Trust & Privacy" },
+  { href: "/workspace/settings#settings", label: "Settings" }
 ];
 
 export default function UniverseProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const inWorkspace = pathname.startsWith("/workspace") && pathname !== "/workspace/chat";
+  const inWorkspace = pathname.startsWith("/workspace");
+  const section = pathname === "/" || pathname === "/workspace" ? "home" : pathname.replace("/workspace/", "").split("/")[0] || "home";
   const active = pathname === "/" || pathname === "/workspace";
   const [quality, setQuality] = useState<Quality>("balanced");
   const [ready, setReady] = useState(false);
@@ -57,14 +60,14 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
 
   return (
     <div className="zulu-universe-root">
-      {ready && quality !== "lite" && <div className="zulu-universe-canvas" aria-hidden="true"><UniverseBoundary key={quality} onError={() => setQuality("lite")}><Scene quality={quality} active={active} paused={paused} onContextLoss={() => setQuality("lite")} onPerformanceDecline={() => setQuality(current => current === "high" ? "balanced" : "lite")} /></UniverseBoundary></div>}
+      {ready && quality !== "lite" && <div className="zulu-universe-canvas" aria-hidden="true"><UniverseBoundary key={quality} onError={() => setQuality("lite")}><Scene quality={quality} active={active} section={section} paused={paused} onContextLoss={() => setQuality("lite")} onPerformanceDecline={() => setQuality(current => current === "high" ? "balanced" : "lite")} /></UniverseBoundary></div>}
       <div className="zulu-universe-content">{children}</div>
       {inWorkspace && <>
         <nav className="zulu-side-rail" aria-label="Workspace navigation">
           <Link href="/workspace" className="zulu-rail-brand" aria-label="ZULU AI home">Z</Link>
           {primary.map(item => <Link key={item.href} href={item.href} title={item.label} aria-label={item.label} aria-current={pathname === item.href ? "page" : undefined} className={"zulu-rail-link " + (pathname === item.href ? "is-active" : "")}><span>{item.icon}</span></Link>)}
           <div className="zulu-rail-divider"/>
-          {secondary.map(item => <Link key={item.href} href={item.href} title={item.label} aria-label={item.label} aria-current={pathname === item.href ? "page" : undefined} className={"zulu-rail-link " + (pathname === item.href ? "is-active" : "")}><span>{item.label === "Coding Agent" ? "⟡" : item.label === "Model Intelligence" ? "◈" : item.label === "Memory" ? "✣" : "◎"}</span></Link>)}
+          {secondary.map(item => <Link key={item.href} href={item.href} title={item.label} aria-label={item.label} aria-current={pathname === item.href ? "page" : undefined} className={"zulu-rail-link " + (pathname === item.href ? "is-active" : "")}><span>{item.label === "Coding Agent" ? "⟡" : item.label === "Model Intelligence" ? "◈" : item.label === "Integrations" ? "⌘" : item.label === "Memory" ? "✣" : item.label === "Settings" ? "⚙" : "◎"}</span></Link>)}
         </nav>
         <nav className="zulu-mobile-nav" aria-label="Main workspace navigation">
           {primary.map(item => <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined} className={pathname === item.href ? "is-active" : ""}><span>{item.icon}</span><small>{item.label}</small></Link>)}
