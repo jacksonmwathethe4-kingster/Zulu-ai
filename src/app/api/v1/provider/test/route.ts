@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/session";
+import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 import { getProviderCatalogue, generateWithProvider, type ProviderId } from "@/lib/ai-providers";
 export const runtime = "nodejs";
 
@@ -9,6 +10,8 @@ const schema = z.object({ providerId: z.enum(["cloudflare", "openai", "anthropic
 export async function POST(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  const rate = await consumeDistributedRateLimit("provider-test:" + user.id, 2, 60_000);
+  if (!rate.allowed) return NextResponse.json({ error: "Provider tests are limited to 2 per minute." }, { status: 429, headers: { "Retry-After": String(Math.ceil(rate.retryAfterMs / 1000)) } });
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Choose a valid provider." }, { status: 400 });
   const provider = getProviderCatalogue().find(item => item.id === parsed.data.providerId);
@@ -28,7 +31,6 @@ export async function POST(request: NextRequest) {
       reply
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Provider test failed.";
-    return NextResponse.json({ error: message }, { status: 502 });
+    return NextResponse.json({ error: "The provider test failed. Check provider availability and server configuration." }, { status: 502 });
   }
 }
