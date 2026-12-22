@@ -1,17 +1,32 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 type Quality = "high" | "balanced" | "lite";
 const Scene = dynamic(() => import("./universe-scene"), { ssr: false, loading: () => null });
+const primary = [
+  { href: "/workspace/chat", icon: "◌", label: "Chat" },
+  { href: "/workspace/projects", icon: "⌘", label: "Projects" },
+  { href: "/workspace/research", icon: "⌕", label: "Research" },
+  { href: "/workspace/create", icon: "✳", label: "Create" }
+];
+const secondary = [
+  { href: "/workspace/code", label: "Coding Agent" },
+  { href: "/workspace/settings", label: "Model Intelligence" },
+  { href: "/workspace/memory", label: "Memory" },
+  { href: "/workspace/trust", label: "Trust & Privacy" }
+];
 
 export default function UniverseProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const inWorkspace = pathname.startsWith("/workspace") && pathname !== "/workspace/chat";
+  const active = pathname === "/" || pathname === "/workspace";
   const [quality, setQuality] = useState<Quality>("balanced");
   const [ready, setReady] = useState(false);
-  const active = pathname === "/" || pathname === "/workspace";
+  const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -30,6 +45,21 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
     <div className="zulu-universe-root">
       {ready && <div className="zulu-universe-canvas" aria-hidden="true"><Scene quality={quality} active={active} /></div>}
       <div className="zulu-universe-content">{children}</div>
+      {inWorkspace && <>
+        <nav className="zulu-side-rail" aria-label="Workspace navigation">
+          <Link href="/workspace" className="zulu-rail-brand" aria-label="ZULU AI home">Z</Link>
+          {primary.map(item => <Link key={item.href} href={item.href} title={item.label} aria-label={item.label} aria-current={pathname === item.href ? "page" : undefined} className={"zulu-rail-link " + (pathname === item.href ? "is-active" : "")}><span>{item.icon}</span></Link>)}
+          <div className="zulu-rail-divider"/>
+          {secondary.map(item => <Link key={item.href} href={item.href} title={item.label} aria-label={item.label} aria-current={pathname === item.href ? "page" : undefined} className={"zulu-rail-link " + (pathname === item.href ? "is-active" : "")}><span>{item.label === "Coding Agent" ? "⟡" : item.label === "Model Intelligence" ? "◈" : item.label === "Memory" ? "✣" : "◎"}</span></Link>)}
+        </nav>
+        <nav className="zulu-mobile-nav" aria-label="Main workspace navigation">
+          {primary.map(item => <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined} className={pathname === item.href ? "is-active" : ""}><span>{item.icon}</span><small>{item.label}</small></Link>)}
+          <button type="button" onClick={() => setMoreOpen(value => !value)} aria-expanded={moreOpen} aria-label="More destinations"><span>···</span><small>More</small></button>
+        </nav>
+        {moreOpen && <div className="zulu-more-sheet" role="dialog" aria-label="More workspace destinations">
+          {secondary.map(item => <Link key={item.href} href={item.href} onClick={() => setMoreOpen(false)}>{item.label}<span>↗</span></Link>)}
+        </div>}
+      </>}
       {active && <button
         type="button"
         className="zulu-quality-control"
