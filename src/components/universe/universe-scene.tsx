@@ -69,8 +69,7 @@ function Artifact({ letter, position, color, size, active }: ArtifactProps) {
         color={color}
         outlineWidth={0.012}
         outlineColor="#a78bfa"
-        material-metalness={0.72}
-        material-roughness={0.22}
+        material={<meshStandardMaterial metalness={0.72} roughness={0.22} />}
         onPointerOver={() => setPressed(true)}
         onPointerOut={() => { if (!dragging.current) setPressed(false); }}
         onPointerDown={start}
