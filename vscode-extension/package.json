@@ -1,0 +1,51 @@
+{
+  "name": "zulu-ai-companion",
+  "displayName": "ZULU AI Companion",
+  "description": "Connect VS Code to the ZULU AI repository coding agent.",
+  "version": "0.1.0",
+  "publisher": "jacksonmwathethe4",
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["AI", "Other"],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onCommand:zulu.connect",
+    "onCommand:zulu.inspectRepository",
+    "onCommand:zulu.plan",
+    "onCommand:zulu.propose",
+    "onCommand:zulu.apply",
+    "onCommand:zulu.createPullRequest",
+    "onCommand:zulu.checks"
+  ],
+  "contributes": {
+    "commands": [
+      { "command": "zulu.connect", "title": "ZULU AI: Connect" },
+      { "command": "zulu.inspectRepository", "title": "ZULU AI: Inspect Connected Repository" },
+      { "command": "zulu.plan", "title": "ZULU AI: Plan a Coding Task" },
+      { "command": "zulu.propose", "title": "ZULU AI: Generate and Review Changes" },
+      { "command": "zulu.apply", "title": "ZULU AI: Apply Approved Proposal to GitHub Branch" },
+      { "command": "zulu.createPullRequest", "title": "ZULU AI: Create Draft Pull Request" },
+      { "command": "zulu.checks", "title": "ZULU AI: Check GitHub Actions" }
+    ],
+    "configuration": {
+      "title": "ZULU AI",
+      "properties": {
+        "zuluAI.serverUrl": {
+          "type": "string",
+          "default": "https://zulu-ai.onrender.com",
+          "description": "ZULU AI server URL."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "check": "tsc --noEmit -p ./",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.1",
+    "@types/vscode": "^1.98.0",
+    "typescript": "^5.9.3",
+    "@vscode/vsce": "^3.2.1"
+  }
+}
