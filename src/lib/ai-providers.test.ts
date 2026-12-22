@@ -124,10 +124,10 @@ describe("provider streaming adapter contracts", () => {
       onUsage: value => usage.push(value)
     }));
     expect(answer).toBe("Hello");
-    expect(fetchMock).toHaveBeenCalledWith("https://api.openai.com/v1/chat/completions", expect.objectContaining({
+    expect(fetchMock).toHaveBeenCalledWith("https://api.openai.com/v1/responses", expect.objectContaining({
       method: "POST",
       headers: expect.objectContaining({ Authorization: "Bearer test-openai-key" }),
-      body: expect.stringContaining('"stream_options":{"include_usage":true}')
+      body: expect.stringContaining('"stream":true')
     }));
     expect(usage).toContainEqual({inputTokens:7,outputTokens:3,totalTokens:10});
   });
