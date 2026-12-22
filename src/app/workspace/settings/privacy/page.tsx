@@ -31,7 +31,7 @@ export default function PrivacyPage() {
     } finally { setBusy(false); }
   }
 
-  return <main className="min-h-screen px-5 py-8 sm:px-8">
+  return <main className="zulu-page min-h-screen px-5 py-8 sm:px-8">
     <div className="mx-auto max-w-3xl">
       <Link href="/workspace/settings" className="text-sm text-zinc-500">← Connections & intelligence</Link>
       <p className="mt-8 text-xs tracking-[0.2em] text-violet-300">ZULU AI · ACCOUNT CONTROL</p>
