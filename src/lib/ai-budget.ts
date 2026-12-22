@@ -12,7 +12,7 @@ const MODEL_RATES: Record<string, ModelRate> = {
   "gpt-6.1-terra": { inputUsdPerMillion: 1, outputUsdPerMillion: 5 },
   "gpt-6.2-sol": { inputUsdPerMillion: 2, outputUsdPerMillion: 10 },
   "gpt-6.3-astra": { inputUsdPerMillion: 8, outputUsdPerMillion: 40 },
-  "claude-haiku-5-5": { inputUsdPerMillion: 0.10, outputUsdPerMillion: 0.50 },
+  "claude-haiku-5-5": { inputUsdPerMillion: 0.50, outputUsdPerMillion: 2.50 },
   "claude-sonnet-5-6": { inputUsdPerMillion: 2, outputUsdPerMillion: 10 },
   "claude-opus-5-6": { inputUsdPerMillion: 4, outputUsdPerMillion: 20 },
   "claude-fable-5-2": { inputUsdPerMillion: 8, outputUsdPerMillion: 40 },
@@ -44,7 +44,7 @@ export function estimateInputTokens(messages: BudgetMessage[]) {
     }
     for (const part of message.content) {
       if (part.type === "text") tokens += Math.ceil((part.text || "").length / 3);
-      else if (part.type === "image") tokens += 4_096;
+      else if (part.type === "image") tokens += 16_384;
       else if (part.type === "document") {
         const bytes = Math.ceil((part.dataBase64?.length || 0) * 0.75);
         tokens += Math.max(5_000, Math.ceil(bytes / 25));
