@@ -39,7 +39,7 @@ export default function SettingsPage() {
     ["Anthropic Claude","ANTHROPIC_API_KEY","ANTHROPIC_MODEL"],
     ["Google Gemini","GOOGLE_AI_API_KEY","GOOGLE_AI_MODEL"]
   ];
-  return <main className="min-h-screen px-5 py-8 sm:px-8">
+  return <main className="zulu-page min-h-screen px-5 py-8 sm:px-8">
     <div className="mx-auto max-w-3xl">
       <Link href="/workspace" className="text-sm text-zinc-500">← Workspace</Link>
       <h1 className="mt-8 text-3xl font-semibold">Connections & intelligence</h1>
