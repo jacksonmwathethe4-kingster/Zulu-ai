@@ -58,16 +58,6 @@ export async function POST(request: NextRequest) {
 
   const webSearchRequested = parsed.data.webSearch === true;
   let researchSources: PublicWebResult[] = [];
-  if (webSearchRequested) {
-    if (!parsed.data.webSearchQuery) return NextResponse.json({ error: "Enter a question to search the web." }, { status: 400 });
-    const webRate = await consumeDistributedRateLimit("chat-web-search:" + user.id, 5, 60_000);
-    if (!webRate.allowed) return NextResponse.json({ error: "Web search limit reached. Try again in a minute." }, { status: 429, headers: { "Retry-After": String(Math.ceil(webRate.retryAfterMs / 1000)) } });
-    try {
-      researchSources = await searchPublicWeb(parsed.data.webSearchQuery);
-    } catch {
-      return NextResponse.json({ error: "Live web search is temporarily unavailable. Try again or turn Web search off." }, { status: 502 });
-    }
-  }
 
   const catalogue = getProviderCatalogue();
   const isAutomatic = !parsed.data.providerId || parsed.data.providerId === "auto";
@@ -89,6 +79,17 @@ export async function POST(request: NextRequest) {
   const model = parsed.data.modelId || selected.defaultModel;
   if (!selected.models.some(item => item.id === model) && model !== selected.defaultModel) {
     return NextResponse.json({ error: "That model is not available for the selected provider." }, { status: 400 });
+  }
+
+  if (webSearchRequested) {
+    if (!parsed.data.webSearchQuery) return NextResponse.json({ error: "Enter a question to search the web." }, { status: 400 });
+    const webRate = await consumeDistributedRateLimit("chat-web-search:" + user.id, 5, 60_000);
+    if (!webRate.allowed) return NextResponse.json({ error: "Web search limit reached. Try again in a minute." }, { status: 429, headers: { "Retry-After": String(Math.ceil(webRate.retryAfterMs / 1000)) } });
+    try {
+      researchSources = await searchPublicWeb(parsed.data.webSearchQuery);
+    } catch {
+      return NextResponse.json({ error: "Live web search is temporarily unavailable. Try again or turn Web search off." }, { status: 502 });
+    }
   }
 
   let projectId = parsed.data.projectId;
