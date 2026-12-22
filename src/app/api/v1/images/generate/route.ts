@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/session";
-import { consumeDistributedRateLimit } from "@/lib/rate-limit";
+import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
