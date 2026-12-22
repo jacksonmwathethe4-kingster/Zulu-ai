@@ -141,17 +141,21 @@ export async function POST(request: NextRequest) {
           usedModel = candidateModel;
           answer = "";
           try {
-            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ meta: {
-              providerId: candidate.provider.id,
-              provider: candidate.provider.name,
-              model: candidateModel,
-              taskType: candidate.taskType
-            } })}\n\n`));
+            let metadataSent = false;
             for await (const token of streamWithProvider({
               providerId: candidate.provider.id as ProviderId,
               model: candidateModel,
               messages
             })) {
+              if (!metadataSent) {
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ meta: {
+                  providerId: candidate.provider.id,
+                  provider: candidate.provider.name,
+                  model: candidateModel,
+                  taskType: candidate.taskType
+                } })}\n\n`));
+                metadataSent = true;
+              }
               answer += token;
               controller.enqueue(encoder.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: token } }] })}\n\n`));
             }
