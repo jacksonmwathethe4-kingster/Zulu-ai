@@ -3,16 +3,10 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Component, useEffect, useRef, useState } from "react";
+import { Component, useEffect, useState } from "react";
 
 type Quality = "high" | "balanced" | "lite";
 const Scene = dynamic(() => import("./universe-scene"), { ssr: false, loading: () => null });
-const primary = [
-  { href: "/workspace/chat", icon: "◌", label: "Chat" },
-  { href: "/workspace/projects", icon: "⌘", label: "Projects" },
-  { href: "/workspace/research", icon: "⌕", label: "Research" },
-  { href: "/workspace/create", icon: "✳", label: "Image Studio" }
-];
 type BoundaryProps = { children: React.ReactNode; onError: () => void };
 class UniverseBoundary extends Component<BoundaryProps, { failed: boolean }> {
   state = { failed: false };
@@ -20,27 +14,6 @@ class UniverseBoundary extends Component<BoundaryProps, { failed: boolean }> {
   componentDidCatch() { this.props.onError(); }
   render() { return this.state.failed ? null : this.props.children; }
 }
-
-const secondary = [
-  { href: "/workspace/code", label: "Coding Agent" },
-  { href: "/workspace/settings#providers", label: "Model Intelligence" },
-  { href: "/workspace/settings#integrations", label: "Integrations" },
-  { href: "/workspace/memory", label: "Memory" },
-  { href: "/workspace/trust", label: "Trust & Privacy" },
-  { href: "/workspace/settings#settings", label: "Settings" }
-];
-
-const mobilePrimary = [
-  { href: "/workspace/chat", icon: "◌", label: "Chat" },
-  { href: "/workspace/research", icon: "⌕", label: "Research" },
-  { href: "/workspace/create", icon: "✳", label: "Create" },
-  { href: "/workspace/code", icon: "⟡", label: "Code" }
-];
-
-const mobileMore = [
-  { href: "/workspace/projects", label: "Projects" },
-  ...secondary
-];
 
 export default function UniverseProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
