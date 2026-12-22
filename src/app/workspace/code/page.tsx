@@ -132,7 +132,7 @@ export default function CodeWorkspace() {
     <div className="mx-auto max-w-5xl">
       <Link href="/workspace" className="text-sm text-zinc-500">← Workspace</Link>
       <div className="mt-8">
-        <p className="text-xs tracking-[0.2em] text-violet-300">ZULU AI · SOFTWARE ENGINEERING</p>
+        <p className="text-xs tracking-[0.2em] text-violet-300">PORTAL 04 / ENGINEERING</p>
         <h1 className="mt-2 text-3xl font-semibold">Coding agent</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">Inspect a real repository, plan work, and review complete file changes before approving an isolated GitHub branch.</p>
       </div>
