@@ -26,6 +26,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
   const active = pathname === "/" || pathname === "/workspace";
   const [quality, setQuality] = useState<Quality>("balanced");
   const [ready, setReady] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => {
@@ -34,7 +35,9 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
     const smallScreen = window.matchMedia("(max-width: 600px)").matches;
     if (reduced || (smallScreen && typeof lowMemory === "number" && lowMemory <= 4)) setQuality("lite");
     const timer = window.setTimeout(() => setReady(true), 650);
-    return () => window.clearTimeout(timer);
+    const visibility = () => setPaused(document.hidden);
+    document.addEventListener("visibilitychange", visibility);
+    return () => { window.clearTimeout(timer); document.removeEventListener("visibilitychange", visibility); };
   }, []);
 
   function cycleQuality() {
@@ -43,7 +46,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
 
   return (
     <div className="zulu-universe-root">
-      {ready && <div className="zulu-universe-canvas" aria-hidden="true"><Scene quality={quality} active={active} /></div>}
+      {ready && quality !== "lite" && <div className="zulu-universe-canvas" aria-hidden="true"><Scene quality={quality} active={active} paused={paused} onPerformanceDecline={() => setQuality(current => current === "high" ? "balanced" : "lite")} /></div>}
       <div className="zulu-universe-content">{children}</div>
       {inWorkspace && <>
         <nav className="zulu-side-rail" aria-label="Workspace navigation">
@@ -60,7 +63,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
           {secondary.map(item => <Link key={item.href} href={item.href} onClick={() => setMoreOpen(false)}>{item.label}<span>↗</span></Link>)}
         </div>}
       </>}
-      {active && <button
+      {(active || inWorkspace) && <button
         type="button"
         className="zulu-quality-control"
         onClick={cycleQuality}
