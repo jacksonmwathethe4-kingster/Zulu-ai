@@ -14,19 +14,6 @@ type TreeEntry = { path: string; type: string; size?: number };
 type TreeResponse = { tree?: TreeEntry[] };
 type ContentResponse = { type?: string; encoding?: string; content?: string; size?: number };
 
-const ignored = /(^|\/)(\.git|node_modules|\.next|dist|build|coverage|vendor)(\/|$)/;
-const textFile = /\.(md|mdx|txt|json|ts|tsx|js|jsx|mjs|cjs|css|scss|html|yml|yaml|toml|sql|prisma|py|go|rs|java|kt|swift|sh)$/i;
-
-function scorePath(path: string, keywords: string[]) {
-  const lower = path.toLowerCase();
-  let score = 0;
-  if (/^(readme\.md|package\.json|tsconfig\.json|pyproject\.toml|cargo\.toml)$/i.test(path)) score += 12;
-  if (/(^|\/)(src|app|lib|server|api)(\/|$)/.test(lower)) score += 4;
-  if (/(^|\/)(page|layout|route|index|main|app)\.(tsx?|jsx?)$/i.test(path)) score += 3;
-  for (const keyword of keywords) if (keyword.length > 2 && lower.includes(keyword)) score += 5;
-  return score;
-}
-
 export async function POST(request: NextRequest) {
   const user = await getCurrentUserFromRequest(request);
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });

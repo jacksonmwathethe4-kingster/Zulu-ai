@@ -32,7 +32,7 @@ export function discoverImportedAgentPaths(
   const discovered: string[] = [];
   const extensions = ["", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".json", "/index.ts", "/index.tsx", "/index.js", "/index.jsx"];
   for (const file of sourceFiles) {
-    const pattern = /(?:\bfrom\s*|\bimport\s*\(|\brequire\s*\()\s*["']([^"']+)["']/g;
+    const pattern = /(?:\bfrom\s*|\bimport\s*(?:\(\s*)?|\brequire\s*\()\s*["']([^"']+)["']/g;
     let match: RegExpExecArray | null;
     while ((match = pattern.exec(file.content)) && discovered.length < limit) {
       const specifier = match[1];
