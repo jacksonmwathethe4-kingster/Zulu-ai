@@ -176,19 +176,19 @@ export async function POST(request: NextRequest) {
           }
         }
         if (!completed) throw lastError instanceof Error ? lastError : new Error("No approved automatic provider could complete the request.");
-        if ([finalUsage.inputTokens, finalUsage.outputTokens, finalUsage.totalTokens].some(value => Number.isInteger(value) && (value as number) >= 0)) {
-          await db.aiUsageEvent.create({
-            data: {
-              ownerId: user.id,
-              providerId: usedProvider.id,
-              model: usedModel,
-              inputTokens: Number.isInteger(finalUsage.inputTokens) ? finalUsage.inputTokens : null,
-              outputTokens: Number.isInteger(finalUsage.outputTokens) ? finalUsage.outputTokens : null,
-              totalTokens: Number.isInteger(finalUsage.totalTokens) ? finalUsage.totalTokens : null,
-              latencyMs: finalLatencyMs
-            }
-          }).catch(() => undefined);
-        }
+        // Record every completed request, even when a provider omits token usage.
+        // Token fields remain null rather than inventing estimates.
+        await db.aiUsageEvent.create({
+          data: {
+            ownerId: user.id,
+            providerId: usedProvider.id,
+            model: usedModel,
+            inputTokens: Number.isInteger(finalUsage.inputTokens) && (finalUsage.inputTokens as number) >= 0 ? finalUsage.inputTokens : null,
+            outputTokens: Number.isInteger(finalUsage.outputTokens) && (finalUsage.outputTokens as number) >= 0 ? finalUsage.outputTokens : null,
+            totalTokens: Number.isInteger(finalUsage.totalTokens) && (finalUsage.totalTokens as number) >= 0 ? finalUsage.totalTokens : null,
+            latencyMs: finalLatencyMs
+          }
+        }).catch(() => undefined);
         await db.message.create({
           data: { conversationId: conversation.id, role: "assistant", content: answer, model: `${usedProvider.id}:${usedModel}` }
         });
