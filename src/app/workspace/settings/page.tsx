@@ -74,6 +74,12 @@ export default function SettingsPage() {
       </section>
             <ModelCompare providers={status?.providers || []} />
       <GitHubConnection />
+      <section className="mt-5 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h2 className="font-medium">Privacy & data</h2><p className="mt-1 text-xs text-zinc-500">Download a copy of your account data and review memory controls.</p></div>
+          <Link href="/workspace/settings/privacy" className="rounded-xl border border-white/10 px-4 py-2.5 text-xs text-violet-200">Open privacy settings →</Link>
+        </div>
+      </section>
       <section className="mt-5 rounded-2xl border border-violet-400/20 bg-violet-400/[0.035] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><h2 className="font-medium">Visual Studio Code</h2><p className="mt-1 text-xs text-zinc-500">Connect the repository coding agent to your editor with a scoped token.</p></div>
