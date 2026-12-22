@@ -115,3 +115,6 @@ Updated: 2026-12-22
 
 - CI run 51069281304 passed all six checks on commit c2138acc740f08e41c2671625e593f06150c521e, including typecheck, lint, tests and production build. The current expandable desktop rail and its motion styling were added after that run and require a fresh check.
 - Desktop navigation now expands from a 54px floating rail to a labelled 184px rail on hover or keyboard focus; mobile keeps the four-destination bar and accessible More sheet.
+
+- CI run 51069774761 passed all six gates on commit 03d434b009e3e0d515815f25060e8df48392991b; npm audit reported 0 vulnerabilities and Next production build completed. Shared first-load JS was 103 kB; route first-load totals were approximately 108–111 kB. The lazy Three.js chunk size was not separately measured.
+- Image Studio preview now also closes with Escape. That final accessibility adjustment postdates run 51069774761 and must be included in the next verification.
