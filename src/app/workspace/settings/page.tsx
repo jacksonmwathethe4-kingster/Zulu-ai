@@ -112,7 +112,7 @@ export default function SettingsPage() {
         </div>
         <a href="https://dashboard.render.com/web/srv-dcl2mek0916s73cii1v0" target="_blank" rel="noreferrer" className="mt-5 inline-flex rounded-xl border border-white/10 px-4 py-2.5 text-sm text-violet-200">Open Render environment ↗</a>
       </section>
-      <p className="mt-6 text-xs text-zinc-600">Cloudflare is the only provider currently confirmed live. OpenAI, Claude and Gemini stay marked NOT CONNECTED until their keys are configured.</p>
+      <p className="mt-6 text-xs text-zinc-600">Provider readiness is based on the latest successful server-side connection test. Verified providers can be selected in chat; configured providers remain unverified until a live test succeeds.</p>
     </div>
   </main>;
 }
