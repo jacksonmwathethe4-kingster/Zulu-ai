@@ -176,7 +176,7 @@ export async function generateWithProvider(input: {
     const system = typeof systemMessage?.content === "string" ? systemMessage.content : "";
     const conversation = messages.filter(message => message.role !== "system").map(message => ({
       role: message.role === "assistant" ? "assistant" : "user",
-      content: typeof message.content === "string" ? message.content : message.content.map(part => {
+      content: Array.isArray(message.content) ? message.content.map(part => {
         if (part.type === "text") return { type: "text", text: part.text };
         if (part.type === "image") return {
           type: "image",
@@ -187,7 +187,7 @@ export async function generateWithProvider(input: {
           title: part.name,
           source: { type: "base64", media_type: part.mimeType, data: part.dataBase64 }
         };
-      })
+      }) : message.content
     }));
     response = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -208,11 +208,11 @@ export async function generateWithProvider(input: {
   const system = typeof systemMessage?.content === "string" ? systemMessage.content : "";
   const contents = messages.filter(message => message.role !== "system").map(message => ({
     role: message.role === "assistant" ? "model" : "user",
-    parts: typeof message.content === "string" ? [{ text: message.content }] : message.content.map(part =>
+    parts: Array.isArray(message.content) ? message.content.map(part =>
       part.type === "text"
         ? { text: part.text }
         : { inlineData: { mimeType: part.mimeType, data: part.dataBase64 } }
-    )
+    ) : [{ text: message.content }]
   }));
   response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: "POST",

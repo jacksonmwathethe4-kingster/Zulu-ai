@@ -1,5 +1,5 @@
 export type IncomingChatAttachment = { name: string; mimeType: string; dataBase64: string };
-export type ValidatedChatAttachment = IncomingChatAttachment & { sizeBytes: number; data: Uint8Array };
+export type ValidatedChatAttachment = IncomingChatAttachment & { sizeBytes: number; data: Uint8Array<ArrayBuffer> };
 
 export const MAX_CHAT_ATTACHMENT_BYTES = 2 * 1024 * 1024;
 export const MAX_CHAT_ATTACHMENT_TOTAL_BYTES = 5 * 1024 * 1024;
@@ -27,6 +27,6 @@ export function validateChatAttachment(input: IncomingChatAttachment): Validated
     mimeType: input.mimeType,
     dataBase64: input.dataBase64,
     sizeBytes: data.length,
-    data
+    data: new Uint8Array(data)
   };
 }
