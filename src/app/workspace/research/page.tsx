@@ -6,12 +6,13 @@ import { FormEvent, useState } from "react";
 type Source = {
   id: number; title: string; url: string; excerpt: string;
   sourceType?: "web" | "encyclopedia" | "scholarly"; authors?: string[];
-  year?: number; doi?: string;
+  year?: number; doi?: string; fullText?: string;
+  contentDepth?: "full_page" | "search_snippet" | "encyclopedia_extract" | "scholarly_abstract" | "record_only";
 };
 type Result = {
   query: string; answer: string | null; sources: Source[];
   aiStatus: string; message?: string; model?: string; provider?: string;
-  coverage?: { webSearch?: boolean; wikipedia: boolean; crossref: boolean; openAlex: boolean };
+  coverage?: { webSearch?: boolean; fullPageReads?: number; wikipedia: boolean; crossref: boolean; openAlex: boolean };
   citationAudit?: { citationIds: number[]; invalidCitationIds: number[]; uncitedClaimCount: number; formatChecked: boolean };
 };
 
@@ -73,6 +74,7 @@ export default function ResearchPage() {
           {([["Web search", result.coverage.webSearch ?? false], ["Wikipedia", result.coverage.wikipedia], ["Crossref", result.coverage.crossref], ["OpenAlex", result.coverage.openAlex]] as const).map(([name, available]) =>
             <span key={name} className={"rounded-full border px-3 py-1 text-[11px] " + (available ? "border-emerald-400/20 text-emerald-300" : "border-white/10 text-zinc-500")}>{name}: {available ? "reached" : "unavailable"}</span>
           )}
+          <span className="rounded-full border border-cyan-300/20 px-3 py-1 text-[11px] text-cyan-200">Full pages read: {result.coverage.fullPageReads ?? 0} / 3</span>
         </div>}
         <div>
           <h3 className="mb-3 font-medium">Retrieved sources ({result.sources.length})</h3>
@@ -85,10 +87,15 @@ export default function ResearchPage() {
               <a href={source.url} target="_blank" rel="noreferrer" className="text-sm font-medium text-violet-200 hover:underline">[{source.id}] {source.title} ↗</a>
               {source.authors?.length ? <p className="mt-1 text-[11px] text-zinc-500">{source.authors.join(", ")}</p> : null}
               <p className="mt-2 text-xs leading-6 text-zinc-400">{source.excerpt}</p>
+              {source.fullText && <details className="mt-3 rounded-lg border border-cyan-300/15 bg-cyan-300/[.03] p-3">
+                <summary className="cursor-pointer text-xs font-medium text-cyan-200">Read extracted publisher text ({source.fullText.length.toLocaleString()} characters)</summary>
+                <p className="mt-3 whitespace-pre-wrap text-xs leading-6 text-zinc-300">{source.fullText}</p>
+              </details>}
+              <p className="mt-2 text-[10px] text-zinc-600">Evidence depth: {source.contentDepth === "full_page" ? "Publisher page retrieved" : source.contentDepth === "scholarly_abstract" ? "Scholarly abstract" : source.contentDepth === "encyclopedia_extract" ? "Encyclopedia extract" : source.contentDepth === "search_snippet" ? "Search snippet only" : "Metadata / record only"}</p>
             </article>)}
           </div>
         </div>
-        <p className="text-xs leading-5 text-zinc-600">Web results are discovery snippets and may omit context or change. Coverage is not exhaustive; a publication record without an abstract is not proof of its findings. Open original sources and verify important claims before relying on them.</p>
+        <p className="text-xs leading-5 text-zinc-600">Full-page reading is best-effort and limited to the first three web results. Some publishers block automated retrieval or require sign-in, so those sources remain snippets. Retrieved text is extracted automatically and may omit page elements; open the original source and verify important claims. Coverage is not exhaustive.</p>
       </section>}
     </div>
   </main>;
