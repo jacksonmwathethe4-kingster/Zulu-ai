@@ -120,7 +120,8 @@ export async function POST(request: NextRequest) {
             title: page.title,
             url: "https://en.wikipedia.org/wiki/" + encodeURIComponent(page.title.replace(/ /g, "_")),
             excerpt,
-            sourceType: "encyclopedia"
+            sourceType: "encyclopedia",
+            contentDepth: "encyclopedia_extract"
           });
         }
       } catch { /* Keep results from other independent sources. */ }
@@ -159,6 +160,7 @@ export async function POST(request: NextRequest) {
         url: doi ? "https://doi.org/" + doi : (work.URL || ""),
         excerpt: cleanText(work.abstract, 1600) || "Scholarly record found; the publisher record does not expose an abstract through Crossref.",
         sourceType: "scholarly",
+        contentDepth: work.abstract ? "scholarly_abstract" : "record_only",
         authors,
         year,
         doi
@@ -181,6 +183,7 @@ export async function POST(request: NextRequest) {
         url: work.doi || work.primary_location?.landing_page_url || work.id || "",
         excerpt: excerpt || "Scholarly record found; no abstract was available from OpenAlex.",
         sourceType: "scholarly",
+        contentDepth: excerpt ? "scholarly_abstract" : "record_only",
         authors,
         year: Number(work.publication_year) || undefined,
         doi
@@ -213,7 +216,7 @@ export async function POST(request: NextRequest) {
   }
 
   const sourceText = sources.map(source =>
-    `[${source.id}] ${source.title}\nType: ${source.sourceType}\nAuthors: ${source.authors?.join(", ") || "Not listed"}\nYear: ${source.year || "Not listed"}\nURL: ${source.url}\nRetrieved text: ${(source.fullText || source.excerpt).slice(0, 6000)}`
+    `[${source.id}] ${source.title}\nType: ${source.sourceType}\nContent depth: ${source.contentDepth || "record_only"}\nAuthors: ${source.authors?.join(", ") || "Not listed"}\nYear: ${source.year || "Not listed"}\nURL: ${source.url}\nRetrieved text: ${(source.fullText || source.excerpt).slice(0, 6000)}`
   ).join("\n\n");
 
   let lastError: unknown = null;
