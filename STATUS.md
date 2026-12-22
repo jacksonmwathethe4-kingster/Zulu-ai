@@ -110,3 +110,11 @@ This section supersedes older presentation-status rows above where they conflict
 - VS Code extension source and CI packaging workflow exist; installation and end-to-end acceptance remain pending.
 - Full account deletion and a production hard daily spending cap remain incomplete.
 
+
+
+## VS Code local workspace bridge — 2026-12-22
+- Added a separate **Apply Approved Proposal to Local VS Code Workspace** command to the companion extension.
+- It applies only the exact reviewed proposal after a second modal confirmation.
+- Before writing, it checks every local file still matches the proposal's original content, rejects traversal/absolute paths, secret directories, symlinks and non-regular files, and ensures resolved paths remain inside the selected workspace.
+- Multi-file writes attempt rollback if a write fails. The extension does not run terminal commands or execute project code; local edits are not auto-committed or pushed.
+- VSIX packaging and installation acceptance are still pending CI and owner installation.
