@@ -13,7 +13,8 @@ export default async function Workspace() {
     ["Create","BETA","Generate original images with Cloudflare Workers AI.", "/workspace/create"],
     ["Code","BETA","Inspect a connected repository and generate a source-grounded implementation plan.","/workspace/code"],
     ["Memory","OPTIONAL","User-controlled facts ZULU AI may remember.","/workspace/memory"],
-    ["Connect",readyProviders.length?`${readyProviders.length} READY`:"NEEDS CONFIGURATION","Configure OpenAI, Claude, Gemini and Cloudflare providers.","/workspace/settings"]
+    ["Connect",readyProviders.length?`${readyProviders.length} READY`:"NEEDS CONFIGURATION","Configure OpenAI, Claude, Gemini and Cloudflare providers.","/workspace/settings"],
+    ["Trust","LIVE STATUS","Inspect service connections, privacy controls and known limitations.","/workspace/trust"]
   ] as const;
   return (
     <main className="min-h-screen p-5 sm:p-8">
