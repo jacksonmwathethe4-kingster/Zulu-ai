@@ -5,10 +5,12 @@ import { useEffect, useState } from "react";
 
 type TrustData = {
   checkedAt: string;
+  app: string;
   database: string;
+  databaseLatencyMs: number;
   memoryEnabled: boolean;
   github: { connected: boolean; login: string | null; repository: string | null; branch: string | null };
-  providers: { id: string; name: string; configured: boolean; model: string; status?: string; verifiedAt?: string | null; lastCheckedAt?: string | null }[];
+  providers: { id: string; name: string; configured: boolean; model: string; status?: string; verifiedAt?: string | null; lastCheckedAt?: string | null; latencyMs?: number | null; testedModel?: string | null }[];
 };
 
 function Status({ ok, children }: { ok: boolean; children: React.ReactNode }) {
@@ -54,7 +56,8 @@ export default function TrustPage() {
         <section className="mt-7 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-medium">Core services</h2><span className="text-[10px] text-zinc-500">Checked {new Date(data.checkedAt).toLocaleString()}</span></div>
           <div className="mt-4 divide-y divide-white/[0.07]">
-            <div className="flex items-center justify-between gap-3 py-4"><div><p className="text-sm">Neon database</p><p className="mt-1 text-xs text-zinc-500">Live database query</p></div><Status ok={data.database === "connected"}>{data.database}</Status></div>
+            <div className="flex items-center justify-between gap-3 py-4"><div><p className="text-sm">Application</p><p className="mt-1 text-xs text-zinc-500">Authenticated Trust API responded</p></div><Status ok={data.app === "online"}>{data.app}</Status></div>
+            <div className="flex items-center justify-between gap-3 py-4"><div><p className="text-sm">Neon database</p><p className="mt-1 text-xs text-zinc-500">Live SELECT 1 · {data.databaseLatencyMs} ms</p></div><Status ok={data.database === "connected"}>{data.database}</Status></div>
             <div className="flex items-center justify-between gap-3 py-4"><div><p className="text-sm">GitHub connection</p><p className="mt-1 text-xs text-zinc-500">{data.github.connected ? data.github.login + (data.github.repository ? " · " + data.github.repository : " · No repository selected") : "No GitHub account connected"}</p></div><Status ok={data.github.connected && Boolean(data.github.repository)}>{data.github.connected ? data.github.repository ? "connected" : "select a repository" : "not connected"}</Status></div>
             <div className="flex items-center justify-between gap-3 py-4"><div><p className="text-sm">Personal memory</p><p className="mt-1 text-xs text-zinc-500">Only used when enabled in Memory settings</p></div><Status ok={data.memoryEnabled}>{data.memoryEnabled ? "enabled" : "off"}</Status></div>
           </div>
@@ -64,7 +67,7 @@ export default function TrustPage() {
           <h2 className="font-medium">AI provider configuration</h2>
           <p className="mt-2 text-xs leading-5 text-zinc-500">Configured means a server credential is present. It does not mean a live request has passed. Use Connections & intelligence to run a provider test.</p>
           <div className="mt-4 divide-y divide-white/[0.07]">
-            {data.providers.map(provider => <div key={provider.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-sm">{provider.name}</p><p className="mt-1 font-mono text-[10px] text-zinc-500">{provider.model}</p>{provider.verifiedAt&&<p className="mt-1 text-[10px] text-emerald-300/80">Verified {new Date(provider.verifiedAt).toLocaleString()}</p>}</div><Status ok={provider.status === "verified"}>{provider.status === "verified" ? "verified" : provider.status === "unavailable" ? "unavailable" : provider.configured ? "configured · unverified" : "disconnected"}</Status></div>)}
+            {data.providers.map(provider => <div key={provider.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-sm">{provider.name}</p><p className="mt-1 font-mono text-[10px] text-zinc-500">{provider.model}</p>{provider.testedModel&&<p className="mt-1 text-[10px] text-zinc-500">Tested model: {provider.testedModel}</p>}{provider.latencyMs!==null&&provider.latencyMs!==undefined&&<p className="mt-1 text-[10px] text-zinc-500">Last test latency: {provider.latencyMs} ms</p>}{provider.lastCheckedAt&&<p className="mt-1 text-[10px] text-zinc-500">Last checked {new Date(provider.lastCheckedAt).toLocaleString()}</p>}{provider.verifiedAt&&<p className="mt-1 text-[10px] text-emerald-300/80">Last successful verification {new Date(provider.verifiedAt).toLocaleString()}</p>}</div><Status ok={provider.status === "verified"}>{provider.status === "verified" ? "verified" : provider.status === "unavailable" ? "unavailable" : provider.configured ? "configured · unverified" : "disconnected"}</Status></div>)}
           </div>
           <Link href="/workspace/settings" className="mt-4 inline-block text-xs text-violet-200 underline">Open provider settings →</Link>
         </section>
@@ -82,6 +85,8 @@ export default function TrustPage() {
             <li>• Request limits are shared through Neon across app instances, but they are not a hard account spending cap.</li>
             <li>• Provider configuration does not guarantee availability, quota or model access.</li>
             <li>• Research sources are public indexes; citations are not independently verified against every generated claim.</li>
+            <li>• This panel reports live database latency and recorded provider-test latency; it does not run a fresh billable provider request during refresh.</li>
+            <li>• A per-request token and cost ledger is not implemented yet. No usage or cost totals are estimated or presented as measured.</li>
             <li>• This panel reports connection state, not an independent security audit.</li>
           </ul>
         </section>
