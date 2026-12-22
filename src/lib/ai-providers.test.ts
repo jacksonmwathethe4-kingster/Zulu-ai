@@ -64,10 +64,16 @@ describe("current provider model catalogue", () => {
     expect(provider?.models.map(model => model.id)).toContain("gpt-6.1-terra");
   });
 
-  it("offers current Anthropic model IDs", () => {
+  it("offers current Anthropic model IDs and defaults to the latest Sonnet", () => {
     const provider = getProviderCatalogue().find(item => item.id === "anthropic");
-    expect(provider?.models.map(model => model.id)).toContain("claude-fable-5-2");
-    expect(provider?.models.map(model => model.id)).toContain("claude-sonnet-5-5");
+    const ids = provider?.models.map(model => model.id) || [];
+    expect(provider?.defaultModel).toBe("claude-sonnet-5-6");
+    expect(ids).toContain("claude-haiku-5-5");
+    expect(ids).toContain("claude-sonnet-5-6");
+    expect(ids).toContain("claude-opus-5-6");
+    expect(ids).toContain("claude-fable-5-2");
+    expect(ids).not.toContain("claude-sonnet-5-5");
+    expect(ids).not.toContain("claude-opus-5-5");
   });
 
   it("does not offer deprecated Gemini 4 Argon", () => {
