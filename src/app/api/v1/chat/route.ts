@@ -86,6 +86,12 @@ export async function POST(request: NextRequest) {
       where: { id: parsed.data.conversationId, ownerId: user.id }
     });
     if (!conversation) return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
+    if (!conversation.projectId && projectId) {
+      conversation = await db.conversation.update({
+        where: { id: conversation.id },
+        data: { projectId }
+      });
+    }
   } else {
     conversation = await db.conversation.create({
       data: { ownerId: user.id, projectId: projectId || null, title: parsed.data.message.slice(0, 72) }
