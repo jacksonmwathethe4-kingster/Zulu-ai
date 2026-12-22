@@ -8,6 +8,8 @@ export default function MemoryPage() {
   const [content,setContent]=useState("");
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
+  const [editingId,setEditingId]=useState("");
+  const [editingContent,setEditingContent]=useState("");
   async function refresh() {
     const response=await fetch("/api/v1/memory",{cache:"no-store"});
     const data=await response.json();
@@ -34,6 +36,16 @@ export default function MemoryPage() {
       if(!response.ok) throw new Error(data.error||"Could not save memory.");
       setContent(""); await refresh(); setMessage("Saved. ZULU AI can use this when memory is enabled.");
     } catch(error) {setMessage(error instanceof Error?error.message:"Could not save memory.");}
+    finally {setBusy(false);}
+  }
+  async function saveEdit(id:string) {
+    setBusy(true); setMessage("");
+    try {
+      const response=await fetch("/api/v1/memory",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,content:editingContent})});
+      const data=await response.json();
+      if(!response.ok) throw new Error(data.error||"Could not update memory.");
+      setEditingId(""); setEditingContent(""); await refresh();
+    } catch(error) {setMessage(error instanceof Error?error.message:"Could not update memory.");}
     finally {setBusy(false);}
   }
   async function remove(id:string) {
@@ -66,7 +78,9 @@ export default function MemoryPage() {
       <section className="mt-7">
         <h2 className="font-medium">Saved items ({items.length})</h2>
         <div className="mt-3 space-y-3">
-          {items.length===0?<p className="rounded-xl border border-white/10 p-4 text-sm text-zinc-500">Nothing saved yet.</p>:items.map(item=><article key={item.id} className="flex items-start justify-between gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-4"><p className="whitespace-pre-wrap text-sm leading-6 text-zinc-200">{item.content}</p><button disabled={busy} onClick={()=>remove(item.id)} className="shrink-0 text-xs text-rose-300">Delete</button></article>)}
+          {items.length===0?<p className="rounded-xl border border-white/10 p-4 text-sm text-zinc-500">Nothing saved yet.</p>:items.map(item=><article key={item.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+            {editingId===item.id?<><textarea value={editingContent} onChange={event=>setEditingContent(event.target.value)} maxLength={1000} rows={3} className="w-full rounded-lg border border-white/10 bg-black/30 p-3 text-sm"/><div className="mt-3 flex justify-end gap-3"><button type="button" onClick={()=>setEditingId("")} className="text-xs text-zinc-400">Cancel</button><button type="button" disabled={busy||!editingContent.trim()} onClick={()=>saveEdit(item.id)} className="text-xs text-violet-200">Save changes</button></div></>:<div className="flex items-start justify-between gap-4"><p className="whitespace-pre-wrap text-sm leading-6 text-zinc-200">{item.content}</p><div className="flex shrink-0 gap-3"><button disabled={busy} onClick={()=>{setEditingId(item.id);setEditingContent(item.content);}} className="text-xs text-violet-200">Edit</button><button disabled={busy} onClick={()=>remove(item.id)} className="text-xs text-rose-300">Delete</button></div></div>}
+          </article>) }
         </div>
       </section>
       {message&&<p role="status" className="mt-5 text-sm text-zinc-300">{message}</p>}
