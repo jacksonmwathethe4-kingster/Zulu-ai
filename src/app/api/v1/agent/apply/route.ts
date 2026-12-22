@@ -12,7 +12,7 @@ const schema = z.object({ proposalToken: z.string().min(30).max(100000), approve
 type RefResponse = { object?: { sha?: string } };
 type BlobResponse = { sha?: string };
 type TreeResponse = { sha?: string };
-type CommitResponse = { sha?: string };
+type CommitResponse = { sha?: string; tree?: { sha?: string } };
 
 export async function POST(request: NextRequest) {
   const user = await getCurrentUser();
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "The base branch changed since this preview. Nothing was written. Generate a fresh proposal." }, { status: 409 });
     }
 
-    const entries: Array<{ path: string; mode: "100644"; type: "blob"; sha: string }> = [];
+    const baseCommit = await githubRequest(token, repoPath + "/git/commits/" + proposal.baseSha) as CommitResponse;\n    const baseTreeSha = baseCommit.tree?.sha;\n    if (!baseTreeSha) throw new Error("GitHub did not return the base tree.");\n\n    const entries: Array<{ path: string; mode: "100644"; type: "blob"; sha: string }> = [];
     for (const change of proposal.changes) {
       const blob = await githubRequest(token, repoPath + "/git/blobs", {
         method: "POST",
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
     const tree = await githubRequest(token, repoPath + "/git/trees", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ base_tree: proposal.baseSha, tree: entries })
+      body: JSON.stringify({ base_tree: baseTreeSha, tree: entries })
     }) as TreeResponse;
     if (!tree.sha) throw new Error("GitHub did not create the proposed file tree.");
 
