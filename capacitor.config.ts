@@ -1,4 +1,6 @@
-const config = {
+import type { CapacitorConfig } from "@capacitor/cli";
+
+const config: CapacitorConfig = {
   appId: "ai.zulu.app",
   appName: "ZULU AI",
   webDir: "www",

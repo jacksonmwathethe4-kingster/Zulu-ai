@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="112" fill="#09090f"/>
-  <text x="256" y="258" text-anchor="middle" fill="#f4f0ff" font-family="Arial, Helvetica, sans-serif" font-size="112" font-weight="700" letter-spacing="5">ZULU</text>
-  <text x="256" y="342" text-anchor="middle" fill="#a78bfa" font-family="Arial, Helvetica, sans-serif" font-size="52" font-weight="600" letter-spacing="18">AI</text>
+  <path d="M82 126h348v58L190 330h240v58H82v-58l240-146H82z" fill="#f4f0ff"/>
+  <circle cx="398" cy="402" r="18" fill="#8b5cf6"/>
 </svg>
