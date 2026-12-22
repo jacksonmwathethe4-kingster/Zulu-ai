@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/session";
 import { getAutoProviderCandidates, generateWithProvider } from "@/lib/ai-providers";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import { auditResearchCitations } from "@/lib/research-citations";
 
 export const runtime = "nodejs";
 const schema = z.object({ query: z.string().trim().min(2).max(400) });
@@ -204,8 +205,9 @@ export async function POST(request: NextRequest) {
           { role: "user", content: `Research question: ${query}\n\nRetrieved source records:\n${sourceText}` }
         ]
       });
+      const citationAudit = auditResearchCitations(answer, sources.map(source => source.id));
       return NextResponse.json({
-        query, answer, sources, aiStatus: "working",
+        query, answer, sources, citationAudit, aiStatus: "working",
         provider: candidate.provider.name, model: candidate.provider.defaultModel,
         taskType: candidate.taskType,
         coverage: { wikipedia: wikiResult.status === "fulfilled", crossref: crossrefResult.status === "fulfilled", openAlex: openAlexResult.status === "fulfilled" }
