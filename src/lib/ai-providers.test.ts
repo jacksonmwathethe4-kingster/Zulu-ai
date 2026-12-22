@@ -56,3 +56,26 @@ describe("provider readiness and automatic routing", () => {
     expect(getAutoProviderCandidates("general question")).toEqual([]);
   });
 });
+
+describe("current provider model catalogue", () => {
+  it("offers current OpenAI model IDs", () => {
+    const provider = getProviderCatalogue().find(item => item.id === "openai");
+    expect(provider?.models.map(model => model.id)).toContain("gpt-6.3-astra");
+    expect(provider?.models.map(model => model.id)).toContain("gpt-6.1-terra");
+  });
+
+  it("offers current Anthropic model IDs", () => {
+    const provider = getProviderCatalogue().find(item => item.id === "anthropic");
+    expect(provider?.models.map(model => model.id)).toContain("claude-fable-5-2");
+    expect(provider?.models.map(model => model.id)).toContain("claude-sonnet-5-5");
+  });
+
+  it("does not offer deprecated Gemini 4 Argon", () => {
+    const provider = getProviderCatalogue().find(item => item.id === "google");
+    const ids = provider?.models.map(model => model.id) || [];
+    expect(ids).toContain("gemini-4-carbon");
+    expect(ids).toContain("gemini-4-neon");
+    expect(ids).toContain("gemini-helium");
+    expect(ids).not.toContain("gemini-4-argon");
+  });
+});
