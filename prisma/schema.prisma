@@ -21,6 +21,7 @@ model User {
   personalAccessTokens PersonalAccessToken[]
   memoryEnabled Boolean        @default(false)
   aiUsageEvents AiUsageEvent[]
+  messageAttachments MessageAttachment[]
 }
 model Project {
   id            String         @id @default(cuid())
@@ -139,4 +140,19 @@ model AiUsageEvent {
   owner        User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   @@index([ownerId, createdAt])
   @@index([providerId, createdAt])
+}
+
+model MessageAttachment {
+  id        String   @id @default(cuid())
+  messageId String
+  ownerId   String
+  name      String
+  mimeType  String
+  sizeBytes Int
+  data      Bytes
+  createdAt DateTime @default(now())
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  @@index([messageId])
+  @@index([ownerId, createdAt])
 }
