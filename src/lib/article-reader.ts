@@ -90,7 +90,7 @@ function fetchPinnedHttps(url: URL, address: string): Promise<{ html: string; co
       },
       lookup: ((_hostname: string, _options: unknown, callback: (error: NodeJS.ErrnoException | null, address: string, family: number) => void) => {
         callback(null, address, 4);
-      }) as import("node:dns").LookupFunction
+      }) as NonNullable<https.RequestOptions["lookup"]>
     }, response => {
       const status = response.statusCode || 0;
       if (status >= 300 && status < 400) {
