@@ -22,34 +22,31 @@ const definitions: Record<ProviderId, { name: string; key: string; defaultModel:
   openai: {
     name: "OpenAI",
     key: "OPENAI_API_KEY",
-    defaultModel: "gpt-6-luna",
+    defaultModel: "gpt-4.1-mini",
     models: [
-      { id: "gpt-6-luna", label: "GPT-6 Luna · efficient" },
-      { id: "gpt-6.1-terra", label: "GPT-6.1 Terra · visual reasoning" },
-      { id: "gpt-6.2-sol", label: "GPT-6.2 Sol · balanced" },
-      { id: "gpt-6.3-astra", label: "GPT-6.3 Astra · flagship" }
+      { id: "gpt-4.1-mini", label: "GPT-4.1 mini · fast" },
+      { id: "gpt-4.1", label: "GPT-4.1 · advanced" },
+      { id: "gpt-4o-mini", label: "GPT-4o mini · economical" },
+      { id: "gpt-4o", label: "GPT-4o · multimodal" }
     ]
   },
   anthropic: {
-    name: "Anthropic",
+    name: "Anthropic Claude",
     key: "ANTHROPIC_API_KEY",
-    defaultModel: "claude-sonnet-5-5",
+    defaultModel: "claude-sonnet-4-5-20250929",
     models: [
-      { id: "claude-haiku-5-5", label: "Claude Haiku 5.5 · efficient" },
-      { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5 · advanced" },
-      { id: "claude-opus-5-5", label: "Claude Opus 5.5 · flagship" },
-      { id: "claude-fable-5-2", label: "Claude Fable 5.2 · deep reasoning" }
+      { id: "claude-haiku-4-5-20251001", label: "Claude Haiku 4.5 · fast" },
+      { id: "claude-sonnet-4-5-20250929", label: "Claude Sonnet 4.5 · balanced" },
+      { id: "claude-opus-4-1-20250805", label: "Claude Opus 4.1 · advanced" }
     ]
   },
   google: {
     name: "Google Gemini",
     key: "GOOGLE_AI_API_KEY",
-    defaultModel: "gemini-4-argon",
+    defaultModel: "gemini-2.5-flash",
     models: [
-      { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite · efficient" },
-      { id: "gemini-3.5-flash", label: "Gemini 3.5 Flash · balanced" },
-      { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash · fast" },
-      { id: "gemini-4-argon", label: "Gemini 4 Argon · advanced" }
+      { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash · fast" },
+      { id: "gemini-2.5-pro", label: "Gemini 2.5 Pro · advanced" }
     ]
   }
 };
@@ -73,8 +70,6 @@ export type AutoTaskType = "coding" | "research" | "writing" | "reasoning" | "ge
 
 export function getAutoProviderCandidates(message: string) {
   const catalogue = getProviderCatalogue();
-  // Paid providers are excluded from automatic selection unless explicitly allow-listed
-  // by the server operator. Manual selection remains available to the user.
   const allowed = (process.env.ZULU_AUTO_PROVIDER_IDS || "cloudflare")
     .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
   const available = catalogue.filter(provider => provider.configured && allowed.includes(provider.id));
@@ -96,10 +91,10 @@ export function getAutoProviderCandidates(message: string) {
     reasoning: ["anthropic", "openai", "google", "cloudflare"],
     general: ["cloudflare", "openai", "anthropic", "google"]
   };
-  const ordered = priorities[taskType]
+  return priorities[taskType]
     .map(id => available.find(item => item.id === id))
-    .filter((provider): provider is ProviderDefinition => Boolean(provider));
-  return ordered.map(provider => ({ provider, taskType }));
+    .filter((provider): provider is ProviderDefinition => Boolean(provider))
+    .map(provider => ({ provider, taskType }));
 }
 
 export function routeTask(message: string) {
@@ -111,11 +106,10 @@ export function resolveProvider(requested?: string) {
   const preferred = requested && ["cloudflare", "openai", "anthropic", "google"].includes(requested)
     ? requested as ProviderId
     : (process.env.ZULU_DEFAULT_PROVIDER as ProviderId | undefined);
-  const provider = catalogue.find(item => item.id === preferred && item.configured)
+  return catalogue.find(item => item.id === preferred && item.configured)
     || catalogue.find(item => item.id === "cloudflare" && item.configured)
-    || catalogue.find(item => item.configured);
-  if (!provider) return null;
-  return provider;
+    || catalogue.find(item => item.configured)
+    || null;
 }
 
 export async function generateWithProvider(input: {
@@ -141,7 +135,11 @@ export async function generateWithProvider(input: {
       }),
       signal: AbortSignal.timeout(90000)
     });
-    if (!response.ok) throw new Error(`${cloudflare ? "Cloudflare" : "OpenAI"} rejected the request. Check its key, model and quota.`);
+    if (!response.ok) {
+      const detail = await response.json().catch(() => ({})) as { error?: { message?: string; code?: string; type?: string } };
+      const reason = detail.error?.message || detail.error?.code || `HTTP ${response.status}`;
+      throw new Error(`${cloudflare ? "Cloudflare" : "OpenAI"} request failed (${reason}). Check the API key, model access and account quota.`);
+    }
     const data = await response.json();
     const text = data.choices?.[0]?.message?.content;
     if (typeof text !== "string" || !text.trim()) throw new Error("The model returned no readable text.");
@@ -163,7 +161,7 @@ export async function generateWithProvider(input: {
     });
     if (!response.ok) throw new Error("Anthropic rejected the request. Check its key, model and quota.");
     const data = await response.json();
-    const text = Array.isArray(data.content) ? data.content.filter((part: {type?: string}) => part.type === "text").map((part: {text?: string}) => part.text || "").join("") : "";
+    const text = Array.isArray(data.content) ? data.content.filter((part: { type?: string }) => part.type === "text").map((part: { text?: string }) => part.text || "").join("") : "";
     if (!text.trim()) throw new Error("Claude returned no readable text.");
     return text.trim();
   }
@@ -187,11 +185,10 @@ export async function generateWithProvider(input: {
   });
   if (!response.ok) throw new Error("Google Gemini rejected the request. Check its key, model and quota.");
   const data = await response.json();
-  const text = data.candidates?.[0]?.content?.parts?.map((part: {text?: string}) => part.text || "").join("") || "";
+  const text = data.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "";
   if (!text.trim()) throw new Error("Gemini returned no readable text.");
   return text.trim();
 }
-
 
 type ChatMessage = { role: string; content: string };
 export type ProviderUsage = { inputTokens?: number; outputTokens?: number; totalTokens?: number };
@@ -202,7 +199,11 @@ async function* readSse(
   extract: (payload: unknown) => string | null,
   onPayload?: (payload: unknown) => void
 ): AsyncGenerator<string> {
-  if (!response.ok) throw new Error("The AI provider rejected the streaming request. Check its key, model and quota.");
+  if (!response.ok) {
+    const detail = await response.json().catch(() => ({})) as { error?: { message?: string; code?: string } };
+    const reason = detail.error?.message || detail.error?.code || `HTTP ${response.status}`;
+    throw new Error(`The AI provider request failed (${reason}). Check the key, model and account quota.`);
+  }
   if (!response.body) throw new Error("The provider returned an empty stream.");
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -211,7 +212,6 @@ async function* readSse(
     while (true) {
       const { done, value } = await reader.read();
       buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
-      // Normalize the accumulated buffer, not just this chunk: a CRLF pair may be split across reads.
       buffer = buffer.replace(/\r\n/g, "\n");
       if (done) buffer += "\n\n";
       let boundary = buffer.indexOf("\n\n");
@@ -263,18 +263,14 @@ export async function* streamWithProvider(input: {
       signal: AbortSignal.timeout(90000)
     });
     yield* readSse(response, payload => {
-      const data = payload as { choices?: Array<{ delta?: { content?: string | Array<{type?: string;text?: string}> } }> };
+      const data = payload as { choices?: Array<{ delta?: { content?: string | Array<{ type?: string; text?: string }> } }> };
       const content = data.choices?.[0]?.delta?.content;
       if (typeof content === "string") return content;
       if (Array.isArray(content)) return content.map(part => part.text || "").join("");
       return null;
     }, payload => {
       const usage = (payload as { usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } }).usage;
-      if (usage) onUsage?.({
-        inputTokens: usage.prompt_tokens,
-        outputTokens: usage.completion_tokens,
-        totalTokens: usage.total_tokens
-      });
+      if (usage) onUsage?.({ inputTokens: usage.prompt_tokens, outputTokens: usage.completion_tokens, totalTokens: usage.total_tokens });
     });
     return;
   }
@@ -296,17 +292,9 @@ export async function* streamWithProvider(input: {
       const data = payload as { type?: string; delta?: { type?: string; text?: string } };
       return data.type === "content_block_delta" && data.delta?.type === "text_delta" ? data.delta.text || null : null;
     }, payload => {
-      const data = payload as {
-        type?: string;
-        message?: { usage?: { input_tokens?: number; output_tokens?: number } };
-        usage?: { output_tokens?: number };
-      };
-      if (data.type === "message_start" && data.message?.usage) {
-        onUsage?.({ inputTokens: data.message.usage.input_tokens });
-      }
-      if (data.type === "message_delta" && data.usage) {
-        onUsage?.({ outputTokens: data.usage.output_tokens });
-      }
+      const data = payload as { type?: string; message?: { usage?: { input_tokens?: number; output_tokens?: number } }; usage?: { output_tokens?: number } };
+      if (data.type === "message_start" && data.message?.usage) onUsage?.({ inputTokens: data.message.usage.input_tokens });
+      if (data.type === "message_delta" && data.usage) onUsage?.({ outputTokens: data.usage.output_tokens });
     });
     return;
   }
@@ -333,10 +321,6 @@ export async function* streamWithProvider(input: {
     return data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("") || null;
   }, payload => {
     const usage = (payload as { usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; totalTokenCount?: number } }).usageMetadata;
-    if (usage) onUsage?.({
-      inputTokens: usage.promptTokenCount,
-      outputTokens: usage.candidatesTokenCount,
-      totalTokens: usage.totalTokenCount
-    });
+    if (usage) onUsage?.({ inputTokens: usage.promptTokenCount, outputTokens: usage.candidatesTokenCount, totalTokens: usage.totalTokenCount });
   });
 }
