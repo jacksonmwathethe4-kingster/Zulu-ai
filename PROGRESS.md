@@ -99,3 +99,7 @@ Updated: 2026-12-22
 
 - Image Studio now stores the latest 12 generated images in local IndexedDB (not on the ZULU server), with a visual gallery, full-screen preview, prompt/model/date details, download and delete. If local storage fails, image generation itself still succeeds.
 - Added scroll-depth parallax for mobile/desktop while preserving demand rendering on non-home sections.
+
+- Added a runtime-generated PMREM reflection environment from Three.js RoomEnvironment; no external HDRI or network asset is required.
+- Image Studio's IndexedDB retention is enforced in the same write transaction; only the newest 12 images are retained.
+- Phase 2 CI is being rerun after fixing the bundled typeface's Drei type compatibility and unsupported Text3D anchoring props. Do not merge or deploy until the full pipeline passes.
