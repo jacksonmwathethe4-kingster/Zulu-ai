@@ -73,6 +73,7 @@ export default function SettingsPage() {
         </div>
       </section>
             <ModelCompare providers={status?.providers || []} />
+      <GitHubConnection />
       <section className="mt-5 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
         <h2 className="font-medium">Current infrastructure</h2>
         <div className="mt-4 space-y-4">
