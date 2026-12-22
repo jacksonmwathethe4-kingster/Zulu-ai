@@ -64,7 +64,7 @@ export default function TrustPage() {
           <h2 className="font-medium">AI provider configuration</h2>
           <p className="mt-2 text-xs leading-5 text-zinc-500">Configured means a server credential is present. It does not mean a live request has passed. Use Connections & intelligence to run a provider test.</p>
           <div className="mt-4 divide-y divide-white/[0.07]">
-            {data.providers.map(provider => <div key={provider.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-sm">{provider.name}</p><p className="mt-1 font-mono text-[10px] text-zinc-500">{provider.model}</p></div><Status ok={provider.configured}>{provider.configured ? "configured · test needed" : "not connected"}</Status></div>)}
+            {data.providers.map(provider => <div key={provider.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-sm">{provider.name}</p><p className="mt-1 font-mono text-[10px] text-zinc-500">{provider.model}</p></div><Status ok={false}>{provider.configured ? "configured · unverified" : "not connected"}</Status></div>)}
           </div>
           <Link href="/workspace/settings" className="mt-4 inline-block text-xs text-violet-200 underline">Open provider settings →</Link>
         </section>
