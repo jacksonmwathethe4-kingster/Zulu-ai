@@ -22,7 +22,7 @@ function cleanText(value: unknown, max = 1800): string {
   return value.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
     .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-    .replace(/\\s+/g, " ").trim().slice(0, max);
+    .replace(/\s+/g, " ").trim().slice(0, max);
 }
 
 function reconstructAbstract(index: Record<string, number[]> | undefined): string {
@@ -127,7 +127,7 @@ export async function POST(request: NextRequest) {
       const doi = typeof work.DOI === "string" ? work.DOI : undefined;
       collected.push({
         title,
-        url: doi ? "https://doi.org/" + doi : work.URL,
+        url: doi ? "https://doi.org/" + doi : (work.URL || ""),
         excerpt: cleanText(work.abstract, 1600) || "Scholarly record found; the publisher record does not expose an abstract through Crossref.",
         sourceType: "scholarly",
         authors,
@@ -145,11 +145,11 @@ export async function POST(request: NextRequest) {
       const authors = (work.authorships || []).slice(0, 4).map((item: { author?: { display_name?: string } }) =>
         cleanText(item.author?.display_name, 100)
       ).filter(Boolean);
-      const doi = typeof work.doi === "string" ? work.doi.replace(/^https:\/\/doi.org\//, "") : undefined;
+      const doi = typeof work.doi === "string" ? work.doi.replace("https://doi.org/", "") : undefined;
       const excerpt = reconstructAbstract(work.abstract_inverted_index);
       collected.push({
         title,
-        url: work.doi || work.primary_location?.landing_page_url || work.id,
+        url: work.doi || work.primary_location?.landing_page_url || work.id || "",
         excerpt: excerpt || "Scholarly record found; no abstract was available from OpenAlex.",
         sourceType: "scholarly",
         authors,
