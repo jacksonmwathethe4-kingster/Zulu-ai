@@ -3,6 +3,7 @@
 import { Canvas, ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { Float, PerformanceMonitor, RoundedBox, Sparkles, Stars, Text3D } from "@react-three/drei";
 import helvetikerBold from "three/examples/fonts/helvetiker_bold.typeface.json";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
@@ -163,6 +164,7 @@ function World({ quality, active, section, typingPulse, scrollDepth }: { quality
   const gravity = useRef<GravityField>({ active: false, point: new THREE.Vector3() });
   const registry = useRef<Array<THREE.Vector3 | null>>([]);
   const invalidate = useThree(state => state.invalidate);
+  const { gl, scene } = useThree();
   const lite = quality === "lite";
   const count = quality === "high" ? 1300 : quality === "balanced" ? 550 : 0;
   const letters = useMemo(() => [
