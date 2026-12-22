@@ -19,7 +19,7 @@ export async function GET() {
       id: repo.id, fullName: repo.full_name, description: repo.description,
       defaultBranch: repo.default_branch, url: repo.html_url,
       canPush: Boolean(repo.permissions?.push), private: Boolean(repo.private)
-    })).filter((repo: any) => !repo.private) : [];
+    })).filter(repo => !repo.private) : [];
     return NextResponse.json({
       connected: true, login: connection.login,
       selectedRepository: connection.selectedRepoFullName,
