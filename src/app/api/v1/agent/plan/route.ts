@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { getCurrentUserFromRequest } from "@/lib/session";
 import { decryptGitHubToken, githubRequest } from "@/lib/github-connection";
 import { generateWithProvider, getAutoProviderCandidates } from "@/lib/ai-providers";
-import { consumeRateLimit } from "@/lib/rate-limit";
+import { consumeDistributedRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 const schema = z.object({ task: z.string().trim().min(5).max(1500) });
@@ -29,7 +29,7 @@ function scorePath(path: string, keywords: string[]) {
 export async function POST(request: NextRequest) {
   const user = await getCurrentUserFromRequest(request);
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
-  const rate = consumeRateLimit("agent-plan:" + user.id, 5, 60_000);
+  const rate = await consumeDistributedRateLimit("agent-plan:" + user.id, 5, 60_000);
   if (!rate.allowed) return NextResponse.json({ error: "Coding plan limit reached. Try again in a minute." }, { status: 429, headers: { "Retry-After": String(Math.ceil(rate.retryAfterMs / 1000)) } });
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Describe the coding task in 5–1500 characters." }, { status: 400 });
