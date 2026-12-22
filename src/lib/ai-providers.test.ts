@@ -111,8 +111,8 @@ describe("provider streaming adapter contracts", () => {
   it("sends OpenAI-compatible streaming requests and captures usage metadata", async () => {
     process.env.OPENAI_API_KEY = "test-openai-key";
     const fetchMock = vi.fn().mockResolvedValue(new Response(
-      'data: {"choices":[{"delta":{"content":"Hello"}}]}\n\n' +
-      'data: {"choices":[],"usage":{"prompt_tokens":7,"completion_tokens":3,"total_tokens":10}}\n\n' +
+      'data: {"type":"response.output_text.delta","delta":"Hello"}\n\n' +
+      'data: {"type":"response.completed","response":{"usage":{"input_tokens":7,"output_tokens":3,"total_tokens":10}}}\n\n' +
       'data: [DONE]\n\n',
       { status: 200, headers: { "Content-Type": "text/event-stream" } }
     ));
@@ -124,10 +124,10 @@ describe("provider streaming adapter contracts", () => {
       onUsage: value => usage.push(value)
     }));
     expect(answer).toBe("Hello");
-    expect(fetchMock).toHaveBeenCalledWith("https://api.openai.com/v1/chat/completions", expect.objectContaining({
+    expect(fetchMock).toHaveBeenCalledWith("https://api.openai.com/v1/responses", expect.objectContaining({
       method: "POST",
       headers: expect.objectContaining({ Authorization: "Bearer test-openai-key" }),
-      body: expect.stringContaining('"stream_options":{"include_usage":true}')
+      body: expect.stringContaining('"stream":true')
     }));
     expect(usage).toContainEqual({inputTokens:7,outputTokens:3,totalTokens:10});
   });

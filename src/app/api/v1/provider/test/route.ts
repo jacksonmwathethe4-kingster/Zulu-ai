@@ -41,8 +41,9 @@ export async function POST(request: NextRequest) {
       latencyMs,
       verifiedAt: verification.verifiedAt?.toISOString() || checkedAt.toISOString()
     });
-  } catch {
+  } catch (error) {
     const latencyMs = Date.now() - started;
+    const failure = error instanceof Error ? error.message : "Provider request failed.";
     try {
       await db.providerVerification.upsert({
         where: { providerId: provider.id },
@@ -52,6 +53,6 @@ export async function POST(request: NextRequest) {
     } catch {
       // Keep the public response generic if verification persistence is unavailable.
     }
-    return NextResponse.json({ error: "The provider test failed. Check provider availability and server configuration.", status: "unavailable", lastCheckedAt: checkedAt.toISOString() }, { status: 502 });
+    return NextResponse.json({ error: failure, status: "unavailable", provider: provider.name, model: provider.defaultModel, lastCheckedAt: checkedAt.toISOString() }, { status: 502 });
   }
 }

@@ -35,6 +35,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
   const inWorkspace = pathname.startsWith("/workspace");
   const section = pathname === "/" || pathname === "/workspace" ? "home" : pathname.replace("/workspace/", "").split("/")[0] || "home";
   const active = pathname === "/" || pathname === "/workspace";
+  const showWorkspaceNavigation = inWorkspace && pathname !== "/workspace/chat";
   const [quality, setQuality] = useState<Quality>("balanced");
   const [ready, setReady] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -89,7 +90,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
     <div className="zulu-universe-root">
       {ready && <div className="zulu-universe-canvas" aria-hidden="true"><UniverseBoundary key={quality} onError={() => setQuality("lite")}><Scene quality={quality} active={active} section={section} typingPulse={typingPulse} scrollDepth={scrollDepth} skipIntro={introSkipped} paused={paused} onContextLoss={() => setQuality("lite")} onPerformanceDecline={() => setQuality(current => current === "high" ? "balanced" : "lite")} /></UniverseBoundary></div>}
       <div className="zulu-universe-content">{children}</div>
-      {inWorkspace && <>
+      {showWorkspaceNavigation && <>
         <nav className="zulu-side-rail" aria-label="Workspace navigation">
           <Link href="/workspace" className="zulu-rail-brand" aria-label="ZULU AI home">Z</Link>
           {primary.map(item => <Link key={item.href} href={item.href} title={item.label} aria-label={item.label} aria-current={pathname === item.href || (pathname === "/workspace/settings" && item.label === "Model Intelligence") ? "page" : undefined} className={"zulu-rail-link " + (pathname === item.href ? "is-active" : "")}><span>{item.icon}</span><small>{item.label}</small></Link>)}
@@ -104,7 +105,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
           {secondary.map(item => <Link key={item.href} href={item.href} onClick={() => setMoreOpen(false)}>{item.label}<span>↗</span></Link>)}
         </div>}
       </>}
-      {(active || inWorkspace) && <button
+      {(active || (inWorkspace && pathname !== "/workspace/chat")) && <button
         type="button"
         className="zulu-quality-control"
         onClick={cycleQuality}

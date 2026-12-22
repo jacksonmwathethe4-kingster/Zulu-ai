@@ -25,13 +25,13 @@ const definitions: Record<ProviderId, { name: string; key: string; defaultModel:
     defaultModel: "gpt-6-luna",
     models: [
       { id: "gpt-6-luna", label: "GPT-6 Luna · efficient" },
-      { id: "gpt-6.1-terra", label: "GPT-6.1 Terra · visual reasoning" },
+      { id: "gpt-6.1-terra", label: "GPT-6.1 Terra · fast reasoning" },
       { id: "gpt-6.2-sol", label: "GPT-6.2 Sol · balanced" },
       { id: "gpt-6.3-astra", label: "GPT-6.3 Astra · flagship" }
     ]
   },
   anthropic: {
-    name: "Anthropic",
+    name: "Anthropic Claude",
     key: "ANTHROPIC_API_KEY",
     defaultModel: "claude-sonnet-5-5",
     models: [
@@ -73,8 +73,6 @@ export type AutoTaskType = "coding" | "research" | "writing" | "reasoning" | "ge
 
 export function getAutoProviderCandidates(message: string) {
   const catalogue = getProviderCatalogue();
-  // Paid providers are excluded from automatic selection unless explicitly allow-listed
-  // by the server operator. Manual selection remains available to the user.
   const allowed = (process.env.ZULU_AUTO_PROVIDER_IDS || "cloudflare")
     .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
   const available = catalogue.filter(provider => provider.configured && allowed.includes(provider.id));
@@ -96,10 +94,10 @@ export function getAutoProviderCandidates(message: string) {
     reasoning: ["anthropic", "openai", "google", "cloudflare"],
     general: ["cloudflare", "openai", "anthropic", "google"]
   };
-  const ordered = priorities[taskType]
+  return priorities[taskType]
     .map(id => available.find(item => item.id === id))
-    .filter((provider): provider is ProviderDefinition => Boolean(provider));
-  return ordered.map(provider => ({ provider, taskType }));
+    .filter((provider): provider is ProviderDefinition => Boolean(provider))
+    .map(provider => ({ provider, taskType }));
 }
 
 export function routeTask(message: string) {
@@ -111,11 +109,10 @@ export function resolveProvider(requested?: string) {
   const preferred = requested && ["cloudflare", "openai", "anthropic", "google"].includes(requested)
     ? requested as ProviderId
     : (process.env.ZULU_DEFAULT_PROVIDER as ProviderId | undefined);
-  const provider = catalogue.find(item => item.id === preferred && item.configured)
+  return catalogue.find(item => item.id === preferred && item.configured)
     || catalogue.find(item => item.id === "cloudflare" && item.configured)
-    || catalogue.find(item => item.configured);
-  if (!provider) return null;
-  return provider;
+    || catalogue.find(item => item.configured)
+    || null;
 }
 
 export async function generateWithProvider(input: {
@@ -125,26 +122,47 @@ export async function generateWithProvider(input: {
 }): Promise<string> {
   const { providerId, model, messages } = input;
   let response: Response;
-  if (providerId === "cloudflare" || providerId === "openai") {
-    const cloudflare = providerId === "cloudflare";
-    const key = cloudflare ? process.env.CLOUDFLARE_API_TOKEN : process.env.OPENAI_API_KEY;
-    const base = cloudflare
-      ? `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/v1`
-      : "https://api.openai.com/v1";
-    if (!key) throw new Error("This provider is not configured on the server.");
+  if (providerId === "openai") {
+    const key = process.env.OPENAI_API_KEY;
+    if (!key) throw new Error("OpenAI is not configured on the server.");
+    response = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ model, input: messages, stream: false, max_output_tokens: 2048 }),
+      signal: AbortSignal.timeout(90000)
+    });
+    if (!response.ok) {
+      const detail = await response.json().catch(() => ({})) as { error?: { message?: string; code?: string } };
+      const reason = detail.error?.message || detail.error?.code || `HTTP ${response.status}`;
+      throw new Error(`OpenAI request failed (${reason}). Check the API key, model access and account quota.`);
+    }
+    const data = await response.json();
+    const text = typeof data.output_text === "string" ? data.output_text : (data.output || [])
+      .flatMap((item: { content?: Array<{ type?: string; text?: string }> }) => item.content || [])
+      .filter((part: { type?: string }) => part.type === "output_text")
+      .map((part: { text?: string }) => part.text || "").join("");
+    if (!text.trim()) throw new Error("OpenAI returned no readable text.");
+    return text.trim();
+  }
+
+  if (providerId === "cloudflare") {
+    const key = process.env.CLOUDFLARE_API_TOKEN;
+    const base = `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/v1`;
+    if (!key || !process.env.CLOUDFLARE_ACCOUNT_ID) throw new Error("Cloudflare is not configured on the server.");
     response = await fetch(`${base}/chat/completions`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify({
-        model, messages, stream: false, max_completion_tokens: 2048,
-        ...(cloudflare ? { chat_template_kwargs: { enable_thinking: false } } : {})
-      }),
+      body: JSON.stringify({ model, messages, stream: false, max_completion_tokens: 2048, chat_template_kwargs: { enable_thinking: false } }),
       signal: AbortSignal.timeout(90000)
     });
-    if (!response.ok) throw new Error(`${cloudflare ? "Cloudflare" : "OpenAI"} rejected the request. Check its key, model and quota.`);
+    if (!response.ok) {
+      const detail = await response.json().catch(() => ({})) as { error?: { message?: string; code?: string } };
+      const reason = detail.error?.message || detail.error?.code || `HTTP ${response.status}`;
+      throw new Error(`Cloudflare request failed (${reason}). Check its key, model access and account quota.`);
+    }
     const data = await response.json();
     const text = data.choices?.[0]?.message?.content;
-    if (typeof text !== "string" || !text.trim()) throw new Error("The model returned no readable text.");
+    if (typeof text !== "string" || !text.trim()) throw new Error("Cloudflare returned no readable text.");
     return text.trim();
   }
 
@@ -163,7 +181,7 @@ export async function generateWithProvider(input: {
     });
     if (!response.ok) throw new Error("Anthropic rejected the request. Check its key, model and quota.");
     const data = await response.json();
-    const text = Array.isArray(data.content) ? data.content.filter((part: {type?: string}) => part.type === "text").map((part: {text?: string}) => part.text || "").join("") : "";
+    const text = Array.isArray(data.content) ? data.content.filter((part: { type?: string }) => part.type === "text").map((part: { text?: string }) => part.text || "").join("") : "";
     if (!text.trim()) throw new Error("Claude returned no readable text.");
     return text.trim();
   }
@@ -187,11 +205,10 @@ export async function generateWithProvider(input: {
   });
   if (!response.ok) throw new Error("Google Gemini rejected the request. Check its key, model and quota.");
   const data = await response.json();
-  const text = data.candidates?.[0]?.content?.parts?.map((part: {text?: string}) => part.text || "").join("") || "";
+  const text = data.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "";
   if (!text.trim()) throw new Error("Gemini returned no readable text.");
   return text.trim();
 }
-
 
 type ChatMessage = { role: string; content: string };
 export type ProviderUsage = { inputTokens?: number; outputTokens?: number; totalTokens?: number };
@@ -202,7 +219,11 @@ async function* readSse(
   extract: (payload: unknown) => string | null,
   onPayload?: (payload: unknown) => void
 ): AsyncGenerator<string> {
-  if (!response.ok) throw new Error("The AI provider rejected the streaming request. Check its key, model and quota.");
+  if (!response.ok) {
+    const detail = await response.json().catch(() => ({})) as { error?: { message?: string; code?: string } };
+    const reason = detail.error?.message || detail.error?.code || `HTTP ${response.status}`;
+    throw new Error(`The AI provider request failed (${reason}). Check the key, model and account quota.`);
+  }
   if (!response.body) throw new Error("The provider returned an empty stream.");
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -211,7 +232,6 @@ async function* readSse(
     while (true) {
       const { done, value } = await reader.read();
       buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
-      // Normalize the accumulated buffer, not just this chunk: a CRLF pair may be split across reads.
       buffer = buffer.replace(/\r\n/g, "\n");
       if (done) buffer += "\n\n";
       let boundary = buffer.indexOf("\n\n");
@@ -245,36 +265,49 @@ export async function* streamWithProvider(input: {
 }): AsyncGenerator<string> {
   const { providerId, model, messages, onUsage } = input;
   let response: Response;
-  if (providerId === "cloudflare" || providerId === "openai") {
-    const cloudflare = providerId === "cloudflare";
-    const key = cloudflare ? process.env.CLOUDFLARE_API_TOKEN : process.env.OPENAI_API_KEY;
-    const base = cloudflare
-      ? `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/v1`
-      : "https://api.openai.com/v1";
-    if (!key) throw new Error("This provider is not configured on the server.");
-    response = await fetch(`${base}/chat/completions`, {
+  if (providerId === "openai") {
+    const key = process.env.OPENAI_API_KEY;
+    if (!key) throw new Error("OpenAI is not configured on the server.");
+    response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify({
-        model, messages, stream: true, max_completion_tokens: 2048,
-        ...(!cloudflare ? { stream_options: { include_usage: true } } : {}),
-        ...(cloudflare ? { chat_template_kwargs: { enable_thinking: false } } : {})
-      }),
+      body: JSON.stringify({ model, input: messages, stream: true, max_output_tokens: 2048 }),
       signal: AbortSignal.timeout(90000)
     });
     yield* readSse(response, payload => {
-      const data = payload as { choices?: Array<{ delta?: { content?: string | Array<{type?: string;text?: string}> } }> };
+      const data = payload as { type?: string; delta?: string; error?: { message?: string }; response?: { error?: { message?: string }; usage?: { input_tokens?: number; output_tokens?: number; total_tokens?: number } } };
+      if (data.type === "error" || data.type === "response.failed") {
+        throw new Error(data.error?.message || data.response?.error?.message || "OpenAI response failed. Check the API key, model and account quota.");
+      }
+      if (data.type === "response.output_text.delta" && typeof data.delta === "string") return data.delta;
+      return null;
+    }, payload => {
+      const data = payload as { type?: string; response?: { usage?: { input_tokens?: number; output_tokens?: number; total_tokens?: number } } };
+      const usage = data.type === "response.completed" ? data.response?.usage : undefined;
+      if (usage) onUsage?.({ inputTokens: usage.input_tokens, outputTokens: usage.output_tokens, totalTokens: usage.total_tokens });
+    });
+    return;
+  }
+
+  if (providerId === "cloudflare") {
+    const key = process.env.CLOUDFLARE_API_TOKEN;
+    const base = `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/v1`;
+    if (!key || !process.env.CLOUDFLARE_ACCOUNT_ID) throw new Error("Cloudflare is not configured on the server.");
+    response = await fetch(`${base}/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ model, messages, stream: true, max_completion_tokens: 2048, chat_template_kwargs: { enable_thinking: false } }),
+      signal: AbortSignal.timeout(90000)
+    });
+    yield* readSse(response, payload => {
+      const data = payload as { choices?: Array<{ delta?: { content?: string | Array<{ text?: string }> } }> };
       const content = data.choices?.[0]?.delta?.content;
       if (typeof content === "string") return content;
       if (Array.isArray(content)) return content.map(part => part.text || "").join("");
       return null;
     }, payload => {
       const usage = (payload as { usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } }).usage;
-      if (usage) onUsage?.({
-        inputTokens: usage.prompt_tokens,
-        outputTokens: usage.completion_tokens,
-        totalTokens: usage.total_tokens
-      });
+      if (usage) onUsage?.({ inputTokens: usage.prompt_tokens, outputTokens: usage.completion_tokens, totalTokens: usage.total_tokens });
     });
     return;
   }
@@ -296,17 +329,9 @@ export async function* streamWithProvider(input: {
       const data = payload as { type?: string; delta?: { type?: string; text?: string } };
       return data.type === "content_block_delta" && data.delta?.type === "text_delta" ? data.delta.text || null : null;
     }, payload => {
-      const data = payload as {
-        type?: string;
-        message?: { usage?: { input_tokens?: number; output_tokens?: number } };
-        usage?: { output_tokens?: number };
-      };
-      if (data.type === "message_start" && data.message?.usage) {
-        onUsage?.({ inputTokens: data.message.usage.input_tokens });
-      }
-      if (data.type === "message_delta" && data.usage) {
-        onUsage?.({ outputTokens: data.usage.output_tokens });
-      }
+      const data = payload as { type?: string; message?: { usage?: { input_tokens?: number; output_tokens?: number } }; usage?: { output_tokens?: number } };
+      if (data.type === "message_start" && data.message?.usage) onUsage?.({ inputTokens: data.message.usage.input_tokens });
+      if (data.type === "message_delta" && data.usage) onUsage?.({ outputTokens: data.usage.output_tokens });
     });
     return;
   }
@@ -333,10 +358,6 @@ export async function* streamWithProvider(input: {
     return data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("") || null;
   }, payload => {
     const usage = (payload as { usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; totalTokenCount?: number } }).usageMetadata;
-    if (usage) onUsage?.({
-      inputTokens: usage.promptTokenCount,
-      outputTokens: usage.candidatesTokenCount,
-      totalTokens: usage.totalTokenCount
-    });
+    if (usage) onUsage?.({ inputTokens: usage.promptTokenCount, outputTokens: usage.candidatesTokenCount, totalTokens: usage.totalTokenCount });
   });
 }
