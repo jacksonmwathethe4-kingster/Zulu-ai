@@ -44,6 +44,19 @@ export default function SettingsPage() {
       <Link href="/workspace" className="text-sm text-zinc-500">← Workspace</Link>
       <h1 className="mt-8 text-3xl font-semibold">Connections & intelligence</h1>
       <p className="mt-3 text-sm leading-6 text-zinc-400">Connect multiple AI providers. Every key stays on the server and is never sent to the browser.</p>
+      <section className="zulu-model-orbit mt-7" aria-label="Provider network visualization">
+        <div className="zulu-orbit-core"><span>Z</span><small>INTELLIGENCE CORE</small></div>
+        <div className="zulu-orbit-track zulu-orbit-track-one" />
+        <div className="zulu-orbit-track zulu-orbit-track-two" />
+        <div className="zulu-orbit-nodes" role="list" aria-label="Provider status list">
+          {(status?.providers || []).map((provider,index) => <div key={provider.id} role="listitem" className={"zulu-provider-node zulu-provider-node-" + index}>
+            <span className={"zulu-provider-node-dot " + (provider.configured ? "is-configured" : "")} />
+            <span>{provider.name}</span>
+            <small>{provider.configured ? "CONFIGURED · UNVERIFIED" : "DISCONNECTED"}</small>
+          </div>)}
+        </div>
+        <p className="zulu-orbit-caption">PROVIDER NETWORK / REAL SERVER CONFIGURATION</p>
+      </section>
       <section className="mt-8 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
         <div className="flex items-center justify-between gap-3"><h2 className="font-medium">Provider connections</h2><span className="text-xs text-emerald-300">{status?.configured?status.provider+" configured":"No provider configured"}</span></div>
         <div className="mt-5 space-y-4">
