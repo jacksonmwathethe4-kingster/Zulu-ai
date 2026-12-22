@@ -3,7 +3,16 @@
   "short_name": "ZULU AI",
   "description": "One workspace to think, research, create and code.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#09090f",
-  "theme_color": "#09090f"
+  "theme_color": "#09090f",
+  "icons": [
+    {
+      "src": "/zulu-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
