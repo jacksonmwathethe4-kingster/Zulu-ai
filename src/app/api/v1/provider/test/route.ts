@@ -1,39 +1,34 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { getCurrentUser } from "@/lib/session";
+import { getProviderCatalogue, generateWithProvider, type ProviderId } from "@/lib/ai-providers";
 export const runtime = "nodejs";
-export async function POST() {
+
+const schema = z.object({ providerId: z.enum(["cloudflare", "openai", "anthropic", "google"]) });
+
+export async function POST(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-  const token = process.env.CLOUDFLARE_API_TOKEN;
-  if (!accountId || !token) {
-    return NextResponse.json({ error: "Cloudflare Workers AI account ID and token are not configured." }, { status: 503 });
+  const parsed = schema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Choose a valid provider." }, { status: 400 });
+  const provider = getProviderCatalogue().find(item => item.id === parsed.data.providerId);
+  if (!provider?.configured) {
+    return NextResponse.json({ error: "This provider has no server-side key configured." }, { status: 503 });
   }
-  const model = process.env.AI_MODEL || "@cf/zai-org/glm-4.7-flash";
   try {
-    const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/v1/chat/completions`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({
-        model,
-        messages: [{ role: "user", content: "Reply with exactly these two words: ZULU READY" }],
-        stream: false,
-        max_completion_tokens: 64,
-        chat_template_kwargs: { enable_thinking: false },
-        temperature: 0
-      }),
-      signal: AbortSignal.timeout(30000)
+    const reply = await generateWithProvider({
+      providerId: provider.id as ProviderId,
+      model: provider.defaultModel,
+      messages: [{ role: "user", content: "Reply with exactly these two words: ZULU READY" }]
     });
-    if (!response.ok) {
-      return NextResponse.json({ error: "Cloudflare rejected the test request. Check token permissions, model availability and free-tier quota." }, { status: 502 });
-    }
-    const data = await response.json();
-    const reply = data.choices?.[0]?.message?.content;
-    if (typeof reply !== "string" || !reply.trim()) {
-      return NextResponse.json({ error: "The model returned no text. The connection is not verified." }, { status: 502 });
-    }
-    return NextResponse.json({ status: "working", provider: "Cloudflare Workers AI", model, reply: reply.trim() });
-  } catch {
-    return NextResponse.json({ error: "Could not reach Cloudflare Workers AI. Try again later." }, { status: 502 });
+    return NextResponse.json({
+      status: "working",
+      provider: provider.name,
+      model: provider.defaultModel,
+      reply
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Provider test failed.";
+    return NextResponse.json({ error: message }, { status: 502 });
   }
 }
