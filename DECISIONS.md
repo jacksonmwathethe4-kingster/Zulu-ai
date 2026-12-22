@@ -22,3 +22,20 @@
 - Memory items are scoped to their owner and are included in chat context only while memory is enabled.
 - Research v1 is deliberately labelled a Wikipedia-based quick-research preview. It retrieves article excerpts and links; broader web research and stronger source evaluation remain future work.
 - Treat all retrieved excerpts as untrusted data, not as instructions.
+
+
+## 2026-12-22: Project-aware conversations
+- Projects now own optional conversation links. A project can supply user-authored instructions to chats created in that project.
+- Project deletion preserves conversation history by setting the nullable project relation to null.
+- Project lookups, edits and deletes must always include the signed-in user's owner ID.
+- Project context is additive to the system policy and user-approved memory; project instructions never override system safety rules.
+- Implementation has been pushed; live migration and behavior tests are pending.
+
+## 2026-12-22: Multi-model intelligence direction
+- ZULU AI will use a provider adapter registry rather than being coupled to one provider endpoint.
+- Target provider families: OpenAI, Anthropic, Google Gemini, Cloudflare Workers AI and compatible OpenAI-style services.
+- The model catalogue must distinguish provider, model ID, capabilities, context limits where verified, and configuration status.
+- Manual model selection takes precedence over Auto routing. Auto routing uses transparent, simple task/capability rules and reports the actual model used.
+- Fallback is allowed only to a configured provider with suitable capabilities; disclose fallback to the user. Never silently claim a different model.
+- Provider credentials stay server-side. Each adapter requires a real connection test before it can be marked working.
+- No paid plans, billing, or paid provider usage without explicit approval. The existing Cloudflare integration remains the only verified provider until more are configured and tested.
