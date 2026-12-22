@@ -18,7 +18,8 @@ export async function POST() {
         model,
         messages: [{ role: "user", content: "Reply with exactly these two words: ZULU READY" }],
         stream: false,
-        max_completion_tokens: 12,
+        max_completion_tokens: 64,
+        chat_template_kwargs: { enable_thinking: false },
         temperature: 0
       }),
       signal: AbortSignal.timeout(30000)
