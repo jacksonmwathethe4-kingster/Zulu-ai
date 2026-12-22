@@ -184,3 +184,36 @@ body { background: transparent; color: var(--zulu-text); }
   .zulu-chat-composer-wrap { border-radius: 20px; }
   .zulu-chat-user { max-width: 94% !important; }
 }
+
+/* Shared portal styling for the remaining workspaces */
+.zulu-page { position: relative; }
+.zulu-page > div { position: relative; }
+.zulu-page section.rounded-2xl,
+.zulu-page form.rounded-2xl,
+.zulu-page article.rounded-xl {
+  border-color: rgba(196,181,253,.14) !important;
+  background-image: linear-gradient(145deg, rgba(167,139,250,.035), transparent 55%);
+  box-shadow: 0 14px 55px rgba(0,0,0,.12), inset 0 1px rgba(255,255,255,.025);
+}
+.zulu-page input:not([type="checkbox"]),
+.zulu-page textarea,
+.zulu-page select {
+  border-color: rgba(196,181,253,.16);
+  background-color: rgba(8,8,15,.72);
+  border-radius: 12px;
+}
+.zulu-page input:focus-visible,
+.zulu-page textarea:focus-visible,
+.zulu-page select:focus-visible,
+.zulu-page button:focus-visible,
+.zulu-page a:focus-visible {
+  outline: 2px solid rgba(34,211,238,.85);
+  outline-offset: 3px;
+}
+.zulu-page button:not(:disabled) { transition: transform 150ms ease, filter 150ms ease, border-color 150ms ease; }
+.zulu-page button:not(:disabled):active { transform: scale(.985); }
+.zulu-page button:disabled { cursor: not-allowed; }
+@media (max-width: 600px) {
+  .zulu-page { padding-top: 22px !important; }
+  .zulu-page h1 { letter-spacing: -.045em; }
+}
