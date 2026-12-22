@@ -96,7 +96,7 @@ export default function VSCodeSettingsPage() {
       <section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
         <h2 className="font-medium">Connect in VS Code</h2>
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-xs leading-5 text-zinc-400">
-          <li>Install the ZULU AI Companion extension from the repository's VSIX build artifact.</li>
+          <li>Install the ZULU AI Companion extension from the repository&apos;s VSIX build artifact.</li>
           <li>Run “ZULU AI: Connect” from the VS Code Command Palette.</li>
           <li>Enter the ZULU AI server URL and paste the one-time token.</li>
           <li>Use the ZULU AI commands to inspect the repository, plan tasks, review proposed changes and check GitHub Actions.</li>
