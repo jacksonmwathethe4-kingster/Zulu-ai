@@ -18,9 +18,7 @@ The Neon project `zulu-ai-production` is provisioned in AWS Singapore. The initi
 Free Render web services sleep after 15 minutes idle and can take about a minute to wake. They are intended for testing, not always-on production use.
 
 ## Migration tracking
-The schema was applied to the Neon project through a reviewed migration. Before using `prisma migrate deploy` on that database, mark the existing migration as applied with:
-`npx prisma migrate resolve --applied 202612220001_init`
-Do not run `prisma migrate dev` against production.
+The initial migration is applied and recorded in Prisma's `_prisma_migrations` table. Render runs `prisma migrate deploy` during builds. Do not run `prisma migrate dev` against production.
 
 ## Secrets
 Never commit `.env.local`, connection strings, invite codes, session secrets, provider keys or credentials.
