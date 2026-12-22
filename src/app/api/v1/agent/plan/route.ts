@@ -26,6 +26,7 @@ export async function POST(request: NextRequest) {
   if (!connection?.selectedRepoFullName || !connection.selectedRepoDefaultBranch) {
     return NextResponse.json({ error: "Connect GitHub and select a repository before asking the coding agent to inspect code." }, { status: 409 });
   }
+  const defaultBranch = connection.selectedRepoDefaultBranch;
   const candidates = getAutoProviderCandidates("coding repository task " + parsed.data.task);
   if (!candidates.length) return NextResponse.json({ error: "No approved AI provider is available for coding tasks. Check provider settings." }, { status: 503 });
 
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
         if (files.some(file => file.path === path)) continue;
         try {
           const encodedPath = path.split("/").map(part => encodeURIComponent(part)).join("/");
-          const data = await githubRequest(token, "/repos/" + connection.selectedRepoFullName + "/contents/" + encodedPath + "?ref=" + encodeURIComponent(connection.selectedRepoDefaultBranch)) as ContentResponse;
+          const data = await githubRequest(token, "/repos/" + connection.selectedRepoFullName + "/contents/" + encodedPath + "?ref=" + encodeURIComponent(defaultBranch)) as ContentResponse;
           if (data.type !== "file" || data.encoding !== "base64" || typeof data.content !== "string") continue;
           const content = Buffer.from(data.content.replace(/\\n/g, ""), "base64").toString("utf8").slice(0, 12000);
           if (!content || content.includes("\\u0000")) continue;
