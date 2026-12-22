@@ -44,7 +44,6 @@ export default function ChatPage() {
     loadConversations().catch(() => setError("Could not load chat history."));
     fetch("/api/v1/projects", { cache: "no-store" }).then(r => r.json()).then(data => setProjects(data.projects || [])).catch(() => undefined);
     fetch("/api/v1/provider/status", { cache: "no-store" }).then(r => r.json()).then((data: ProviderStatus) => {
-      const ready = (data.providers || []).filter(provider => provider.configured);
       setProviders(data.providers || []);
       setSelectedProviderId("auto");
       setSelectedModelId("");
