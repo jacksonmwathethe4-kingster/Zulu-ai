@@ -279,6 +279,34 @@ function World({ quality, active, section, typingPulse, scrollDepth, skipIntro }
       {quality !== "lite" && <Stars radius={32} depth={18} count={count} factor={3} saturation={0} fade speed={0.15} />}
       {quality === "high" && <Sparkles count={80} scale={[12, 7, 8]} size={2.2} speed={0.15} color="#a78bfa" />}
       <group ref={ring}>
+        {!lite && (
+          <group position={[0, 0, -1.7]}>
+            <mesh>
+              <sphereGeometry args={[1.2, 32, 24]} />
+              <meshBasicMaterial color="#24134f" transparent opacity={0.38} />
+            </mesh>
+            <mesh rotation={[0.28, 0.42, 0.12]}>
+              <icosahedronGeometry args={[1.16, 2]} />
+              <meshBasicMaterial color="#a78bfa" wireframe transparent opacity={0.3} />
+            </mesh>
+            <mesh rotation={[1.12, 0.3, 0.4]}>
+              <torusGeometry args={[1.42, 0.014, 6, 96]} />
+              <meshBasicMaterial color="#22d3ee" transparent opacity={0.42} />
+            </mesh>
+            <mesh position={[0.18, -0.08, 0.12]}>
+              <sphereGeometry args={[0.28, 24, 18]} />
+              <meshBasicMaterial color="#c4b5fd" />
+            </mesh>
+            <mesh position={[-1.72, 0.38, 0.08]}>
+              <sphereGeometry args={[0.055, 12, 10]} />
+              <meshBasicMaterial color="#67e8f9" />
+            </mesh>
+            <mesh position={[1.65, -0.62, 0.1]}>
+              <sphereGeometry args={[0.07, 12, 10]} />
+              <meshBasicMaterial color="#c4b5fd" />
+            </mesh>
+          </group>
+        )}
         {!lite && [2.8, 3.3].map((radius, i) => (
           <mesh key={radius} rotation={[0.95 + i * 0.2, 0.18, i * 0.5]}>
             <torusGeometry args={[radius, 0.008, 6, 180]} />
