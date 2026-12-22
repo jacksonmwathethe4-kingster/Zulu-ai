@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { getCurrentUserFromRequest } from "@/lib/session";
 import { decryptGitHubToken, githubRequest } from "@/lib/github-connection";
 import { generateWithProvider, getAutoProviderCandidates } from "@/lib/ai-providers";
-import { consumeDistributedRateLimit } from "@/lib/rate-limit";
+import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 
 export const runtime = "nodejs";
 const schema = z.object({ task: z.string().trim().min(5).max(1500) });
