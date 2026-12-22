@@ -1,56 +1,75 @@
-# ZULU AI — Status
-Updated: 2026-12-22 — Project workspace and multi-provider implementation pushed; latest production verification pending
+# ZULU AI — Build Status
+Updated: 2026-12-22
 
-## Live foundation and intelligence
-- Render deployment and Neon migrations previously verified live.
-- User has now confirmed a successful real AI response in the live chat.
-- Cloudflare Workers AI / GLM-4.7-Flash is the currently verified chat provider.
-- Authentication, server-side provider secrets, conversation persistence and opt-in memory are implemented.
-- The original scribble octopus artwork is still absent from the repository; keep the text wordmark until supplied.
+## Live foundation
+- Production app: https://zulu-ai.onrender.com
+- Backend: Next.js App Router, TypeScript, Prisma and Neon PostgreSQL.
+- Login and a real Cloudflare Workers AI chat response were confirmed by the owner on a phone.
+- Cloudflare Workers AI / GLM-4.7-Flash is the only provider currently configured and confirmed working.
+- Invite-only auth, server-side secrets, conversation persistence and opt-in memory are implemented.
+- Original scribble octopus artwork is not present in the repository; retain the text wordmark until supplied.
 
-## Projects and shared context — implementation pushed, verification pending
+## Intelligence
 
-| Feature | Status |
+| Capability | Status | Notes |
+|---|---|---|
+| Chat with Cloudflare | WORKING — owner-confirmed | Actual live response confirmed. |
+| Streaming adapters | IMPLEMENTED — acceptance pending | SSE adapters exist; verify token streaming on phone. |
+| Provider registry | IMPLEMENTED | Cloudflare, OpenAI, Anthropic and Gemini adapters; only Cloudflare configured. |
+| Task-based Auto routing | IMPLEMENTED | Server allowlist defaults to Cloudflare only; paid providers are not auto-enabled. |
+| Safe provider fallback | IMPLEMENTED | Fallback is attempted before visible output; actual provider metadata is returned. |
+| Model catalogue | IMPLEMENTED | Model IDs were aligned with current provider catalogue work; revalidate official docs before future changes. |
+| Model Compare | IMPLEMENTED; production build passed | Same prompt to 2–4 configured providers, side-by-side results and latency; explicit user action only. Paid provider requests can incur charges. |
+| Multi-source Research API | IMPLEMENTED; live deployment confirmed | Public indexes: Wikipedia, Crossref and OpenAlex. Up to 12 deduplicated records; AI synthesis cites source IDs and identifies missing abstracts. |
+| Research interface update | IMPLEMENTED; deployment pending | UI now displays source type, authors, year and index availability. |
+| Per-user AI endpoint limits | IMPLEMENTED | In-memory per-instance limits; not a distributed quota or hard spending cap. |
+
+Research limitations: public-index coverage is not exhaustive. Citation IDs are prompted and shown but claim-level citation entailment is not independently verified. A publication title or record without an abstract must not be presented as proof of findings.
+
+## Projects and context
+- Projects list/create, rename/delete and project instructions are implemented.
+- Project ownership checks are enforced in API queries.
+- Conversations can be linked to projects; deleting a project preserves conversation history.
+- Migration 202612220004_project_context was applied.
+- Owner acceptance testing of all project flows remains pending.
+
+## Coding agent — first foundation
+
+BUILD PASSED; deployment rollout pending.
+
+- GitHub OAuth connection for the owner's account.
+- Initial scope is read:user and public_repo; private repositories are intentionally excluded in v1.
+- OAuth token is encrypted at rest with AES-256-GCM using a key derived from the server-only SESSION_SECRET.
+- Disconnect attempts GitHub token revocation and always deletes the local stored token.
+- User can select a public repository where their account has write permission.
+- Repository tree and selected text files can be inspected.
+- Coding agent can generate an implementation plan grounded in up to eight repository files.
+- AI-intensive coding-plan requests are rate-limited.
+- Read-only only: it does not edit files, execute code, create commits or push changes.
+
+Needs configuration before owner can connect:
+- Create a GitHub OAuth App with callback URL https://zulu-ai.onrender.com/api/v1/integrations/github/callback.
+- Add GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and GITHUB_CALLBACK_URL in Render Environment.
+- Follow docs/GITHUB_SETUP.md. Never paste secrets into chat or commit them.
+
+Next coding-agent phases: branch-based change proposals, exact diff preview, per-change approval, isolated tests and PR creation. No writes until those controls are implemented and tested.
+
+## Other modules
+
+| Module | Status |
 |---|---|
-| Projects list/create UI | IMPLEMENTED — live deployment confirmed; user acceptance test pending |
-| Rename and delete project | IMPLEMENTED — live acceptance test pending |
-| Project instructions editor | IMPLEMENTED — live acceptance test pending |
-| Project ownership checks | IMPLEMENTED in API — cross-account isolation test pending |
-| Link conversations to projects | IMPLEMENTED in schema/API — migration deployed; live acceptance test pending |
-| Project instructions included in chat context | IMPLEMENTED in API — live acceptance pending |
-| Project selector in chat | IMPLEMENTED — live acceptance test pending |
+| Image generation | NOT BUILT |
+| VS Code extension | NOT BUILT |
+| Trust Panel with measured sources/tools/latency/cost | NOT BUILT |
+| Export and full account deletion | NOT COMPLETE |
+| Full visual redesign away from SaaS appearance | NOT STARTED |
+| Production spending cap | NOT BUILT |
 
-Migration added: `202612220004_project_context`. It adds nullable `Conversation.projectId`, an index, and a foreign key that preserves conversations if a project is deleted.
+## Next work
+1. Verify the latest Render deployment is LIVE, then test research and coding screens on a phone.
+2. Configure the GitHub OAuth App and connect the public ZULU AI repository.
+3. Verify repository listing and a real read-only coding plan.
+4. Build the approved-diff and branch-only code editing workflow.
+5. Complete the intelligence acceptance tests before beginning the full visual redesign.
 
-## Multi-provider intelligence — IMPLEMENTED IN CODE; LIVE VERIFICATION PENDING
-
-- Server-side provider registry and adapters added for Cloudflare Workers AI, OpenAI, Anthropic Claude and Google Gemini.
-- Chat accepts an explicit provider and model selection; unconfigured providers are rejected rather than silently substituted.
-- Chat UI has provider and model selectors populated from server-side readiness.
-- Connections page lists each provider and supports a real test request for each configured provider.
-- Provider secrets are read only from server environment variables; never returned to the browser.
-- Current Cloudflare configuration remains the only provider previously verified live. OpenAI, Anthropic and Google require their own server-side keys and must remain NOT CONNECTED until configured and tested.
-- The normalized response adapter currently buffers the model response before emitting it to the chat stream; true token-by-token streaming across all providers remains a follow-up.
-- Automatic task-based routing, transparent fallback, side-by-side Model Compare, usage/cost measurement and per-user provider settings are NOT BUILT.
-
-Supported server variables: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, optional `CLOUDFLARE_AI_MODEL` (or legacy `AI_MODEL`); `OPENAI_API_KEY` / optional `OPENAI_MODEL`; `ANTHROPIC_API_KEY` / optional `ANTHROPIC_MODEL`; `GOOGLE_AI_API_KEY` / optional `GOOGLE_AI_MODEL`. Optional `ZULU_DEFAULT_PROVIDER` chooses the default provider. Keep every key in Render Environment only. OpenAI, Anthropic and Gemini API use may incur charges; do not add paid keys or enable paid usage without explicit approval.
-
-## Remaining modules
-
-- Deep multi-source research with validated citations: NOT BUILT (current research is a Wikipedia preview).
-- Image generation: NOT BUILT.
-- Coding workspace and repository agent: NOT BUILT.
-- Trust Panel with measured model/tools/sources/latency/cost: NOT BUILT.
-- VS Code extension: NOT BUILT.
-- Additional provider adapters, task routing, fallback and Model Compare: NOT BUILT.
-- Production hardening, spending limits, export and account deletion: NOT COMPLETE.
-
-## Immediate next steps
-
-1. Confirm the latest Render deployment builds and goes LIVE after the provider registry, model picker and settings changes.
-2. Test a real Cloudflare chat from the model picker; verify project create, rename, instructions, project chat and delete on a phone.
-3. Run automated tests and confirm provider test requests; only label configured providers WORKING after live requests succeed.
-4. Add true token streaming for each provider, then task-based routing, transparent fallback and Model Compare.
-5. Continue to prefer free tiers; no paid plan or billing change is authorized.
-
-Never label a feature WORKING until the relevant live test passes. Never commit secrets or expose private user data.
+Never label a feature WORKING until its relevant live test passes. Never commit secrets, execute unapproved code, or expose private user data.
