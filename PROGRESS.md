@@ -76,3 +76,13 @@ Updated: 2026-12-22
 - Latest commits after CI run 51061780315 add the request-driven chat thinking indicator, persistent WebGL error fallback, provider comparison verification gate and dynamic chat status labels. Fresh CI is pending.
 
 - Reduced-motion preference now locks the experience to Lite mode and disables the manual quality switch, rather than allowing users to re-enable motion against their system preference.
+
+## Production deployment update — 2026-12-22
+- Living Universe merged to main as commit `1b85d31e5464a840b2265f35c72feb0a60d52be9`.
+- Render deployment `dep-dcl77hgn74is73ct7au0` reached **live** at 2026-12-22 12:59:44Z.
+- Render applied migration `202612220006_provider_verification` successfully before the production build.
+- Render production build compiled all 41 static pages and the app server reported Ready. Render's configured health check is `/api/v1/health`; deployment reached live.
+- Browser visual inspection, 360/768/1440 screenshot review, Android touch testing, measured FPS, draw-call count and gzip size remain unverified. Do not mark these complete until tested on actual browsers/devices.
+- Provider environment audit: Cloudflare account/token variables are present; OpenAI, Anthropic and Google AI key variables are not present on the Render service. Cloudflare has not yet passed a live connection test after this release. Therefore none of those providers should be described as verified yet.
+- Node 26 CI alignment: a separate PR changes CI from Node 20 to Node 26 to match Render. The Node 26 CI run passed install, npm audit (0 vulnerabilities), Prisma generation, typecheck, lint, tests and build. Render's npm install log for the deployment reported 2 advisories despite CI Node 26 reporting 0; this discrepancy needs investigation before making a blanket production dependency-audit claim.
+- Original octopus artwork remains unmodified; it was not found in the inspected repository.
