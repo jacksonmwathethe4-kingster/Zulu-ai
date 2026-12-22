@@ -127,7 +127,39 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
   );
 }
 
-function World({ quality, active, section }: { quality: Quality; active: boolean; section: string }) {
+function EnergyRipple({ pulse }: { pulse: number }) {
+  const mesh = useRef<THREE.Mesh>(null);
+  const startedAt = useRef(0);
+  const seen = useRef(0);
+  const { clock, invalidate } = useThree();
+  useEffect(() => {
+    if (!pulse || pulse === seen.current) return;
+    seen.current = pulse;
+    startedAt.current = clock.elapsedTime;
+    if (mesh.current) mesh.current.visible = true;
+    invalidate();
+  }, [pulse, clock, invalidate]);
+  useFrame(() => {
+    if (!mesh.current || !pulse || !mesh.current.visible) return;
+    const progress = (clock.elapsedTime - startedAt.current) / 0.9;
+    if (progress >= 1) {
+      mesh.current.visible = false;
+      return;
+    }
+    mesh.current.scale.setScalar(0.2 + progress * 3.8);
+    const material = mesh.current.material as THREE.MeshBasicMaterial;
+    material.opacity = (1 - progress) * 0.22;
+    invalidate();
+  });
+  return (
+    <mesh ref={mesh} position={[0, -1.8, -1.4]} visible={false}>
+      <torusGeometry args={[0.55, 0.012, 8, 72]} />
+      <meshBasicMaterial color="#22d3ee" transparent opacity={0.22} depthWrite={false} />
+    </mesh>
+  );
+}
+
+function World({ quality, active, section, typingPulse }: { quality: Quality; active: boolean; section: string; typingPulse: number }) {
   const ring = useRef<THREE.Group>(null);
   const gravity = useRef<GravityField>({ active: false, point: new THREE.Vector3() });
   const registry = useRef<Array<THREE.Vector3 | null>>([]);
@@ -161,6 +193,7 @@ function World({ quality, active, section }: { quality: Quality; active: boolean
     <>
       <color attach="background" args={["#07070d"]} />
       <fog attach="fog" args={["#07070d", 8, 23]} />
+      {section === "chat" && !lite && <EnergyRipple pulse={typingPulse} />}
       <ambientLight intensity={lite ? 0.7 : 0.42} />
       <directionalLight position={[4, 5, 5]} intensity={1.8} color="#ddd6fe" />
       {!lite && <pointLight position={[-4, 1, -2]} intensity={8} color="#7c3aed" distance={12} />}
@@ -213,7 +246,7 @@ function World({ quality, active, section }: { quality: Quality; active: boolean
   );
 }
 
-export default function UniverseScene({ quality, active, section, paused, onContextLoss, onPerformanceDecline }: { quality: Quality; active: boolean; section: string; paused: boolean; onContextLoss: () => void; onPerformanceDecline: () => void }) {
+export default function UniverseScene({ quality, active, section, typingPulse, paused, onContextLoss, onPerformanceDecline }: { quality: Quality; active: boolean; section: string; typingPulse: number; paused: boolean; onContextLoss: () => void; onPerformanceDecline: () => void }) {
   return (
     <Canvas
       dpr={quality === "high" ? [1, 1.5] : [1, 1.15]}
@@ -228,7 +261,7 @@ export default function UniverseScene({ quality, active, section, paused, onCont
     >
       <Suspense fallback={null}>
         <PerformanceMonitor onDecline={onPerformanceDecline} />
-        <World quality={quality} active={active} section={section} />
+        <World quality={quality} active={active} section={section} typingPulse={typingPulse} />
       </Suspense>
     </Canvas>
   );
