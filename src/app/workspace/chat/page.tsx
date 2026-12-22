@@ -180,7 +180,7 @@ export default function ChatPage() {
           </div> : <div className="mx-auto max-w-3xl space-y-7">
             {messages.map((item,index) => <article key={item.id || index} className={item.role === "user" ? "zulu-chat-user ml-auto max-w-[88%] rounded-2xl px-4 py-3" : "zulu-chat-assistant max-w-full px-1 py-2"}>
               <p className="mb-2 text-xs font-medium text-violet-300">{item.role === "user" ? "You" : "ZULU AI"}</p>
-              <div className="whitespace-pre-wrap break-words text-sm leading-7 text-zinc-200">{item.content || (busy ? "Thinking…" : "")}</div>
+              <div className="whitespace-pre-wrap break-words text-sm leading-7 text-zinc-200">{item.content || (busy ? <span className="zulu-thinking-indicator" role="status" aria-label="ZULU AI is thinking"><i/><i/><i/><span>Thinking</span></span> : "")}</div>
               {item.meta && <p className="mt-2 text-[10px] text-zinc-500">Route: {item.meta}</p>}
             </article>)}
             <div ref={bottom}/>
