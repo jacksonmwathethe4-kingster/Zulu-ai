@@ -1,2 +1,29 @@
-# Zulu-ai
-ZULU AI — A next-generation artificial intelligence platform bringing together intelligent conversations, deep research, image generation, multi-model AI and autonomous software development in one unified ecosystem.
+# ZULU AI
+
+A mobile-first AI workspace for conversation, research, creation and coding.
+
+## Current phase
+Phase 1 — Foundation. See SPEC.md, STATUS.md and DECISIONS.md.
+
+## Stack
+Next.js App Router, TypeScript, Tailwind CSS, Prisma and PostgreSQL.
+
+## Requirements
+- Node.js 20+
+- PostgreSQL database
+
+## Setup
+1. Copy .env.example to .env.local.
+2. Set DATABASE_URL, SESSION_SECRET (random, at least 32 characters), and INVITE_CODE.
+3. Run npm install.
+4. Run npm run db:generate.
+5. Run npm run db:dev for local migration.
+6. Run npm run dev.
+
+Never commit real environment values. Registration is invite-only. No payment features are included.
+
+## Health
+GET /api/v1/health reports application and database status. An unconfigured database is reported honestly.
+
+## Status
+The GitHub connector can commit source files but cannot run Node.js commands. Build and test status remains unverified until run in a Node environment.
