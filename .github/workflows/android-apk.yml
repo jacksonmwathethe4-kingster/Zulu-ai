@@ -2,6 +2,12 @@ name: ZULU AI Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "capacitor.config.ts"
+      - "android/**"
+      - ".github/workflows/android-apk.yml"
+      - "public/zulu-app-icon.svg"
   push:
     branches: [main]
     paths:
