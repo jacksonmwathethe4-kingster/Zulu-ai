@@ -5,12 +5,11 @@ export default async function Workspace() {
   const user=await getCurrentUser();
   if(!user) redirect("/login");
   const modules=[
-    ["Intelligence","NOT BUILT","AI conversations will live here."],
-    ["Projects","NOT BUILT","Organise chats, files and context."],
-    ["Research","NOT BUILT","Source-backed research workspace."],
-    ["Create","NOT BUILT","Image generation workspace."],
-    ["Code","NOT BUILT","Your software development workspace."],
-    ["Connect","NOT BUILT","Configure model providers."]
+    ["Projects","NOT BUILT","Organise chats, files and context.","/workspace/projects"],
+    ["Research","NOT BUILT","Source-backed research workspace.","/workspace/research"],
+    ["Create","NOT BUILT","Image generation workspace.","/workspace/create"],
+    ["Code","NOT BUILT","Your software development workspace.","/workspace/code"],
+    ["Connect","NEEDS CONFIGURATION","Configure model providers.","/workspace/settings"]
   ];
   return (
     <main className="min-h-screen p-5 sm:p-8">
@@ -18,17 +17,19 @@ export default async function Workspace() {
         <Link href="/" className="text-xl font-semibold">ZULU <span className="text-violet-400">AI</span></Link>
         <form action="/api/v1/auth/logout" method="post"><button className="text-sm text-zinc-400">Sign out</button></form>
       </header>
-      <section className="mx-auto max-w-5xl py-16">
+      <section className="mx-auto max-w-5xl py-12">
         <p className="text-sm text-violet-300">PRIVATE WORKSPACE</p>
         <h1 className="mt-3 text-4xl font-semibold">Welcome{user.name ? ", "+user.name : ""}.</h1>
-        <p className="mt-3 text-zinc-400">Your ZULU AI foundation is online. Intelligence features are being built in the next phase.</p>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {modules.map(([title,state,description])=>(
+        <p className="mt-3 text-zinc-400">A workspace for thinking, research, creation and code. Build status is shown honestly.</p>
+        <Link href="/workspace/chat" className="mt-8 block rounded-2xl border border-violet-400/30 bg-violet-400/[0.07] p-6 transition hover:bg-violet-400/[0.12]">
+          <div className="flex items-center justify-between"><h2 className="text-xl font-medium">Intelligence</h2><span className="text-xs text-amber-200">NEEDS CONFIGURATION</span></div>
+          <p className="mt-2 text-sm text-zinc-400">Open the real streaming chat workspace. Configure a model provider to activate responses.</p>
+          <span className="mt-4 inline-block text-sm text-violet-200">Open chat →</span>
+        </Link>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {modules.map(([title,state,description,path])=>(
             <article key={title} className="rounded-2xl border border-white/10 bg-white/[0.025] p-5">
-              <div className="flex items-center justify-between">
-                <h2 className="font-medium">{title}</h2>
-                <span className="text-[10px] tracking-wide text-zinc-500">{state}</span>
-              </div>
+              <div className="flex items-center justify-between gap-2"><h2 className="font-medium">{title}</h2><span className="text-[10px] tracking-wide text-zinc-500">{state}</span></div>
               <p className="mt-3 text-sm text-zinc-500">{description}</p>
             </article>
           ))}
