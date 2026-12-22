@@ -75,13 +75,13 @@ export function routeTask(message: string) {
   if (!available.length) return null;
 
   const text = message.toLowerCase();
-  const taskType: AutoTaskType = /\\b(code|coding|program|programming|debug|bug|typescript|javascript|python|sql|api|repository|repo|build an app)\\b/.test(text)
+  const taskType: AutoTaskType = /\b(code|coding|program|programming|debug|bug|typescript|javascript|python|sql|api|repository|repo|build an app)\b/.test(text)
     ? "coding"
-    : /\\b(research|sources|citation|cite|investigate|latest|current|compare evidence|fact check)\\b/.test(text)
+    : /\b(research|sources|citation|cite|investigate|latest|current|compare evidence|fact check)\b/.test(text)
       ? "research"
-      : /\\b(write|rewrite|draft|edit|polish|story|email|proposal|essay|copy)\\b/.test(text)
+      : /\b(write|rewrite|draft|edit|polish|story|email|proposal|essay|copy)\b/.test(text)
         ? "writing"
-        : /\\b(prove|derive|analyze|analyse|strategy|architecture|trade.?off|solve|reason)\\b/.test(text)
+        : /\b(prove|derive|analyze|analyse|strategy|architecture|trade.?off|solve|reason)\b/.test(text)
           ? "reasoning" : "general";
   const priorities: Record<AutoTaskType, ProviderId[]> = {
     coding: ["anthropic", "openai", "cloudflare", "google"],
