@@ -40,7 +40,7 @@ Updated: 2026-12-22
 - [x] Phase 1 audit, inventory, and isolated branch
 - [x] Phase 2 design tokens and core components
 - [ ] Phase 3 persistent WebGL engine, quality tiers, and fallback (lazy persistent R3F scene, High/Balanced/Lite, visibility pause, performance downgrade, WebGL error/context-loss fallback; device validation pending)
-- [ ] Phase 4 interactive letter universe and touch physics (3D ZULU letters, 1.35s arrival, hover/tap response, drag momentum and spring return implemented; collision/gather physics and device acceptance pending)
+- [ ] Phase 4 interactive letter universe and touch physics (3D ZULU letters, 1.35s arrival, hover/tap response, drag momentum, spring return, approximate letter collisions and empty-space gravity-well gather/scatter implemented; device acceptance pending)
 - [ ] Phase 5 chat and navigation redesign (chat composer, message surfaces, request-driven thinking state, stop control, desktop rail/mobile destination sheet implemented; final phone review pending)
 - [ ] Phase 6 Model Intelligence and Image Studio redesign (provider constellation, honest state labels, persistent server-side verification, verified-only comparison and creative portal UI implemented; live tests pending)
 - [ ] Phase 7 remaining sections (shared portal styling applied to Projects, Research, Coding Agent, Memory, Trust and Privacy; detailed visual review pending)
@@ -74,3 +74,5 @@ Updated: 2026-12-22
 - Chat model selector now reflects verified, unavailable or unverified state from the provider-status API.
 - Provider state is global to the server environment because provider credentials are server environment variables; the verification record never stores credentials or prompt content.
 - Latest commits after CI run 51061780315 add the request-driven chat thinking indicator, persistent WebGL error fallback, provider comparison verification gate and dynamic chat status labels. Fresh CI is pending.
+
+- Reduced-motion preference now locks the experience to Lite mode and disables the manual quality switch, rather than allowing users to re-enable motion against their system preference.
