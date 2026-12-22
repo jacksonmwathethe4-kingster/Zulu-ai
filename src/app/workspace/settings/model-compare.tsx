@@ -40,7 +40,7 @@ export default function ModelCompare({ providers }: { providers: Provider[] }) {
       <div className="grid gap-2 sm:grid-cols-2">
         {providers.map(provider => <label key={provider.id} className={"flex items-center gap-2 rounded-lg border p-3 text-xs " + (provider.configured ? "border-white/10 text-zinc-200" : "border-white/[0.05] text-zinc-600")}>
           <input type="checkbox" disabled={!provider.configured || busy} checked={selected.includes(provider.id)} onChange={event => setSelected(current => event.target.checked ? [...current, provider.id] : current.filter(id => id !== provider.id))} />
-          <span>{provider.name}</span><span className="ml-auto">{provider.configured ? "Connected" : "Not connected"}</span>
+          <span>{provider.name}</span><span className="ml-auto">{provider.configured ? "Configured · unverified" : "Not configured"}</span>
         </label>)}
       </div>
       <button disabled={busy || selected.length < 2 || !prompt.trim()} className="rounded-xl bg-violet-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40">{busy ? "Comparing…" : "Compare selected models"}</button>
