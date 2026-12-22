@@ -157,3 +157,31 @@ This section supersedes older status statements above where they conflict.
 - **NOT BUILT:** production keystore / release-signed APK. The current downloadable APK is debug-signed and suitable for testing only.
 
 Do not describe the product as fully complete until these remaining requirements are either implemented or explicitly removed from the accepted product scope, and the critical phone acceptance tests pass.
+
+
+## 2026-12-22 continued implementation — PRs #42–#46
+
+### Merged and deployed / deployment state
+- PR #42 refreshed the Gemini catalogue, removed deprecated Gemini 4 Argon and defaults to Gemini 3.8 Flash. CI passed; main branch merged.
+- PR #43 prepared VS Code extension version 0.1.1 and added install instructions. VSIX package artifact was produced; owner installation/sign-in test remains pending.
+- PR #44 added bounded line-by-line diff review to coding-agent proposals. CI passed and change merged.
+- PR #45 added persistent private PDF/image attachments and multimodal provider mappings for OpenAI, Anthropic and Gemini. CI passed; Render deployment `dep-dcldrf17lnhs73cpnjt0` reached live. Live provider upload acceptance still pending.
+- PR #46 added atomic daily AI spend reservations and Usage & Daily Limit page. Main CI run `51166552319` passed; Render deployment `dep-dcle55oae00c73dcvsj0` is building/updating and must be rechecked before claiming live.
+
+### Spending guard
+- Default global cap is USD $0.25 per UTC day, configured by `ZULU_DAILY_SPEND_CAP_USD`.
+- Reservations are made before chat, research, code planning/proposals, model comparison, provider verification and image-generation requests. Concurrent reservations are serialized in Postgres.
+- Estimates use configured model rates and maximum output allowance; unknown model rates fail closed. Image generation reserves USD $0.05 per request. Failed requests retain reservations when provider receipt/billing is uncertain.
+- The meter is an estimated protective guard, not a provider invoice or guarantee against provider pricing/tokenization changes. Adult account owner controls provider accounts and budget configuration.
+
+### Remaining requirements and owner acceptance
+- **NOT RUN:** 25-task live model quality evaluation. Fixtures and CI validator are being added; live runs require adult account-owner approval because they may incur provider usage.
+- **PENDING:** test PDF/image uploads on a live configured multimodal provider; test actual image generation; verify all provider connection tests.
+- **PENDING:** install the VSIX in VS Code and verify sign-in, selection explanation, reviewed local apply, GitHub branch and PR flow.
+- **PENDING:** install the debug-signed Android APK on the owner's phone; test streaming, history, projects, research, image generation and usage settings.
+- **PENDING:** responsive checks at 360px/768px/1440px, touch/drag, measured 3D performance and accessibility/reduced-motion acceptance.
+- **NEEDS OWNER ASSET:** exact original scribble octopus artwork. Keep the text-only wordmark until supplied.
+- **NOT BUILT:** production keystore / release-signed Play Store APK. Current APK is debug-signed and online-only.
+- **PENDING:** verify account export and permanent account deletion end-to-end; GitHub OAuth grant revocation remains a separate GitHub account action.
+
+Do not label the product fully complete until the live owner/device acceptance gates pass and remaining requirements are either implemented or explicitly removed from scope.

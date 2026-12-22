@@ -100,3 +100,8 @@ Inspect repository and attached assets. Confirm original logo presence. State st
 - Auto routing chooses a multimodal provider only if one is already explicitly allow-listed; otherwise the UI asks the user to choose a configured multimodal provider manually. No paid provider is enabled by this feature.
 - Conversation history shows attachment names and sizes. Account export includes attachment contents as base64.
 - Automated tests cover file signature/type/size validation and provider payload mappings. Live multimodal provider acceptance still requires an owner-approved connection and test upload.
+
+
+## 25-task quality scorecard — 2026-12-22
+- Added a 25-task scorecard covering chat (7), research (6), code (6) and documents (6), plus a CI fixture validator.
+- CI validation does not call model providers. Live evaluation is intentionally not run automatically because it can incur usage; an adult account owner must approve it and record pass rate, latency and estimated cost.
