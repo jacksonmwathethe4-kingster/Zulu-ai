@@ -45,12 +45,12 @@ export default function SettingsPage() {
       <h1 className="mt-8 text-3xl font-semibold">Connections & intelligence</h1>
       <p className="mt-3 text-sm leading-6 text-zinc-400">Connect multiple AI providers. Every key stays on the server and is never sent to the browser.</p>
       <section className="mt-8 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
-        <div className="flex items-center justify-between gap-3"><h2 className="font-medium">Provider connections</h2><span className="text-xs text-emerald-300">{status?.configured?status.provider+" selected":"No provider ready"}</span></div>
+        <div className="flex items-center justify-between gap-3"><h2 className="font-medium">Provider connections</h2><span className="text-xs text-emerald-300">{status?.configured?status.provider+" configured":"No provider configured"}</span></div>
         <div className="mt-5 space-y-4">
           {(status?.providers||[]).map(provider=><div key={provider.id} className="flex items-center justify-between gap-4 border-t border-white/[0.07] pt-4">
             <div><p className="text-sm font-medium">{provider.name}</p><p className="mt-1 text-xs text-zinc-500">{provider.configured?provider.defaultModel:"Add the server key below to activate"}</p></div>
             <div className="flex shrink-0 flex-col items-end gap-2">
-              <span className={"text-xs "+(provider.configured?"text-emerald-300":"text-zinc-500")}>{provider.configured?"CONFIGURED":"NOT CONNECTED"}</span>
+              <span className={"text-xs "+(provider.configured?"text-amber-200":"text-zinc-500")}>{provider.configured?"CONFIGURED":"NOT CONNECTED"}</span>
               {provider.configured&&<button onClick={()=>testProvider(provider.id)} disabled={Boolean(testingProvider)} className="rounded-lg border border-white/10 px-3 py-1.5 text-[11px] text-violet-200 disabled:opacity-40">{testingProvider===provider.id?"Testing…":"Test connection"}</button>}
             </div>
             {testResults[provider.id]&&<p className="mt-2 w-full text-xs text-emerald-300">Verified: {testResults[provider.id]}</p>}
