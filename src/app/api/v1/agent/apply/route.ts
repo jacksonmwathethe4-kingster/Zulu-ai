@@ -7,7 +7,7 @@ import { consumeRateLimit } from "@/lib/rate-limit";
 import { allowedAgentPath, readProposalToken } from "@/lib/agent-proposal";
 
 export const runtime = "nodejs";
-const schema = z.object({ proposalToken: z.string().min(30).max(100000), approved: z.literal(true) });
+const schema = z.object({ proposalToken: z.string().min(30).max(200000), approved: z.literal(true) });
 
 type RefResponse = { object?: { sha?: string } };
 type BlobResponse = { sha?: string };
