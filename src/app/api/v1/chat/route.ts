@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { generateWithProvider, getProviderCatalogue, resolveProvider, type ProviderId } from "@/lib/ai-providers";
+import { streamWithProvider, getProviderCatalogue, resolveProvider, type ProviderId } from "@/lib/ai-providers";
 
 export const runtime = "nodejs";
 const requestSchema = z.object({
@@ -108,22 +108,32 @@ export async function POST(request: NextRequest) {
     ...history.reverse().map(item => ({ role: item.role, content: item.content }))
   ];
 
-  let answer: string;
-  try {
-    answer = await generateWithProvider({ providerId: selected.id as ProviderId, model, messages });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "The selected provider could not complete the request.";
-    return NextResponse.json({ error: message }, { status: 502 });
-  }
-  await db.message.create({
-    data: { conversationId: conversation.id, role: "assistant", content: answer, model: `${selected.id}:${model}` }
-  });
-  await db.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } });
-
   const encoder = new TextEncoder();
-  const payload = `data: ${JSON.stringify({ choices: [{ delta: { content: answer } }] })}\n\ndata: [DONE]\n\n`;
   const stream = new ReadableStream<Uint8Array>({
-    start(controller) { controller.enqueue(encoder.encode(payload)); controller.close(); }
+    async start(controller) {
+      let answer = "";
+      try {
+        for await (const token of streamWithProvider({
+          providerId: selected.id as ProviderId,
+          model,
+          messages
+        })) {
+          answer += token;
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: token } }] })}\n\n`));
+        }
+        if (!answer.trim()) throw new Error("The selected model returned no readable answer.");
+        await db.message.create({
+          data: { conversationId: conversation.id, role: "assistant", content: answer, model: `${selected.id}:${model}` }
+        });
+        await db.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } });
+        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "The selected provider could not complete the request.";
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: message })}\n\n`));
+      } finally {
+        controller.close();
+      }
+    }
   });
   return new Response(stream, {
     headers: {
