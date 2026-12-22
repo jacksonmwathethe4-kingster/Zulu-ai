@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Component, useEffect, useState } from "react";
 
 type Quality = "high" | "balanced" | "lite";
 const Scene = dynamic(() => import("./universe-scene"), { ssr: false, loading: () => null });
@@ -13,6 +13,14 @@ const primary = [
   { href: "/workspace/research", icon: "⌕", label: "Research" },
   { href: "/workspace/create", icon: "✳", label: "Create" }
 ];
+type BoundaryProps = { children: React.ReactNode; onError: () => void };
+class UniverseBoundary extends Component<BoundaryProps, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { this.props.onError(); }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
 const secondary = [
   { href: "/workspace/code", label: "Coding Agent" },
   { href: "/workspace/settings", label: "Model Intelligence" },
@@ -46,7 +54,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
 
   return (
     <div className="zulu-universe-root">
-      {ready && quality !== "lite" && <div className="zulu-universe-canvas" aria-hidden="true"><Scene quality={quality} active={active} paused={paused} onPerformanceDecline={() => setQuality(current => current === "high" ? "balanced" : "lite")} /></div>}
+      {ready && quality !== "lite" && <div className="zulu-universe-canvas" aria-hidden="true"><UniverseBoundary key={quality} onError={() => setQuality("lite")}><Scene quality={quality} active={active} paused={paused} onContextLoss={() => setQuality("lite")} onPerformanceDecline={() => setQuality(current => current === "high" ? "balanced" : "lite")} /></UniverseBoundary></div>}
       <div className="zulu-universe-content">{children}</div>
       {inWorkspace && <>
         <nav className="zulu-side-rail" aria-label="Workspace navigation">
