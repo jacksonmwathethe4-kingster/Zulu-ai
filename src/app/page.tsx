@@ -34,7 +34,7 @@ export default async function Home() {
             </article>
           ))}
         </div>
-        <p className="mt-8 text-xs text-zinc-600">Early foundation build · Features are being implemented in phases.</p>
+        <p className="mt-8 text-xs text-zinc-600">Private early access · A growing workspace for conversation, research, creation and code.</p>
       </section>
     </main>
   );
