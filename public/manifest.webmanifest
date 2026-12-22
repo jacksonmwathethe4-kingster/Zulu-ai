@@ -1,0 +1,9 @@
+{
+  "name": "ZULU AI",
+  "short_name": "ZULU AI",
+  "description": "One workspace to think, research, create and code.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090f",
+  "theme_color": "#09090f"
+}
