@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/session";
 import { getAutoProviderCandidates, generateWithProvider } from "@/lib/ai-providers";
-import { consumeRateLimit } from "@/lib/rate-limit";
+import { consumeDistributedRateLimit } from "@/lib/rate-limit";
 import { auditResearchCitations } from "@/lib/research-citations";
 
 export const runtime = "nodejs";
@@ -72,7 +72,7 @@ async function fetchJson<T>(url: string, timeout = 12000): Promise<T> {
 export async function POST(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
-  const rate = consumeRateLimit("research:" + user.id, 5, 60_000);
+  const rate = await consumeDistributedRateLimit("research:" + user.id, 5, 60_000);
   if (!rate.allowed) return NextResponse.json({ error: "Request limit reached. Try again in a minute." }, { status: 429, headers: { "Retry-After": String(Math.ceil(rate.retryAfterMs / 1000)) } });
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Enter a research question or topic." }, { status: 400 });
