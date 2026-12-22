@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/session";
 import { streamWithProvider, getProviderCatalogue, getAutoProviderCandidates, type ProviderId, type ProviderUsage } from "@/lib/ai-providers";
 import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 import { searchPublicWeb, type PublicWebResult } from "@/lib/web-search";
+import { validateChatAttachment, MAX_CHAT_ATTACHMENTS, MAX_CHAT_ATTACHMENT_TOTAL_BYTES } from "@/lib/chat-attachments";
 
 export const runtime = "nodejs";
 const requestSchema = z.object({
@@ -14,7 +15,12 @@ const requestSchema = z.object({
   providerId: z.enum(["auto", "cloudflare", "openai", "anthropic", "google"]).optional(),
   modelId: z.string().min(1).optional(),
   webSearch: z.boolean().optional(),
-  webSearchQuery: z.string().trim().min(2).max(400).optional()
+  webSearchQuery: z.string().trim().min(2).max(400).optional(),
+  attachments: z.array(z.object({
+    name: z.string().min(1).max(100),
+    mimeType: z.enum(["application/pdf", "image/png", "image/jpeg", "image/webp"]),
+    dataBase64: z.string().min(1).max(2_800_000)
+  })).max(MAX_CHAT_ATTACHMENTS).optional()
 });
 const systemPrompt = `You are ZULU AI, a capable, thoughtful AI assistant.
 Be accurate, clear, useful and honest about uncertainty. Never invent facts, sources, citations, tool use, or capabilities.
@@ -31,7 +37,7 @@ export async function GET(request: NextRequest) {
   if (conversationId) {
     const conversation = await db.conversation.findFirst({
       where: { id: conversationId, ownerId: user.id },
-      include: { messages: { orderBy: { createdAt: "asc" }, take: 100 }, project: { select: { id: true, name: true } } }
+      include: { messages: { orderBy: { createdAt: "asc" }, take: 100, include: { attachments: { select: { id: true, name: true, mimeType: true, sizeBytes: true } } } }, project: { select: { id: true, name: true } } }
     });
     if (!conversation) return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
     return NextResponse.json({ conversation });
