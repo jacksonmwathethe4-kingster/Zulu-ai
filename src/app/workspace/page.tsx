@@ -9,6 +9,7 @@ export default async function Workspace() {
     ["Research","NOT BUILT","Source-backed research workspace.",null],
     ["Create","NOT BUILT","Image generation workspace.",null],
     ["Code","NOT BUILT","Your software development workspace.",null],
+    ["Memory","OPTIONAL","User-controlled facts ZULU AI may remember.","/workspace/memory"],
     ["Connect","NEEDS CONFIGURATION","Configure model providers.","/workspace/settings"]
   ] as const;
   return (
