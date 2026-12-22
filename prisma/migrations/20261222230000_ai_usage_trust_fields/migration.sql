@@ -1,0 +1,5 @@
+ALTER TABLE "AiUsageEvent"
+  ADD COLUMN "estimatedCostUsd" DECIMAL(14,8),
+  ADD COLUMN "fallbackFrom" TEXT,
+  ADD COLUMN "toolsUsed" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  ADD COLUMN "sourcesCount" INTEGER NOT NULL DEFAULT 0;
