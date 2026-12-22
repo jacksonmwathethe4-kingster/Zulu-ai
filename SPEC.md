@@ -76,3 +76,11 @@ Inspect repository and attached assets. Confirm original logo presence. State st
 - No code execution, file writes, commits, pushes, or PR creation in this phase.
 - Next phase must use a non-default working branch, show exact diffs, require explicit per-change approval, run bounded tests in an isolated environment, and open a PR for review. Never write directly to the default branch.
 - Coding and research endpoints have per-user, per-instance request limits; these are not a substitute for a distributed quota or hard spending cap.
+
+
+## Gemini catalogue correction — 2026-12-22
+- Google provider defaults to stable gemini-3.8-flash rather than deprecated gemini-4-argon.
+- Manual model picker includes documented Gemini API models: Gemini 3.5 Flash-Lite, 3.6 Flash, 3.8 Flash, Gemini 4 Hydrogen, Neon, Carbon, and Gemini Helium.
+- Gemini 4 Argon was deprecated effective December 15, 2026; existing projects are redirected to Carbon and new projects cannot select it. The catalogue excludes it.
+- Unit tests cover the current catalogue. This does not prove a live Google API connection or that every model is enabled for a particular Google API project.
+- Official references: https://aistudio.google.com/docs/models and https://aistudio.google.com/docs/deprecations#gemini-4-models
