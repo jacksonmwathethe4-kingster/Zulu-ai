@@ -12,6 +12,7 @@ function Artifact({ letter, position, color, size, active }: ArtifactProps) {
   const group = useRef<THREE.Group>(null);
   const velocity = useRef(new THREE.Vector3());
   const home = useMemo(() => new THREE.Vector3(...position), [position]);
+  const material = useMemo(() => new THREE.MeshStandardMaterial({ metalness: 0.72, roughness: 0.22 }), []);
   const last = useRef(new THREE.Vector3(...position));
   const dragging = useRef(false);
   const arrival = useRef(0);
@@ -49,7 +50,8 @@ function Artifact({ letter, position, color, size, active }: ArtifactProps) {
     dragging.current = true;
     arrival.current = 1;
     setPressed(true);
-    event.target.setPointerCapture?.(event.pointerId);
+    const canvas = event.nativeEvent.target;
+    if (canvas instanceof HTMLCanvasElement) canvas.setPointerCapture(event.pointerId);
   }
   function move(event: ThreeEvent<PointerEvent>) {
     if (!dragging.current || !group.current) return;
@@ -77,7 +79,7 @@ function Artifact({ letter, position, color, size, active }: ArtifactProps) {
         color={color}
         outlineWidth={0.012}
         outlineColor="#a78bfa"
-        material={<meshStandardMaterial metalness={0.72} roughness={0.22} />}
+        material={material}
         onPointerOver={() => setPressed(true)}
         onPointerOut={() => { if (!dragging.current) setPressed(false); }}
         onPointerDown={start}
