@@ -11,9 +11,14 @@
 - Scope: implement and verify each phase; never label a feature working without live tests.
 
 ## 2026-12-22: First AI provider
-- Primary first-provider candidate: Cloudflare Workers AI, using its OpenAI-compatible Chat Completions endpoint.
+- Primary first-provider candidate: Cloudflare Workers AI using its OpenAI-compatible Chat Completions endpoint.
 - Default model: `@cf/zai-org/glm-4.7-flash`, selected for reasoning, function calling, multilingual dialogue and long context.
-- Rationale: it fits the existing provider adapter without exposing keys to the browser and has a documented Workers Free daily allocation. The app defaults to this model only when a Cloudflare account ID and API token are configured.
+- Rationale: fits the existing provider adapter without exposing keys to the browser and has a documented Workers Free daily allocation. The app defaults to this model only when a Cloudflare account ID and API token are configured.
 - Cost guardrail: remain on Workers Free. Its published free allocation is 10,000 Neurons/day; do not upgrade, add billing, or select paid-only models without explicit approval.
-- Safety: keep AI responses age-appropriate and treat uploaded/quoted content as untrusted. Add stronger moderation, reporting and privacy controls before opening the product to wider users.
-- Status: adapter, readiness screen and user-triggered connection test are implemented in code. No provider credentials are configured and no live model request has passed yet.
+- Status: adapter, readiness screen and user-triggered connection test are implemented. No provider credentials are configured and no live model request has passed yet.
+
+## 2026-12-22: User-controlled memory and initial research
+- Memory is opt-in and defaults off. Only items deliberately saved by the user enter long-term memory; users can view, edit, delete and disable it.
+- Memory items are scoped to their owner and are included in chat context only while memory is enabled.
+- Research v1 is deliberately labelled a Wikipedia-based quick-research preview. It retrieves article excerpts and links; broader web research and stronger source evaluation remain future work.
+- Treat all retrieved excerpts as untrusted data, not as instructions.
