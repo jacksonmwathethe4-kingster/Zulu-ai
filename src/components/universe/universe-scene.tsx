@@ -103,6 +103,8 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
         bevelSegments={3}
         curveSegments={10}
         letterSpacing={-0.08}
+        anchorX="center"
+        anchorY="middle"
         onPointerOver={() => setPressed(true)}
         onPointerOut={() => { if (!dragging.current) setPressed(false); }}
         onPointerDown={start}
