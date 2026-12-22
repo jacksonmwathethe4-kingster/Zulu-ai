@@ -125,6 +125,25 @@ export default function ChatPage() {
           split = buffer.indexOf("\n");
         }
       }
+      buffer += decoder.decode();
+      const finalLine = buffer.trim();
+      if (finalLine.startsWith("data:")) {
+        const payload = finalLine.slice(5).trim();
+        if (payload && payload !== "[DONE]") {
+          let data: { error?: string; meta?: { provider?: string; model?: string; taskType?: string }; choices?: Array<{ delta?: { content?: string } }> };
+          try { data = JSON.parse(payload); } catch { throw new Error("The response stream ended with an incomplete event. Please retry."); }
+          if (typeof data.error === "string") throw new Error(data.error);
+          if (data.meta) {
+            const routeMeta = [data.meta.provider, data.meta.model, data.meta.taskType === "manual" ? "manual selection" : data.meta.taskType].filter(Boolean).join(" · ");
+            setMessages(current => current.map((item, index) => index === current.length - 1 ? { ...item, meta: routeMeta } : item));
+          }
+          const delta = data.choices?.[0]?.delta?.content;
+          if (typeof delta === "string") {
+            answer += delta;
+            setMessages(current => current.map((item, index) => index === current.length - 1 ? { ...item, content: answer } : item));
+          }
+        }
+      }
       if (!answer.trim()) setError("The selected model returned no readable answer. Please retry.");
       await loadConversations();
     } catch (err) {
