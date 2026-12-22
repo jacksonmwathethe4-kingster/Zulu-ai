@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { streamWithProvider, getProviderCatalogue, getAutoProviderCandidates, routeTask, type ProviderId } from "@/lib/ai-providers";
+import { streamWithProvider, getProviderCatalogue, getAutoProviderCandidates, type ProviderId } from "@/lib/ai-providers";
 
 export const runtime = "nodejs";
 const requestSchema = z.object({
@@ -124,9 +124,13 @@ export async function POST(request: NextRequest) {
       let answer = "";
       try {
         let completed = false;
+        let usedProvider = selected;
+        let usedModel = model;
         let lastError: unknown = null;
         for (const candidate of providerCandidates) {
-          const candidateModel = candidate.provider.defaultModel;
+          const candidateModel = !isAutomatic && candidate.provider.id === selected.id ? model : candidate.provider.defaultModel;
+          usedProvider = candidate.provider;
+          usedModel = candidateModel;
           answer = "";
           try {
             controller.enqueue(encoder.encode(`data: ${JSON.stringify({ meta: {
@@ -154,7 +158,7 @@ export async function POST(request: NextRequest) {
         }
         if (!completed) throw lastError instanceof Error ? lastError : new Error("No approved automatic provider could complete the request.");
         await db.message.create({
-          data: { conversationId: conversation.id, role: "assistant", content: answer, model: `${selected.id}:${model}` }
+          data: { conversationId: conversation.id, role: "assistant", content: answer, model: `${usedProvider.id}:${usedModel}` }
         });
         await db.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } });
         controller.enqueue(encoder.encode("data: [DONE]\n\n"));
