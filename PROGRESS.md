@@ -105,3 +105,5 @@ Updated: 2026-12-22
 - Phase 2 CI is being rerun after fixing the bundled typeface's Drei type compatibility and unsupported Text3D anchoring props. Do not merge or deploy until the full pipeline passes.
 
 - The 3D wordmark now stays in the persistent scene across workspace sections: on chat and other portals it eases backward, scales down and dims; interactive physics is enabled only on the home observatory.
+
+- CI run 51068537320 passed all six steps (install/audit, Prisma generate, typecheck, lint, unit tests, production build) on commit a80792993e53055ecfbc97abeb779a23648020ac. This run predates the final procedural contact-shadow and demand-rendered receding-wordmark adjustments; those need a fresh run.
