@@ -15,8 +15,10 @@ type TrustData = {
     inputTokens: number | null;
     outputTokens: number | null;
     totalTokens: number | null;
-    recent: { providerId: string; model: string; inputTokens: number | null; outputTokens: number | null; totalTokens: number | null; latencyMs: number; createdAt: string }[];
+    estimatedCostUsd: number | string | null;
+    recent: { providerId: string; model: string; inputTokens: number | null; outputTokens: number | null; totalTokens: number | null; latencyMs: number; estimatedCostUsd: number | string | null; fallbackFrom: string | null; toolsUsed: string[]; sourcesCount: number; createdAt: string }[];
   };
+  budget: { dailyCapUsd: number; reservedUsd: number; requests: number; recent: { providerId: string; model: string; reason: string; amountUsd: number | string; status: string; createdAt: string }[] };
   github: { connected: boolean; login: string | null; repository: string | null; branch: string | null };
   providers: { id: string; name: string; configured: boolean; model: string; status?: string; verifiedAt?: string | null; lastCheckedAt?: string | null; latencyMs?: number | null; testedModel?: string | null }[];
 };
@@ -78,6 +80,7 @@ export default function TrustPage() {
             {data.providers.map(provider => <div key={provider.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-sm">{provider.name}</p><p className="mt-1 font-mono text-[10px] text-zinc-500">{provider.model}</p>{provider.testedModel&&<p className="mt-1 text-[10px] text-zinc-500">Tested model: {provider.testedModel}</p>}{provider.latencyMs!==null&&provider.latencyMs!==undefined&&<p className="mt-1 text-[10px] text-zinc-500">Last test latency: {provider.latencyMs} ms</p>}{provider.lastCheckedAt&&<p className="mt-1 text-[10px] text-zinc-500">Last checked {new Date(provider.lastCheckedAt).toLocaleString()}</p>}{provider.verifiedAt&&<p className="mt-1 text-[10px] text-emerald-300/80">Last successful verification {new Date(provider.verifiedAt).toLocaleString()}</p>}</div><Status ok={provider.status === "verified"}>{provider.status === "verified" ? "verified" : provider.status === "unavailable" ? "unavailable" : provider.configured ? "configured · unverified" : "disconnected"}</Status></div>)}
           </div>
           <Link href="/workspace/settings" className="mt-4 inline-block text-xs text-violet-200 underline">Open provider settings →</Link>
+          <Link href="/workspace/settings/usage" className="ml-4 mt-4 inline-block text-xs text-violet-200 underline">Open daily budget →</Link>
         </section>
 
         <section className="mt-5 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
@@ -90,13 +93,14 @@ export default function TrustPage() {
             <div className="rounded-xl border border-white/[0.07] p-3"><p className="text-[10px] text-zinc-500">Input tokens</p><p className="mt-2 text-xl font-semibold tabular-nums">{data.usage.inputTokens===null?"—":data.usage.inputTokens.toLocaleString()}</p></div>
             <div className="rounded-xl border border-white/[0.07] p-3"><p className="text-[10px] text-zinc-500">Output tokens</p><p className="mt-2 text-xl font-semibold tabular-nums">{data.usage.outputTokens===null?"—":data.usage.outputTokens.toLocaleString()}</p></div>
             <div className="rounded-xl border border-white/[0.07] p-3"><p className="text-[10px] text-zinc-500">Total tokens</p><p className="mt-2 text-xl font-semibold tabular-nums">{data.usage.totalTokens===null?"—":data.usage.totalTokens.toLocaleString()}</p></div>
+            <div className="rounded-xl border border-white/[0.07] p-3"><p className="text-[10px] text-zinc-500">Reserved cost estimate</p><p className="mt-2 text-xl font-semibold tabular-nums">{data.usage.estimatedCostUsd===null?"—":"$"+Number(data.usage.estimatedCostUsd).toFixed(4)}</p></div>
           </div>
-          <p className="mt-3 text-xs leading-5 text-zinc-500">Only provider-reported token usage is recorded. Some providers or streaming responses may omit usage metadata, so totals can be incomplete. Monetary cost is not calculated because pricing and account-specific discounts vary; no estimated charges are shown.</p>
+          <p className="mt-3 text-xs leading-5 text-zinc-500">Token totals are provider-reported and may be incomplete. Reserved cost is a conservative pre-request estimate used by the daily spending guard, not an invoice; provider-side tokenization, pricing changes, taxes and discounts can make actual billing differ.</p>
           {data.usage.recent.length>0&&<div className="mt-4 divide-y divide-white/[0.07]">
             <p className="pb-2 text-[10px] tracking-wider text-zinc-500">RECENT RECORDED REQUESTS</p>
             {data.usage.recent.map((item,index)=><div key={item.createdAt+"-"+index} className="flex flex-wrap items-center justify-between gap-2 py-3">
-              <div><p className="text-xs text-zinc-200">{item.providerId} · {item.model}</p><p className="mt-1 text-[10px] text-zinc-500">{new Date(item.createdAt).toLocaleString()}</p></div>
-              <div className="text-right"><p className="text-xs tabular-nums text-zinc-300">{item.totalTokens===null?"Usage not reported":item.totalTokens.toLocaleString()+" tokens"}</p><p className="mt-1 text-[10px] text-zinc-500">{item.latencyMs.toLocaleString()} ms</p></div>
+              <div><p className="text-xs text-zinc-200">{item.providerId} · {item.model}</p><p className="mt-1 text-[10px] text-zinc-500">{new Date(item.createdAt).toLocaleString()}</p><p className="mt-1 text-[10px] text-zinc-500">Tools: {item.toolsUsed.length ? item.toolsUsed.join(", ") : "none"} · Sources: {item.sourcesCount}</p><p className="mt-1 text-[10px] text-zinc-500">Fallback: {item.fallbackFrom ? "from " + item.fallbackFrom : "none"}</p></div>
+              <div className="text-right"><p className="text-xs tabular-nums text-zinc-300">{item.totalTokens===null?"Usage not reported":item.totalTokens.toLocaleString()+" tokens"}</p><p className="mt-1 text-[10px] text-zinc-500">{item.latencyMs.toLocaleString()} ms · {item.estimatedCostUsd===null ? "cost unavailable" : "$"+Number(item.estimatedCostUsd).toFixed(4)+" reserved"}</p></div>
             </div>)}
           </div>}
         </section>
@@ -111,11 +115,11 @@ export default function TrustPage() {
           </ul>
           <h3 className="mt-6 text-sm font-medium text-zinc-200">Known limitations</h3>
           <ul className="mt-3 space-y-3 text-xs leading-5 text-zinc-400">
-            <li>• Request limits are shared through Neon across app instances, but they are not a hard account spending cap.</li>
+            <li>• Daily AI requests use a server-wide pre-request spending reservation cap. The amount shown is an estimate and can differ from provider billing.</li>
             <li>• Provider configuration does not guarantee availability, quota or model access.</li>
             <li>• Research sources are public indexes; citations are not independently verified against every generated claim.</li>
             <li>• This panel reports live database latency and recorded provider-test latency; it does not run a fresh billable provider request during refresh.</li>
-            <li>• Token usage is recorded only when the provider includes usage metadata in its stream. Monetary cost is not calculated or guessed.</li>
+            <li>• Token usage is recorded only when the provider includes usage metadata in its stream. Reserved cost estimates are calculated before requests from configured model rates; they are not exact invoices.</li>
             <li>• This panel reports connection state, not an independent security audit.</li>
           </ul>
         </section>
