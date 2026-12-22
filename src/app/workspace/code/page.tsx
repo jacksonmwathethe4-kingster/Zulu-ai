@@ -15,6 +15,7 @@ type Proposal = {
 };
 type Applied = { branchUrl: string; commitUrl: string; branch: string; commitSha: string; changedFiles: string[] };
 type PullRequest = { url: string; number: number; draft: boolean };
+type CheckResult = { branch: string; headSha: string; status: string; conclusion: string | null; message?: string; run?: { id: number; name?: string; event?: string; runNumber?: number; url?: string }; jobs?: Array<{ name?: string; status?: string; conclusion?: string | null; steps?: Array<{ name?: string; status?: string; conclusion?: string | null }> }> };
 
 export default function CodeWorkspace() {
   const [repository, setRepository] = useState<Repository | null>(null);
@@ -25,6 +26,8 @@ export default function CodeWorkspace() {
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [applied, setApplied] = useState<Applied | null>(null);
   const [pullRequest, setPullRequest] = useState<PullRequest | null>(null);
+  const [checks, setChecks] = useState<CheckResult | null>(null);
+  const [checking, setChecking] = useState(false);
   const [creatingPr, setCreatingPr] = useState(false);
   const [busy, setBusy] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -96,6 +99,18 @@ export default function CodeWorkspace() {
     } finally { setApplying(false); }
   }
 
+  async function checkAutomatedTests() {
+    if (!applied || checking) return;
+    setChecking(true); setError("");
+    try {
+      const response = await fetch("/api/v1/agent/checks?branch=" + encodeURIComponent(applied.branch), { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not read GitHub Actions status.");
+      setChecks(data);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not read GitHub Actions status.");
+    } finally { setChecking(false); }
+  }
   async function createDraftPullRequest() {
     if (!applied || creatingPr) return;
     if (!window.confirm("Create a DRAFT pull request for " + applied.branch + "? It will not be merged automatically.")) return;
