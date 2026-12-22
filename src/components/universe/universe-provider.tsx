@@ -74,7 +74,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
 
   return (
     <div className="zulu-universe-root">
-      {ready && <div className="zulu-universe-canvas" aria-hidden="true"><UniverseBoundary key={quality} onError={() => setQuality("lite")}><Scene quality={quality} active={active} section={section} typingPulse={typingPulse} scrollDepth={scrollDepth} skipIntro={introSkipped} paused={paused} onContextLoss={() => setQuality("lite")} onPerformanceDecline={() => setQuality(current => current === "high" ? "balanced" : "lite")} onNavigate={href => window.location.assign(href)} /></UniverseBoundary></div>}
+      {ready && active && <div className="zulu-universe-canvas" aria-hidden="true"><UniverseBoundary key={quality} onError={() => setQuality("lite")}><Scene quality={quality} active={active} section={section} typingPulse={typingPulse} scrollDepth={scrollDepth} skipIntro={introSkipped} paused={paused} onContextLoss={() => setQuality("lite")} onPerformanceDecline={() => setQuality(current => current === "high" ? "balanced" : "lite")} onNavigate={href => window.location.assign(href)} /></UniverseBoundary></div>}
       <div className="zulu-universe-content">{children}</div>
       {showWorkspaceNavigation && <>
         <nav className="zulu-simple-nav" aria-label="Workspace navigation">
@@ -96,7 +96,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
           ].map(item => <Link key={item.href} href={item.href} onClick={() => setMoreOpen(false)}>{item.label}<span>↗</span></Link>)}
         </div>}
       </>}
-      {(active || inWorkspace) && <button
+      {active && <button
         type="button"
         className="zulu-quality-control"
         onClick={cycleQuality}
