@@ -12,6 +12,7 @@ type Result = {
   query: string; answer: string | null; sources: Source[];
   aiStatus: string; message?: string; model?: string; provider?: string;
   coverage?: { wikipedia: boolean; crossref: boolean; openAlex: boolean };
+  citationAudit?: { citationIds: number[]; invalidCitationIds: number[]; uncitedClaimCount: number; formatChecked: boolean };
 };
 
 export default function ResearchPage() {
@@ -58,6 +59,15 @@ export default function ResearchPage() {
         {result.answer
           ? <article className="whitespace-pre-wrap rounded-2xl border border-white/10 bg-white/[0.025] p-5 text-sm leading-7 text-zinc-200">{result.answer}</article>
           : <p className="rounded-xl border border-amber-400/20 bg-amber-400/[0.04] p-4 text-sm text-amber-100">{result.message || "AI synthesis is not available."}</p>}
+        {result.citationAudit && <div className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
+          <p className="text-xs font-medium text-zinc-200">Citation format check</p>
+          <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-zinc-400">
+            <span>{result.citationAudit.citationIds.length} source ID(s) cited</span>
+            <span>{result.citationAudit.uncitedClaimCount} likely factual sentence(s) without a citation marker</span>
+            <span className={result.citationAudit.invalidCitationIds.length ? "text-rose-300" : "text-emerald-300"}>{result.citationAudit.invalidCitationIds.length ? "Invalid source IDs: " + result.citationAudit.invalidCitationIds.join(", ") : "No invalid source IDs detected"}</span>
+          </div>
+          <p className="mt-2 text-[10px] leading-5 text-zinc-500">This checks citation formatting only. It does not prove that a cited source supports the claim or that the claim is true.</p>
+        </div>}
         {result.coverage && <div className="flex flex-wrap gap-2">
           {([["Wikipedia", result.coverage.wikipedia], ["Crossref", result.coverage.crossref], ["OpenAlex", result.coverage.openAlex]] as const).map(([name, available]) =>
             <span key={name} className={"rounded-full border px-3 py-1 text-[11px] " + (available ? "border-emerald-400/20 text-emerald-300" : "border-white/10 text-zinc-500")}>{name}: {available ? "reached" : "unavailable"}</span>
