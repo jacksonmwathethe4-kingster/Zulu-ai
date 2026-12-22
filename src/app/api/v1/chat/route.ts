@@ -138,14 +138,14 @@ export async function POST(request: NextRequest) {
               provider: candidate.provider.name,
               model: candidateModel,
               taskType: candidate.taskType
-            } })}\\n\\n`));
+            } })}\n\n`));
             for await (const token of streamWithProvider({
               providerId: candidate.provider.id as ProviderId,
               model: candidateModel,
               messages
             })) {
               answer += token;
-              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: token } }] })}\\n\\n`));
+              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: token } }] })}\n\n`));
             }
             if (!answer.trim()) throw new Error("The selected model returned no readable answer.");
             completed = true;
