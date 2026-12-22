@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUserFromRequest } from "@/lib/session";
 import { decryptGitHubToken, githubRequest } from "@/lib/github-connection";
 import { consumeRateLimit } from "@/lib/rate-limit";
 
@@ -22,7 +22,7 @@ type JobsResponse = { jobs?: Array<{
 }> };
 
 export async function GET(request: NextRequest) {
-  const user = await getCurrentUser();
+  const user = await getCurrentUserFromRequest(request);
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   const rate = consumeRateLimit("agent-checks:" + user.id, 20, 60_000);
   if (!rate.allowed) return NextResponse.json({ error: "Check limit reached. Try again shortly." }, { status: 429 });
