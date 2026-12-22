@@ -2,31 +2,36 @@
 Updated: 2026-12-22
 
 ## Phase 1 — Foundation
-- Repository/specification files: WORKING — SPEC.md, STATUS.md and DECISIONS.md are committed.
-- Stack choice: WORKING — Next.js + TypeScript + Tailwind CSS + Prisma + PostgreSQL selected and recorded.
-- Mobile-first landing shell: WORKING (build-verified) — Next.js production build completed successfully in GitHub Actions; live-device visual testing still pending.
-- Original scribble octopus logo: NEEDS CONFIGURATION — not found in inspected repository files; using text-only wordmark.
-- PostgreSQL schema and initial migration: NEEDS CONFIGURATION — Prisma schema generation passed; migration has not been applied to a live PostgreSQL database.
-- Invite-only registration and login: NEEDS CONFIGURATION — server routes, password hashing and HTTP-only sessions compile; live database/env and integration tests are still missing.
-- Health endpoint: NEEDS CONFIGURATION — endpoint compiles; live database connectivity has not been tested.
-- Data isolation gate: NOT PASSED — no project/data APIs or cross-user integration tests yet.
-- CI workflow: WORKING — GitHub Actions run `51002112382` passed install, Prisma generate, TypeScript typecheck, ESLint and Next.js production build.
-- Deployment: NOT BUILT — no host, database or deployment secrets configured.
+- Repository continuity files: WORKING — SPEC.md, STATUS.md and DECISIONS.md are committed.
+- Stack: WORKING — Next.js + TypeScript + Tailwind CSS + Prisma + PostgreSQL.
+- Landing and login UI: WORKING (build-verified on commit f243548); latest route changes are awaiting CI verification.
+- Original scribble octopus logo: NEEDS CONFIGURATION — not present in repository; text-only wordmark remains.
+- Neon PostgreSQL project: WORKING — project `odd-truth-85145460`, production branch, PostgreSQL 17, AWS Singapore, free-tier minimum compute configuration.
+- Initial database schema: WORKING — User, Project, Session and indexes applied; Prisma migration tracking row recorded.
+- Database connectivity: WORKING — live SQL query succeeded.
+- Invite-only registration/login: NEEDS CONFIGURATION — routes and password/session code compile in earlier build; no live HTTP authentication test yet. Requires Render environment values.
+- Project API ownership: WORKING (source implemented) — list/create/read/update/delete routes constrain every project query by authenticated owner ID. Latest CI is pending.
+- Data isolation: PARTIAL — live SQL isolation test created two test users/projects, confirmed owner A sees one own project and zero foreign projects, then cleaned up test rows. End-to-end HTTP cross-account test remains outstanding.
+- CI: NEEDS VERIFICATION — earlier run 51002112382 passed install, Prisma generate, typecheck, lint and Next build. New run 51003141499 includes Vitest and the project API; it is queued, not yet passed.
+- Render Blueprint: WORKING (configuration committed) — render.yaml uses free Node web service, Prisma migrate deploy and /api/v1/health.
+- Live deployment: NEEDS CONFIGURATION — Render service has not been created; DATABASE_URL and INVITE_CODE must be added in Render dashboard. No live URL exists.
+- Phone acceptance test: NOT PASSED — requires live deployment and a tester login.
+- Cost: Neon free plan selected; Render free service configured. Free Render services sleep after 15 minutes idle and are not production-grade always-on hosting.
 
 ## Other phases
 - Intelligence/provider integration: NOT BUILT.
-- Projects/research: NOT BUILT.
-- Create/code/connect: NOT BUILT.
+- Projects and Research: project CRUD foundation only; research NOT BUILT.
+- Create, Code, Connect: NOT BUILT.
 - VS Code extension: NOT BUILT.
 - Hardening/release: NOT BUILT.
 
-## Known blockers and risks
-- Original logo asset is missing.
-- DATABASE_URL, SESSION_SECRET and INVITE_CODE must be configured outside Git.
-- Authentication currently has no tested rate limiting or full account recovery flow.
-- No database migration has been applied and no end-to-end tests have passed.
-- No live URL exists. No deployment has been attempted.
-- GitHub Actions can execute the build checks; no dedicated automated authentication or cross-user isolation tests exist yet.
+## Remaining Phase 1 blockers
+1. Wait for CI run 51003141499 and fix any errors.
+2. Attach the original scribble octopus logo if available.
+3. An authorized account holder must connect the GitHub repository to Render and enter DATABASE_URL and INVITE_CODE in the Render dashboard; keep secrets private.
+4. Verify /api/v1/health returns HTTP 200 with database=ok.
+5. Test invite registration, login, logout and two separate users on a phone, including cross-user project access returning 404.
+6. Do not start Phase 2 until these acceptance checks pass.
 
 ## Next step
-Configure PostgreSQL and hosting, add automated authentication and cross-user isolation tests, then test a real invite-only account on a phone. Do not mark Phase 1 complete until the live gate passes.
+Verify the latest CI run, then complete Render configuration and live mobile acceptance testing. No deployment URL should be claimed before it is opened and checked.
