@@ -40,3 +40,83 @@ button, input { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .zulu-login-accent, .zulu-login-card { animation: none !important; }
 }
+
+/* Living Universe design system */
+:root {
+  --zulu-void: #07070d;
+  --zulu-charcoal: #12121c;
+  --zulu-violet: #8b5cf6;
+  --zulu-ultraviolet: #5b21f5;
+  --zulu-blue: #3b82f6;
+  --zulu-cyan: #22d3ee;
+  --zulu-text: #f2f1fa;
+  --zulu-muted: #aaa7bd;
+  --zulu-line: rgba(196, 181, 253, .15);
+  --zulu-glass: rgba(17, 17, 28, .76);
+}
+html { background: var(--zulu-void); }
+body { background: transparent; color: var(--zulu-text); }
+.zulu-universe-root {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 50% -15%, rgba(91, 33, 245, .13), transparent 55%),
+    radial-gradient(ellipse at 100% 75%, rgba(34, 211, 238, .045), transparent 38%),
+    var(--zulu-void);
+}
+.zulu-universe-canvas { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.zulu-universe-canvas canvas { pointer-events: auto !important; }
+.zulu-universe-content { position: relative; z-index: 1; min-height: 100vh; }
+.zulu-quality-control {
+  position: fixed; z-index: 40; right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 8px;
+  min-height: 36px; padding: 0 12px; border: 1px solid rgba(196,181,253,.2);
+  border-radius: 999px; background: rgba(10,10,18,.76); color: #c4b5fd;
+  font: 600 9px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em;
+  backdrop-filter: blur(14px); cursor: pointer; transition: transform 160ms ease, border-color 160ms ease;
+}
+.zulu-quality-control:hover { transform: translateY(-2px); border-color: rgba(34,211,238,.45); }
+.zulu-quality-control:focus-visible { outline: 2px solid var(--zulu-cyan); outline-offset: 3px; }
+.zulu-quality-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--zulu-cyan); box-shadow: 0 0 10px var(--zulu-cyan); }
+.zulu-glass-panel {
+  border: 1px solid var(--zulu-line); background: linear-gradient(145deg, rgba(23,21,39,.78), rgba(12,12,21,.78));
+  box-shadow: 0 24px 90px rgba(0,0,0,.24), inset 0 1px rgba(255,255,255,.035);
+  backdrop-filter: blur(16px);
+}
+.zulu-kicker { color: #c4b5fd; font: 600 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .24em; }
+.zulu-display {
+  color: #f5f3ff; font-weight: 650; letter-spacing: -.075em;
+  text-shadow: 0 2px 34px rgba(139,92,246,.15);
+}
+.zulu-orbit-line { border: 1px solid rgba(167,139,250,.2); box-shadow: 0 0 50px rgba(124,58,237,.06); }
+.zulu-module {
+  position: relative; overflow: hidden; border: 1px solid rgba(196,181,253,.12);
+  background: linear-gradient(145deg, rgba(24,22,39,.72), rgba(12,12,20,.72));
+  transition: transform 220ms cubic-bezier(.2,.8,.2,1), border-color 220ms ease, background 220ms ease;
+}
+.zulu-module::before {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 1px;
+  background: linear-gradient(transparent, rgba(167,139,250,.8), transparent); opacity: 0; transition: opacity 220ms ease;
+}
+.zulu-module:hover { transform: translateY(-3px); border-color: rgba(167,139,250,.35); background: rgba(28,24,48,.84); }
+.zulu-module:hover::before { opacity: 1; }
+.zulu-action {
+  min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  border-radius: 14px; padding: 0 18px; color: white; font-size: 13px; font-weight: 650;
+  background: linear-gradient(110deg, #6d3fe7, #4f46e5 55%, #2563eb);
+  box-shadow: 0 9px 34px rgba(91,33,245,.22), inset 0 1px rgba(255,255,255,.2);
+  transition: transform 160ms ease, filter 160ms ease, box-shadow 160ms ease;
+}
+.zulu-action:hover { transform: translateY(-2px); filter: brightness(1.12); box-shadow: 0 14px 38px rgba(91,33,245,.3); }
+.zulu-action:active { transform: translateY(1px) scale(.985); }
+.zulu-action:focus-visible, .zulu-module:focus-visible { outline: 2px solid var(--zulu-cyan); outline-offset: 3px; }
+@media (max-width: 600px) {
+  .zulu-universe-canvas { opacity: .7; }
+  .zulu-glass-panel { backdrop-filter: blur(9px); }
+  .zulu-quality-control { bottom: max(82px, calc(env(safe-area-inset-bottom) + 70px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .zulu-universe-canvas { display: none; }
+}
