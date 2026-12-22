@@ -146,7 +146,7 @@ function World({ quality, active }: { quality: Quality; active: boolean }) {
   );
 }
 
-export default function UniverseScene({ quality, active, paused, onPerformanceDecline }: { quality: Quality; active: boolean; paused: boolean; onPerformanceDecline: () => void }) {
+export default function UniverseScene({ quality, active, paused, onContextLoss, onPerformanceDecline }: { quality: Quality; active: boolean; paused: boolean; onContextLoss: () => void; onPerformanceDecline: () => void }) {
   return (
     <Canvas
       dpr={quality === "high" ? [1, 1.5] : [1, 1.15]}
@@ -154,7 +154,10 @@ export default function UniverseScene({ quality, active, paused, onPerformanceDe
       camera={{ position: [0, 0, 8], fov: 42 }}
       gl={{ alpha: true, antialias: quality === "high", powerPreference: "low-power" }}
       style={{ position: "absolute", inset: 0, pointerEvents: "auto", touchAction: "pan-y" }}
-      onCreated={({ gl }) => { gl.setClearColor("#07070d", 0); }}
+      onCreated={({ gl }) => {
+        gl.setClearColor("#07070d", 0);
+        gl.domElement.addEventListener("webglcontextlost", event => { event.preventDefault(); onContextLoss(); }, { once: true });
+      }}
     >
       <Suspense fallback={null}>
         <PerformanceMonitor onDecline={onPerformanceDecline} />
