@@ -16,7 +16,7 @@ type WorkflowRun = {
   created_at?: string; updated_at?: string;
 };
 type RunsResponse = { workflow_runs?: WorkflowRun[] };
-type JobsResponse = { jobs?: Array<{\n  id?: number;
+type JobsResponse = { jobs?: Array<{
   id?: number; name?: string; status?: string; conclusion?: string | null;
   steps?: Array<{ name?: string; status?: string; conclusion?: string | null }>;
 }> };
