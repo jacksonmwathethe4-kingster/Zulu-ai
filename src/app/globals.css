@@ -909,3 +909,27 @@ body { background: transparent; color: var(--zulu-text); }
   .zulu-world-create::before,
   .zulu-world-code::before { opacity: .65; }
 }
+
+
+/* Calm, chat-first navigation */
+.zulu-simple-nav {
+  position: fixed; z-index: 40; left: 16px; bottom: 16px;
+  display: flex; align-items: center; gap: 5px; padding: 6px;
+  border: 1px solid rgba(255,255,255,.1); border-radius: 999px;
+  background: rgba(12,12,19,.88); backdrop-filter: blur(18px);
+  box-shadow: 0 12px 36px rgba(0,0,0,.28);
+}
+.zulu-simple-nav a,.zulu-simple-nav button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 38px; min-width: 82px; padding: 0 14px; border: 0; border-radius: 999px;
+  background: transparent; color: #a1a1aa; font-size: 12px; text-decoration: none;
+}
+.zulu-simple-nav a.is-active { background: rgba(167,139,250,.14); color: #e9d5ff; }
+.zulu-simple-nav button:hover,.zulu-simple-nav a:hover { color: #fff; background: rgba(255,255,255,.06); }
+.zulu-simple-more { left: 16px; right: auto; bottom: 70px; width: min(300px, calc(100vw - 32px)); }
+@media (max-width: 1023px) {
+  .zulu-simple-nav { right: 12px; bottom: max(10px, env(safe-area-inset-bottom)); left: 12px; justify-content: center; min-height: 58px; }
+  .zulu-simple-nav a,.zulu-simple-nav button { flex: 1; min-height: 44px; }
+  .zulu-simple-more { right: 12px; bottom: calc(78px + env(safe-area-inset-bottom)); left: 12px; width: auto; }
+  body:has(.zulu-simple-nav) .zulu-chat-shell { padding-bottom: 76px; }
+}

@@ -206,12 +206,6 @@ export default function ChatPage() {
       {error && <p role="alert" className="mb-3 rounded-xl border border-rose-400/20 bg-rose-400/[.07] px-4 py-3 text-left text-sm text-rose-200">{error}</p>}
       <div className="zulu-chat-composer-wrap rounded-[24px] p-3 sm:p-4">
         <input ref={fileInput} type="file" multiple accept=".txt,.md,.mdx,.json,.csv,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.html,.css,.scss,.yml,.yaml,.toml,.sql,.xml,.sh,.log" onChange={addAttachments} className="hidden" aria-label="Choose text or source files" />
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <button type="button" aria-pressed={webSearchEnabled} onClick={() => setWebSearchEnabled(value => !value)} disabled={busy} className={"rounded-lg border px-3 py-2 text-xs transition disabled:opacity-40 " + (webSearchEnabled ? "border-cyan-300/40 bg-cyan-300/[.10] text-cyan-100" : "border-white/10 text-zinc-300 hover:border-cyan-300/30 hover:text-cyan-100")}>⌕ Web search {webSearchEnabled ? "On" : "Off"}</button>
-          <span className="text-[10px] text-zinc-600">{webSearchEnabled ? "Live public web results will be added to this reply." : "Web search is off for this message."}</span>
-          <button type="button" onClick={() => fileInput.current?.click()} disabled={busy || attachments.length >= 3} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-zinc-300 transition hover:border-violet-300/30 hover:text-violet-100 disabled:opacity-40">＋ Attach files</button>
-          <span className="text-[10px] text-zinc-600">Text and source files · 3 files · 12 KB each · 30,000 characters total</span>
-        </div>
         {attachments.length > 0 && <div className="mb-3 flex flex-wrap gap-2">{attachments.map((file, index) => <span key={file.name + index} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-violet-300/20 bg-violet-300/[.07] px-2.5 py-1.5 text-xs text-violet-100"><span className="max-w-[180px] truncate">{file.name}</span><button type="button" onClick={() => setAttachments(current => current.filter((_, itemIndex) => itemIndex !== index))} aria-label={"Remove " + file.name} className="text-violet-200/70 hover:text-white">×</button></span>)}</div>}
         <textarea
           value={input}
@@ -223,56 +217,56 @@ export default function ChatPage() {
           placeholder="Message ZULU AI…"
           className="w-full resize-none bg-transparent px-2 py-2 text-[15px] leading-6 text-zinc-100 outline-none placeholder:text-zinc-500"
         />
-        <div className="zulu-composer-dock mt-3 border-t border-white/[.07] pt-3">
-          <div className="zulu-composer-layout">
-            <div className="zulu-composer-control-grid">
-              <div className="zulu-control-group">
-                <span className="zulu-control-icon">✧</span>
-                <div className="zulu-control-field">
-                  <span className="zulu-control-caption">INTELLIGENCE</span>
-                  <label className="sr-only" htmlFor="zulu-provider">AI provider</label>
-                  <select id="zulu-provider" value={selectedProviderId} onChange={event => {
-                    const provider = providers.find(item => item.id === event.target.value);
-                    setSelectedProviderId(event.target.value);
-                    setSelectedModelId(provider?.defaultModel || "");
-                  }} className="zulu-chat-pill zulu-control-select">
-                    <option value="auto">Auto · recommended</option>
-                    {providers.filter(provider => provider.configured).map(provider => <option key={provider.id} value={provider.id}>{provider.name} · {provider.status === "verified" ? "verified" : "unverified"}</option>)}
-                  </select>
-                </div>
-              </div>
-              {activeProvider && <div className="zulu-control-group zulu-model-control">
-                <span className="zulu-control-icon">◈</span>
-                <div className="zulu-control-field">
-                  <span className="zulu-control-caption">MODEL</span>
-                  <label className="sr-only" htmlFor="zulu-model">Model</label>
-                  <select id="zulu-model" value={selectedModelId || activeProvider.defaultModel} onChange={event => setSelectedModelId(event.target.value)} className="zulu-chat-pill zulu-control-select">
-                    {activeProvider.models.map(model => <option key={model.id} value={model.id}>{model.label}</option>)}
-                  </select>
-                </div>
-              </div>}
-              {projects.length > 0 && <div className="zulu-control-group zulu-project-control">
-                <span className="zulu-control-icon">⌘</span>
-                <div className="zulu-control-field">
-                  <span className="zulu-control-caption">WORKSPACE</span>
-                  <label className="sr-only" htmlFor="zulu-project">Project context</label>
-                  <select id="zulu-project" value={selectedProjectId} onChange={event => { setSelectedProjectId(event.target.value); if (conversationId) newConversation(); }} className="zulu-chat-pill zulu-control-select">
-                    <option value="">No project</option>{projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
-                  </select>
-                </div>
-              </div>}
-            </div>
-            <div className="zulu-send-cluster zulu-composer-actions">
-              <span className="hidden text-[10px] text-zinc-600 sm:block">ENTER TO SEND</span>
-              {busy && <button type="button" onClick={() => abort.current?.abort()} className="zulu-stop-button">Stop</button>}
-              <button disabled={busy || (!input.trim() && attachments.length === 0)} className="zulu-action zulu-send-button disabled:opacity-40">{busy ? <><span className="zulu-send-spinner"/> Thinking</> : <>Send <span aria-hidden="true">↗</span></>}</button>
-            </div>
+        <div className="mt-2 flex items-center justify-between gap-3 border-t border-white/[.07] pt-3">
+          <div className="flex items-center gap-2">
+            <button type="button" aria-pressed={webSearchEnabled} onClick={() => setWebSearchEnabled(value => !value)} disabled={busy} className={"rounded-full border px-3 py-2 text-xs transition disabled:opacity-40 " + (webSearchEnabled ? "border-cyan-300/40 bg-cyan-300/[.10] text-cyan-100" : "border-white/10 text-zinc-400 hover:text-zinc-100")}>⌕ Search {webSearchEnabled ? "on" : "off"}</button>
+            <button type="button" onClick={() => fileInput.current?.click()} disabled={busy || attachments.length >= 3} aria-label="Attach files" title="Attach files" className="grid h-9 w-9 place-items-center rounded-full border border-white/10 text-base text-zinc-400 transition hover:text-zinc-100 disabled:opacity-40">＋</button>
           </div>
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <span className="text-[10px] text-zinc-600">✦ Living Intelligence</span>
-            <span className="text-[10px] text-zinc-600">⇧ + ENTER for a new line</span>
+          <div className="flex items-center gap-2">
+            {busy && <button type="button" onClick={() => abort.current?.abort()} className="rounded-full px-3 py-2 text-xs text-zinc-400 hover:text-white">Stop</button>}
+            <button disabled={busy || (!input.trim() && attachments.length === 0)} className="zulu-action zulu-send-button disabled:opacity-40">{busy ? <><span className="zulu-send-spinner"/> Thinking</> : <>Send <span aria-hidden="true">↗</span></>}</button>
           </div>
         </div>
+        <details className="mt-2 border-t border-white/[.06] pt-2">
+          <summary className="cursor-pointer select-none px-1 py-2 text-xs text-zinc-500 hover:text-zinc-300">Model and project options</summary>
+          <div className="zulu-composer-control-grid mt-2">
+            <div className="zulu-control-group">
+              <span className="zulu-control-icon">✧</span>
+              <div className="zulu-control-field">
+                <span className="zulu-control-caption">AI MODEL</span>
+                <label className="sr-only" htmlFor="zulu-provider">AI provider</label>
+                <select id="zulu-provider" value={selectedProviderId} onChange={event => {
+                  const provider = providers.find(item => item.id === event.target.value);
+                  setSelectedProviderId(event.target.value);
+                  setSelectedModelId(provider?.defaultModel || "");
+                }} className="zulu-chat-pill zulu-control-select">
+                  <option value="auto">Auto · recommended</option>
+                  {providers.filter(provider => provider.configured).map(provider => <option key={provider.id} value={provider.id}>{provider.name} · {provider.status === "verified" ? "verified" : "unverified"}</option>)}
+                </select>
+              </div>
+            </div>
+            {activeProvider && <div className="zulu-control-group zulu-model-control">
+              <span className="zulu-control-icon">◈</span>
+              <div className="zulu-control-field">
+                <span className="zulu-control-caption">MODEL VERSION</span>
+                <label className="sr-only" htmlFor="zulu-model">Model</label>
+                <select id="zulu-model" value={selectedModelId || activeProvider.defaultModel} onChange={event => setSelectedModelId(event.target.value)} className="zulu-chat-pill zulu-control-select">
+                  {activeProvider.models.map(model => <option key={model.id} value={model.id}>{model.label}</option>)}
+                </select>
+              </div>
+            </div>}
+            {projects.length > 0 && <div className="zulu-control-group zulu-project-control">
+              <span className="zulu-control-icon">⌘</span>
+              <div className="zulu-control-field">
+                <span className="zulu-control-caption">PROJECT</span>
+                <label className="sr-only" htmlFor="zulu-project">Project context</label>
+                <select id="zulu-project" value={selectedProjectId} onChange={event => { setSelectedProjectId(event.target.value); if (conversationId) newConversation(); }} className="zulu-chat-pill zulu-control-select">
+                  <option value="">No project</option>{projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
+                </select>
+              </div>
+            </div>}
+          </div>
+        </details>
       </div>
       <p className="mt-2 text-center text-[10px] text-zinc-600">ZULU AI can make mistakes. Check important information.</p>
     </form>
@@ -282,7 +276,7 @@ export default function ChatPage() {
     <main className="zulu-chat-shell zulu-world-chat relative flex min-h-[100svh] w-full flex-col overflow-hidden">
       <header className="zulu-chat-header relative z-20 flex min-h-[68px] shrink-0 items-center justify-between gap-3 border-b border-white/[.07] px-4 sm:px-7">
         <div className="flex min-w-0 items-center gap-3">
-          <Link href="/workspace" className="flex shrink-0 items-center gap-2 text-base font-semibold tracking-[-.04em] text-zinc-100"><span className="zulu-brand-glyph">Z</span><span>ZULU <span className="text-violet-300">AI</span></span></Link>
+          <Link href="/workspace/chat" className="flex shrink-0 items-center gap-2 text-base font-semibold tracking-[-.04em] text-zinc-100"><span className="zulu-brand-glyph">Z</span><span>ZULU <span className="text-violet-300">AI</span></span></Link>
           <span className="hidden h-7 w-px bg-white/10 sm:block"/>
           <div className="hidden min-w-0 sm:block">
             <p className="text-[10px] font-semibold tracking-[.2em] text-violet-300/80">THE LIVING UNIVERSE</p>
@@ -291,7 +285,6 @@ export default function ChatPage() {
         </div>
         <div className="zulu-header-command-dock shrink-0">
           <button type="button" onClick={() => setHistoryOpen(true)} className="zulu-header-button" aria-label="Open conversation history"><span aria-hidden="true">◷</span><span className="hidden sm:inline">History</span></button>
-          <Link href="/workspace/settings#providers" className="zulu-header-button" aria-label="Open model intelligence"><span aria-hidden="true">◈</span><span className="hidden sm:inline">Models</span></Link>
           <button type="button" onClick={newConversation} className="zulu-new-chat-button"><span aria-hidden="true">＋</span><span className="hidden sm:inline">New chat</span><span className="sm:hidden">New</span></button>
         </div>
       </header>
@@ -299,18 +292,16 @@ export default function ChatPage() {
       {messages.length === 0 ? (
         <section className="relative z-10 flex flex-1 flex-col items-center justify-center px-4 pb-32 pt-8 sm:px-8 lg:pb-10">
           <div className="zulu-chat-hero mb-7 text-center">
-            <div className="zulu-hero-orb mb-6"><span className="zulu-hero-orb-core">Z</span><i/><i/><i/></div>
-            <p className="zulu-kicker justify-center">THE LIVING INTELLIGENCE UNIVERSE</p>
-            <h1 className="zulu-hero-title mt-4 text-3xl font-semibold tracking-[-.055em] text-zinc-50 sm:text-5xl">A universe of ideas.</h1>
-            <p className="mt-3 text-sm text-zinc-400">Think deeper. Create freely. Build what comes next.</p>
+            <h1 className="zulu-hero-title mt-4 text-3xl font-semibold tracking-[-.055em] text-zinc-50 sm:text-5xl">What can I help with?</h1>
+            <p className="mt-3 text-sm text-zinc-400">Ask anything. Research, create, or build whenever you need.</p>
           </div>
           {composer(true)}
-          <div className="zulu-prompt-starters mt-7">
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
             {[
-              { icon: "✧", title: "Explore an idea", prompt: "Help me explore an interesting idea in depth." },
-              { icon: "⌘", title: "Build something", prompt: "Help me plan and build a project step by step." },
-              { icon: "◇", title: "Create something", prompt: "Help me create something original and useful." }
-            ].map(item => <button key={item.title} type="button" onClick={() => setInput(item.prompt)} className="zulu-prompt-card"><span>{item.icon}</span><strong>{item.title}</strong><i>↗</i></button>)}
+              "Explain something difficult",
+              "Help me research an idea",
+              "Help me build a project"
+            ].map(prompt => <button key={prompt} type="button" onClick={() => setInput(prompt)} className="rounded-full border border-white/[.09] px-3 py-2 text-xs text-zinc-400 transition hover:border-violet-300/30 hover:text-zinc-100">{prompt}</button>)}
           </div>
         </section>
       ) : (
