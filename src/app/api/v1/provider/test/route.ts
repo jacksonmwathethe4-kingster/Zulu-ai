@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/session";
+import { db } from "@/lib/db";
 import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 import { getProviderCatalogue, generateWithProvider, type ProviderId } from "@/lib/ai-providers";
 export const runtime = "nodejs";
@@ -18,19 +19,39 @@ export async function POST(request: NextRequest) {
   if (!provider?.configured) {
     return NextResponse.json({ error: "This provider has no server-side key configured." }, { status: 503 });
   }
+  const started = Date.now();
+  const checkedAt = new Date();
   try {
     const reply = await generateWithProvider({
       providerId: provider.id as ProviderId,
       model: provider.defaultModel,
       messages: [{ role: "user", content: "Reply with exactly these two words: ZULU READY" }]
     });
+    const latencyMs = Date.now() - started;
+    const verification = await db.providerVerification.upsert({
+      where: { providerId: provider.id },
+      create: { providerId: provider.id, status: "verified", model: provider.defaultModel, verifiedAt: checkedAt, lastCheckedAt: checkedAt, latencyMs, lastError: null },
+      update: { status: "verified", model: provider.defaultModel, verifiedAt: checkedAt, lastCheckedAt: checkedAt, latencyMs, lastError: null }
+    });
     return NextResponse.json({
-      status: "working",
+      status: "verified",
       provider: provider.name,
       model: provider.defaultModel,
-      reply
+      reply,
+      latencyMs,
+      verifiedAt: verification.verifiedAt?.toISOString() || checkedAt.toISOString()
     });
-  } catch (error) {
-    return NextResponse.json({ error: "The provider test failed. Check provider availability and server configuration." }, { status: 502 });
+  } catch {
+    const latencyMs = Date.now() - started;
+    try {
+      await db.providerVerification.upsert({
+        where: { providerId: provider.id },
+        create: { providerId: provider.id, status: "unavailable", model: provider.defaultModel, verifiedAt: null, lastCheckedAt: checkedAt, latencyMs, lastError: "Provider request failed." },
+        update: { status: "unavailable", model: provider.defaultModel, verifiedAt: null, lastCheckedAt: checkedAt, latencyMs, lastError: "Provider request failed." }
+      });
+    } catch {
+      // Keep the public response generic if verification persistence is unavailable.
+    }
+    return NextResponse.json({ error: "The provider test failed. Check provider availability and server configuration.", status: "unavailable", lastCheckedAt: checkedAt.toISOString() }, { status: 502 });
   }
 }
