@@ -78,7 +78,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
       {inWorkspace && <>
         <nav className="zulu-side-rail" aria-label="Workspace navigation">
           <Link href="/workspace" className="zulu-rail-brand" aria-label="ZULU AI home">Z</Link>
-          {primary.map(item => <Link key={item.href} href={item.href} title={item.label} aria-label={item.label} aria-current={pathname === item.href ? "page" : undefined} className={"zulu-rail-link " + (pathname === item.href ? "is-active" : "")}><span>{item.icon}</span></Link>)}
+          {primary.map(item => <Link key={item.href} href={item.href} title={item.label} aria-label={item.label} aria-current={pathname === item.href || (pathname === "/workspace/settings" && item.label === "Model Intelligence") ? "page" : undefined} className={"zulu-rail-link " + (pathname === item.href ? "is-active" : "")}><span>{item.icon}</span></Link>)}
           <div className="zulu-rail-divider"/>
           {secondary.map(item => <Link key={item.href} href={item.href} title={item.label} aria-label={item.label} aria-current={pathname === item.href ? "page" : undefined} className={"zulu-rail-link " + (pathname === item.href ? "is-active" : "")}><span>{item.label === "Coding Agent" ? "⟡" : item.label === "Model Intelligence" ? "◈" : item.label === "Integrations" ? "⌘" : item.label === "Memory" ? "✣" : item.label === "Settings" ? "⚙" : "◎"}</span></Link>)}
         </nav>
