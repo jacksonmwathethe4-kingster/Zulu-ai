@@ -15,7 +15,7 @@ export async function GET() {
 
   try {
     const data = await githubRequest(decryptGitHubToken(connection.accessTokenEncrypted), "/user/repos?visibility=public&affiliation=owner%2Ccollaborator&sort=updated&per_page=100");
-    const repositories = Array.isArray(data) ? data.map((repo: any) => ({
+    const repositories = Array.isArray(data) ? data.map((repo: { id: number; full_name: string; description: string | null; default_branch: string; html_url: string; permissions?: { push?: boolean }; private: boolean }) => ({
       id: repo.id, fullName: repo.full_name, description: repo.description,
       defaultBranch: repo.default_branch, url: repo.html_url,
       canPush: Boolean(repo.permissions?.push), private: Boolean(repo.private)
