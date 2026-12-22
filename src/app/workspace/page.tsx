@@ -1,16 +1,19 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
+import { getProviderCatalogue } from "@/lib/ai-providers";
 export default async function Workspace() {
   const user=await getCurrentUser();
   if(!user) redirect("/login");
+  const providers=getProviderCatalogue();
+  const readyProviders=providers.filter(provider=>provider.configured);
   const modules=[
     ["Projects","BETA","Organise chats, instructions and shared context.","/workspace/projects"],
     ["Research","PREVIEW","Wikipedia-based research with source links.","/workspace/research"],
     ["Create","NOT BUILT","Image generation workspace.",null],
     ["Code","NOT BUILT","Your software development workspace.",null],
     ["Memory","OPTIONAL","User-controlled facts ZULU AI may remember.","/workspace/memory"],
-    ["Connect","NEEDS CONFIGURATION","Configure model providers.","/workspace/settings"]
+    ["Connect",readyProviders.length?`${readyProviders.length} READY`:"NEEDS CONFIGURATION","Configure OpenAI, Claude, Gemini and Cloudflare providers.","/workspace/settings"]
   ] as const;
   return (
     <main className="min-h-screen p-5 sm:p-8">
@@ -23,8 +26,8 @@ export default async function Workspace() {
         <h1 className="mt-3 text-4xl font-semibold">Welcome{user.name ? ", "+user.name : ""}.</h1>
         <p className="mt-3 text-zinc-400">A workspace for thinking, research, creation and code. Build status is shown honestly.</p>
         <Link href="/workspace/chat" className="mt-8 block rounded-2xl border border-violet-400/30 bg-violet-400/[0.07] p-6 transition hover:bg-violet-400/[0.12]">
-          <div className="flex items-center justify-between"><h2 className="text-xl font-medium">Intelligence</h2><span className="text-xs text-amber-200">NEEDS CONFIGURATION</span></div>
-          <p className="mt-2 text-sm text-zinc-400">Open the real streaming chat workspace. Configure a model provider to activate responses.</p>
+          <div className="flex items-center justify-between"><h2 className="text-xl font-medium">Intelligence</h2><span className={"text-xs "+(readyProviders.length?"text-emerald-300":"text-amber-200")}>{readyProviders.length?`${readyProviders.length} PROVIDER READY`:"NEEDS CONFIGURATION"}</span></div>
+          <p className="mt-2 text-sm text-zinc-400">Open the chat workspace with real model selection and private conversation history.</p>
           <span className="mt-4 inline-block text-sm text-violet-200">Open chat →</span>
         </Link>
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
