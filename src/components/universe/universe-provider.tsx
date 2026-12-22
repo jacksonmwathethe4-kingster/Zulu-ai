@@ -40,6 +40,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
   const [paused, setPaused] = useState(false);
   const [motionReduced, setMotionReduced] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [typingPulse, setTypingPulse] = useState(0);
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -48,9 +49,11 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
     const smallScreen = window.matchMedia("(max-width: 600px)").matches;
     if (reduced || (smallScreen && typeof lowMemory === "number" && lowMemory <= 4)) setQuality("lite");
     const timer = window.setTimeout(() => setReady(true), 650);
+    const typing = () => setTypingPulse(value => value + 1);
+    window.addEventListener("zulu:typing", typing);
     const visibility = () => setPaused(document.hidden);
     document.addEventListener("visibilitychange", visibility);
-    return () => { window.clearTimeout(timer); document.removeEventListener("visibilitychange", visibility); };
+    return () => { window.clearTimeout(timer); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("zulu:typing", typing); };
   }, []);
 
   function cycleQuality() {
@@ -60,7 +63,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
 
   return (
     <div className="zulu-universe-root">
-      {ready && quality !== "lite" && <div className="zulu-universe-canvas" aria-hidden="true"><UniverseBoundary key={quality} onError={() => setQuality("lite")}><Scene quality={quality} active={active} section={section} paused={paused} onContextLoss={() => setQuality("lite")} onPerformanceDecline={() => setQuality(current => current === "high" ? "balanced" : "lite")} /></UniverseBoundary></div>}
+      {ready && quality !== "lite" && <div className="zulu-universe-canvas" aria-hidden="true"><UniverseBoundary key={quality} onError={() => setQuality("lite")}><Scene quality={quality} active={active} section={section} typingPulse={typingPulse} paused={paused} onContextLoss={() => setQuality("lite")} onPerformanceDecline={() => setQuality(current => current === "high" ? "balanced" : "lite")} /></UniverseBoundary></div>}
       <div className="zulu-universe-content">{children}</div>
       {inWorkspace && <>
         <nav className="zulu-side-rail" aria-label="Workspace navigation">
