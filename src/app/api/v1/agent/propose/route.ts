@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { getCurrentUserFromRequest } from "@/lib/session";
 import { decryptGitHubToken, githubRequest } from "@/lib/github-connection";
 import { generateWithProvider, getAutoProviderCandidates } from "@/lib/ai-providers";
-import { consumeRateLimit } from "@/lib/rate-limit";
+import { consumeDistributedRateLimit } from "@/lib/rate-limit";
 import { allowedAgentPath, createProposalToken, newAgentBranch, type AgentFileChange } from "@/lib/agent-proposal";
 
 export const runtime = "nodejs";
@@ -17,7 +17,7 @@ type ContentResponse = { type?: string; encoding?: string; content?: string; sha
 export async function POST(request: NextRequest) {
   const user = await getCurrentUserFromRequest(request);
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
-  const rate = consumeRateLimit("agent-propose:" + user.id, 3, 60_000);
+  const rate = await consumeDistributedRateLimit("agent-propose:" + user.id, 3, 60_000);
   if (!rate.allowed) return NextResponse.json({ error: "Proposal limit reached. Try again in a minute." }, { status: 429, headers: { "Retry-After": String(Math.ceil(rate.retryAfterMs / 1000)) } });
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Describe the coding task in 5–1500 characters." }, { status: 400 });
