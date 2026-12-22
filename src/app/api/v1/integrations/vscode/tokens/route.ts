@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { createPersonalAccessToken } from "@/lib/personal-access-token";
-import { consumeRateLimit } from "@/lib/rate-limit";
+import { consumeDistributedRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 const deleteSchema = z.object({ id: z.string().min(1) });
@@ -22,7 +22,7 @@ export async function GET() {
 export async function POST() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
-  const rate = consumeRateLimit("vscode-token:" + user.id, 2, 60_000);
+  const rate = await consumeDistributedRateLimit("vscode-token:" + user.id, 2, 60_000);
   if (!rate.allowed) return NextResponse.json({ error: "Wait before creating another VS Code token." }, { status: 429 });
 
   const { token, tokenHash, tokenPrefix } = createPersonalAccessToken();
