@@ -41,6 +41,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
   const [motionReduced, setMotionReduced] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [typingPulse, setTypingPulse] = useState(0);
+  const [scrollDepth, setScrollDepth] = useState(0);
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -51,9 +52,18 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
     const timer = window.setTimeout(() => setReady(true), 650);
     const typing = () => setTypingPulse(value => value + 1);
     window.addEventListener("zulu:typing", typing);
+    let scrollFrame = 0;
+    const scroll = () => {
+      if (scrollFrame) return;
+      scrollFrame = window.requestAnimationFrame(() => {
+        setScrollDepth(Math.min(window.scrollY / 900, 1));
+        scrollFrame = 0;
+      });
+    };
+    window.addEventListener("scroll", scroll, { passive: true });
     const visibility = () => setPaused(document.hidden);
     document.addEventListener("visibilitychange", visibility);
-    return () => { window.clearTimeout(timer); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("zulu:typing", typing); };
+    return () => { window.clearTimeout(timer); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("zulu:typing", typing); window.removeEventListener("scroll", scroll); if (scrollFrame) window.cancelAnimationFrame(scrollFrame); };
   }, []);
 
   function cycleQuality() {
@@ -63,7 +73,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
 
   return (
     <div className="zulu-universe-root">
-      {ready && quality !== "lite" && <div className="zulu-universe-canvas" aria-hidden="true"><UniverseBoundary key={quality} onError={() => setQuality("lite")}><Scene quality={quality} active={active} section={section} typingPulse={typingPulse} paused={paused} onContextLoss={() => setQuality("lite")} onPerformanceDecline={() => setQuality(current => current === "high" ? "balanced" : "lite")} /></UniverseBoundary></div>}
+      {ready && quality !== "lite" && <div className="zulu-universe-canvas" aria-hidden="true"><UniverseBoundary key={quality} onError={() => setQuality("lite")}><Scene quality={quality} active={active} section={section} typingPulse={typingPulse} scrollDepth={scrollDepth} paused={paused} onContextLoss={() => setQuality("lite")} onPerformanceDecline={() => setQuality(current => current === "high" ? "balanced" : "lite")} /></UniverseBoundary></div>}
       <div className="zulu-universe-content">{children}</div>
       {inWorkspace && <>
         <nav className="zulu-side-rail" aria-label="Workspace navigation">
