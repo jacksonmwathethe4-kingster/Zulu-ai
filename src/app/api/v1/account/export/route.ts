@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { consumeRateLimit } from "@/lib/rate-limit";
+import { consumeDistributedRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -9,7 +9,7 @@ export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
 
-  const rate = consumeRateLimit("account-export:" + user.id, 2, 60_000);
+  const rate = await consumeDistributedRateLimit("account-export:" + user.id, 2, 60_000);
   if (!rate.allowed) return NextResponse.json({ error: "Please wait before creating another export." }, { status: 429 });
 
   const account = await db.user.findUnique({
