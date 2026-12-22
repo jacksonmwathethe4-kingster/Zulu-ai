@@ -229,15 +229,15 @@ export default function ChatPage() {
             <p className="mt-0.5 truncate text-[11px] text-zinc-500">{messages.length ? "A space for ideas in motion" : "Your intelligence, without boundaries"}</p>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <button type="button" onClick={() => setHistoryOpen(true)} className="zulu-header-button"><span aria-hidden="true">◷</span><span className="hidden sm:inline">History</span></button>
-          <Link href="/workspace/settings#providers" className="zulu-header-button"><span aria-hidden="true">◈</span><span className="hidden sm:inline">Models</span></Link>
+        <div className="zulu-header-command-dock shrink-0">
+          <button type="button" onClick={() => setHistoryOpen(true)} className="zulu-header-button" aria-label="Open conversation history"><span aria-hidden="true">◷</span><span className="hidden sm:inline">History</span></button>
+          <Link href="/workspace/settings#providers" className="zulu-header-button" aria-label="Open model intelligence"><span aria-hidden="true">◈</span><span className="hidden sm:inline">Models</span></Link>
           <button type="button" onClick={newConversation} className="zulu-new-chat-button"><span aria-hidden="true">＋</span><span className="hidden sm:inline">New chat</span><span className="sm:hidden">New</span></button>
         </div>
       </header>
 
       {messages.length === 0 ? (
-        <section className="relative z-10 flex flex-1 flex-col items-center justify-center px-4 pb-10 pt-8 sm:px-8">
+        <section className="relative z-10 flex flex-1 flex-col items-center justify-center px-4 pb-32 pt-8 sm:px-8 lg:pb-10">
           <div className="zulu-chat-hero mb-7 text-center">
             <div className="zulu-hero-orb mb-6"><span className="zulu-hero-orb-core">Z</span><i/><i/><i/></div>
             <p className="zulu-kicker justify-center">THE LIVING INTELLIGENCE UNIVERSE</p>
