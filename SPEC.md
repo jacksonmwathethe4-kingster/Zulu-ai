@@ -90,3 +90,13 @@ Inspect repository and attached assets. Confirm original logo presence. State st
 - Proposal previews now include a line-numbered unified-style diff with additions, removals and unchanged context, alongside the full before/after source views.
 - The browser diff uses a bounded LCS matrix and declines large comparisons rather than allocating unbounded memory; full-file inspection remains available as a fallback.
 - Unit tests cover changed lines, inserted lines, CRLF normalization and the matrix limit.
+
+
+
+## PDF and image chat attachments — implementation record
+- Chat accepts up to 3 PDF, PNG, JPEG or WebP attachments per message; each binary file is limited to 2 MB and combined binary size to 5 MB. Existing text/source attachments retain their 12 KB per-file and 30,000-character combined limits.
+- File MIME types are checked against file signatures before storage. Files are stored as private PostgreSQL BYTEA records linked to the owning user and message; message and account deletion cascade to the binary data.
+- OpenAI Responses, Anthropic Messages and Gemini streaming adapters map the image/PDF blocks to each provider's multimodal request format. Cloudflare's current text-only chat models reject binary attachments rather than silently dropping them.
+- Auto routing chooses a multimodal provider only if one is already explicitly allow-listed; otherwise the UI asks the user to choose a configured multimodal provider manually. No paid provider is enabled by this feature.
+- Conversation history shows attachment names and sizes. Account export includes attachment contents as base64.
+- Automated tests cover file signature/type/size validation and provider payload mappings. Live multimodal provider acceptance still requires an owner-approved connection and test upload.

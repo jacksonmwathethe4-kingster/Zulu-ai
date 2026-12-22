@@ -177,4 +177,88 @@ describe("provider streaming adapter contracts", () => {
     expect(String(fetchMock.mock.calls[0][0])).toContain("/models/gemini-4-carbon:streamGenerateContent?alt=sse");
     expect(usage).toContainEqual({inputTokens:5,outputTokens:2,totalTokens:7});
   });
+  it("encodes image and PDF content for the OpenAI Responses API", async () => {
+    process.env.OPENAI_API_KEY = "test-openai-key";
+    const fetchMock = vi.fn().mockResolvedValue(new Response(
+      'data: {"type":"response.output_text.delta","delta":"Read"}\\n\\n' +
+      'data: [DONE]\\n\\n',
+      { status: 200, headers: { "Content-Type": "text/event-stream" } }
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    const { streamWithProvider } = await import("./ai-providers");
+    await collect(streamWithProvider({
+      providerId: "openai",
+      model: "gpt-6-luna",
+      messages: [{ role: "user", content: [
+        { type: "text", text: "Review these files." },
+        { type: "image", name: "photo.png", mimeType: "image/png", dataBase64: "iVBORw0KGgo=" },
+        { type: "document", name: "report.pdf", mimeType: "application/pdf", dataBase64: "JVBERi0xLjQK" }
+      ] }]
+    }));
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.input[0].content[1].type).toBe("input_image");
+    expect(body.input[0].content[2].type).toBe("input_file");
+    expect(body.input[0].content[2].filename).toBe("report.pdf");
+  });
+
+  it("encodes image and PDF content for Anthropic Messages", async () => {
+    process.env.ANTHROPIC_API_KEY = "test-anthropic-key";
+    const fetchMock = vi.fn().mockResolvedValue(new Response(
+      'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Read"}}\\n\\n' +
+      'data: {"type":"message_stop"}\\n\\n',
+      { status: 200, headers: { "Content-Type": "text/event-stream" } }
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    const { streamWithProvider } = await import("./ai-providers");
+    await collect(streamWithProvider({
+      providerId: "anthropic",
+      model: "claude-sonnet-5-6",
+      messages: [{ role: "user", content: [
+        { type: "text", text: "Review these files." },
+        { type: "image", name: "photo.png", mimeType: "image/png", dataBase64: "iVBORw0KGgo=" },
+        { type: "document", name: "report.pdf", mimeType: "application/pdf", dataBase64: "JVBERi0xLjQK" }
+      ] }]
+    }));
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.messages[0].content[1].type).toBe("image");
+    expect(body.messages[0].content[2].type).toBe("document");
+    expect(body.messages[0].content[2].title).toBe("report.pdf");
+  });
+
+  it("encodes image and PDF content for Gemini inline data", async () => {
+    process.env.GOOGLE_AI_API_KEY = "test-google-key";
+    const fetchMock = vi.fn().mockResolvedValue(new Response(
+      'data: {"candidates":[{"content":{"parts":[{"text":"Read"}]}}]}\\n\\n',
+      { status: 200, headers: { "Content-Type": "text/event-stream" } }
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    const { streamWithProvider } = await import("./ai-providers");
+    await collect(streamWithProvider({
+      providerId: "google",
+      model: "gemini-3.8-flash",
+      messages: [{ role: "user", content: [
+        { type: "text", text: "Review these files." },
+        { type: "image", name: "photo.png", mimeType: "image/png", dataBase64: "iVBORw0KGgo=" },
+        { type: "document", name: "report.pdf", mimeType: "application/pdf", dataBase64: "JVBERi0xLjQK" }
+      ] }]
+    }));
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.contents[0].parts[1].inlineData.mimeType).toBe("image/png");
+    expect(body.contents[0].parts[2].inlineData.mimeType).toBe("application/pdf");
+  });
+
+  it("refuses image/PDF data on the text-only Cloudflare adapter", async () => {
+    process.env.CLOUDFLARE_API_TOKEN = "test-token";
+    process.env.CLOUDFLARE_ACCOUNT_ID = "test-account";
+    const { streamWithProvider } = await import("./ai-providers");
+    await expect(collect(streamWithProvider({
+      providerId: "cloudflare",
+      model: "@cf/zai-org/glm-4.7-flash",
+      messages: [{ role: "user", content: [
+        { type: "text", text: "Review this." },
+        { type: "image", name: "photo.png", mimeType: "image/png", dataBase64: "iVBORw0KGgo=" }
+      ] }]
+    }))).rejects.toThrow("does not accept image or PDF attachments");
+  });
+
 });

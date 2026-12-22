@@ -172,9 +172,22 @@ export async function generateWithProvider(input: {
   if (providerId === "anthropic") {
     const key = process.env.ANTHROPIC_API_KEY;
     if (!key) throw new Error("Anthropic is not configured on the server.");
-    const system = messages.find(message => message.role === "system")?.content || "";
+    const systemMessage = messages.find(message => message.role === "system");
+    const system = typeof systemMessage?.content === "string" ? systemMessage.content : "";
     const conversation = messages.filter(message => message.role !== "system").map(message => ({
-      role: message.role === "assistant" ? "assistant" : "user", content: message.content
+      role: message.role === "assistant" ? "assistant" : "user",
+      content: Array.isArray(message.content) ? message.content.map(part => {
+        if (part.type === "text") return { type: "text", text: part.text };
+        if (part.type === "image") return {
+          type: "image",
+          source: { type: "base64", media_type: part.mimeType, data: part.dataBase64 }
+        };
+        return {
+          type: "document",
+          title: part.name,
+          source: { type: "base64", media_type: part.mimeType, data: part.dataBase64 }
+        };
+      }) : message.content
     }));
     response = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -191,10 +204,15 @@ export async function generateWithProvider(input: {
 
   const key = process.env.GOOGLE_AI_API_KEY;
   if (!key) throw new Error("Google Gemini is not configured on the server.");
-  const system = messages.find(message => message.role === "system")?.content || "";
+  const systemMessage = messages.find(message => message.role === "system");
+  const system = typeof systemMessage?.content === "string" ? systemMessage.content : "";
   const contents = messages.filter(message => message.role !== "system").map(message => ({
     role: message.role === "assistant" ? "model" : "user",
-    parts: [{ text: message.content }]
+    parts: Array.isArray(message.content) ? message.content.map(part =>
+      part.type === "text"
+        ? { text: part.text }
+        : { inlineData: { mimeType: part.mimeType, data: part.dataBase64 } }
+    ) : [{ text: message.content }]
   }));
   response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: "POST",
@@ -213,7 +231,10 @@ export async function generateWithProvider(input: {
   return text.trim();
 }
 
-type ChatMessage = { role: string; content: string };
+export type ChatContentPart =
+  | { type: "text"; text: string }
+  | { type: "image" | "document"; name: string; mimeType: string; dataBase64: string };
+type ChatMessage = { role: string; content: string | ChatContentPart[] };
 export type ProviderUsage = { inputTokens?: number; outputTokens?: number; totalTokens?: number };
 type UsageCallback = (usage: ProviderUsage) => void;
 
@@ -274,7 +295,21 @@ export async function* streamWithProvider(input: {
     response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model, input: messages, stream: true, max_output_tokens: 2048 }),
+      body: JSON.stringify({
+        model,
+        input: messages.map(message => ({
+          role: message.role,
+          content: typeof message.content === "string" ? message.content : message.content.map(part =>
+            part.type === "text"
+              ? { type: "input_text", text: part.text }
+              : part.type === "image"
+                ? { type: "input_image", image_url: "data:" + part.mimeType + ";base64," + part.dataBase64 }
+                : { type: "input_file", filename: part.name, file_data: "data:" + part.mimeType + ";base64," + part.dataBase64 }
+          )
+        })),
+        stream: true,
+        max_output_tokens: 2048
+      }),
       signal: AbortSignal.timeout(90000)
     });
     yield* readSse(response, payload => {
@@ -299,7 +334,19 @@ export async function* streamWithProvider(input: {
     response = await fetch(`${base}/chat/completions`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model, messages, stream: true, max_completion_tokens: 2048, chat_template_kwargs: { enable_thinking: false } }),
+      body: JSON.stringify({
+        model,
+        messages: messages.map(message => ({
+          role: message.role,
+          content: typeof message.content === "string" ? message.content : message.content.map(part => {
+            if (part.type === "text") return part.text;
+            throw new Error("This Cloudflare chat model does not accept image or PDF attachments. Select a multimodal OpenAI, Claude or Gemini model.");
+          }).join("\n")
+        })),
+        stream: true,
+        max_completion_tokens: 2048,
+        chat_template_kwargs: { enable_thinking: false }
+      }),
       signal: AbortSignal.timeout(90000)
     });
     yield* readSse(response, payload => {
@@ -320,7 +367,19 @@ export async function* streamWithProvider(input: {
     if (!key) throw new Error("Anthropic is not configured on the server.");
     const system = messages.find(message => message.role === "system")?.content || "";
     const conversation = messages.filter(message => message.role !== "system").map(message => ({
-      role: message.role === "assistant" ? "assistant" : "user", content: message.content
+      role: message.role === "assistant" ? "assistant" : "user",
+      content: typeof message.content === "string" ? message.content : message.content.map(part => {
+        if (part.type === "text") return { type: "text", text: part.text };
+        if (part.type === "image") return {
+          type: "image",
+          source: { type: "base64", media_type: part.mimeType, data: part.dataBase64 }
+        };
+        return {
+          type: "document",
+          title: part.name,
+          source: { type: "base64", media_type: part.mimeType, data: part.dataBase64 }
+        };
+      })
     }));
     response = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -344,7 +403,11 @@ export async function* streamWithProvider(input: {
   const system = messages.find(message => message.role === "system")?.content || "";
   const contents = messages.filter(message => message.role !== "system").map(message => ({
     role: message.role === "assistant" ? "model" : "user",
-    parts: [{ text: message.content }]
+    parts: typeof message.content === "string" ? [{ text: message.content }] : message.content.map(part =>
+      part.type === "text"
+        ? { text: part.text }
+        : { inlineData: { mimeType: part.mimeType, data: part.dataBase64 } }
+    )
   }));
   response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
     method: "POST",
