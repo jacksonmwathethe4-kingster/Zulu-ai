@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 type Conversation = { id: string; title: string; updatedAt: string };
 type Message = { id?: string; role: string; content: string; meta?: string };
 type Project = { id: string; name: string };
-type Provider = { id: string; name: string; configured: boolean; defaultModel: string; models: {id:string;label:string}[] };
+type Provider = { id: string; name: string; configured: boolean; defaultModel: string; models: {id:string;label:string}[]; status?: string };
 type ProviderStatus = { providers: Provider[]; provider: string; model: string | null };
 
 export default function ChatPage() {
@@ -196,7 +196,7 @@ export default function ChatPage() {
               setSelectedModelId(provider?.defaultModel || "");
             }} className="zulu-chat-pill max-w-[190px] rounded-lg px-3 py-2 text-xs text-zinc-200">
               <option value="auto">Auto · task-based</option>
-              {providers.filter(provider => provider.configured).map(provider => <option key={provider.id} value={provider.id}>{provider.name} · unverified</option>)}
+              {providers.filter(provider => provider.configured).map(provider => <option key={provider.id} value={provider.id}>{provider.name} · {provider.status === "verified" ? "verified" : provider.status === "unavailable" ? "unavailable" : "unverified"}</option>)}
               {!providers.some(provider => provider.configured) && <option value="" disabled>No manual provider configured</option>}
             </select>
             <label htmlFor="model-choice" className="text-xs text-zinc-500">Model</label>
