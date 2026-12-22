@@ -5,13 +5,13 @@ import { FormEvent, useState } from "react";
 
 type Source = {
   id: number; title: string; url: string; excerpt: string;
-  sourceType?: "encyclopedia" | "scholarly"; authors?: string[];
+  sourceType?: "web" | "encyclopedia" | "scholarly"; authors?: string[];
   year?: number; doi?: string;
 };
 type Result = {
   query: string; answer: string | null; sources: Source[];
   aiStatus: string; message?: string; model?: string; provider?: string;
-  coverage?: { wikipedia: boolean; crossref: boolean; openAlex: boolean };
+  coverage?: { webSearch?: boolean; wikipedia: boolean; crossref: boolean; openAlex: boolean };
   citationAudit?: { citationIds: number[]; invalidCitationIds: number[]; uncitedClaimCount: number; formatChecked: boolean };
 };
 
@@ -43,11 +43,11 @@ export default function ResearchPage() {
       <Link href="/workspace" className="text-sm text-zinc-500">← Workspace</Link>
       <p className="zulu-kicker mt-8">PORTAL 02 / KNOWLEDGE ENGINE</p>
       <h1 className="mt-2 text-3xl font-semibold">Research</h1>
-      <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">Build a source-backed research brief using Wikipedia for context and Crossref and OpenAlex for scholarly publication records. ZULU AI identifies the sources it actually retrieved and flags evidence gaps.</p>
+      <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">Search the live web alongside Wikipedia, Crossref and OpenAlex. ZULU AI synthesises retrieved pages and scholarly records, cites source IDs, and flags evidence gaps.</p>
       <form onSubmit={search} className="mt-7 rounded-2xl border border-white/10 bg-white/[0.025] p-3">
         <textarea value={query} onChange={event => setQuery(event.target.value)} rows={3} maxLength={400} placeholder="What would you like to research?" className="w-full resize-none bg-transparent p-3 text-sm outline-none placeholder:text-zinc-600"/>
         <div className="flex items-center justify-between px-2 pb-1">
-          <span className="text-xs text-zinc-600">Public indexes · Up to 12 source records</span>
+          <span className="text-xs text-zinc-600">Live web search + public scholarly indexes · Up to 15 source records</span>
           <button disabled={busy || query.trim().length < 2} className="rounded-xl bg-violet-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40">{busy ? "Researching…" : "Research"}</button>
         </div>
       </form>
@@ -70,7 +70,7 @@ export default function ResearchPage() {
           <p className="mt-2 text-[10px] leading-5 text-zinc-500">This checks citation formatting only. It does not prove that a cited source supports the claim or that the claim is true.</p>
         </div>}
         {result.coverage && <div className="flex flex-wrap gap-2">
-          {([["Wikipedia", result.coverage.wikipedia], ["Crossref", result.coverage.crossref], ["OpenAlex", result.coverage.openAlex]] as const).map(([name, available]) =>
+          {([["Web search", result.coverage.webSearch ?? false], ["Wikipedia", result.coverage.wikipedia], ["Crossref", result.coverage.crossref], ["OpenAlex", result.coverage.openAlex]] as const).map(([name, available]) =>
             <span key={name} className={"rounded-full border px-3 py-1 text-[11px] " + (available ? "border-emerald-400/20 text-emerald-300" : "border-white/10 text-zinc-500")}>{name}: {available ? "reached" : "unavailable"}</span>
           )}
         </div>}
@@ -79,7 +79,7 @@ export default function ResearchPage() {
           <div className="space-y-3">
             {result.sources.map(source => <article key={source.id} className="rounded-xl border border-white/10 p-4">
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-zinc-400">{source.sourceType === "scholarly" ? "SCHOLARLY RECORD" : "ENCYCLOPEDIA"}</span>
+                <span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-zinc-400">{source.sourceType === "web" ? "WEB RESULT" : source.sourceType === "scholarly" ? "SCHOLARLY RECORD" : "ENCYCLOPEDIA"}</span>
                 {source.year && <span className="text-[10px] text-zinc-500">{source.year}</span>}
               </div>
               <a href={source.url} target="_blank" rel="noreferrer" className="text-sm font-medium text-violet-200 hover:underline">[{source.id}] {source.title} ↗</a>
@@ -88,7 +88,7 @@ export default function ResearchPage() {
             </article>)}
           </div>
         </div>
-        <p className="text-xs leading-5 text-zinc-600">Coverage is limited to the public indexes listed above and is not exhaustive. A publication record without an abstract is not proof of its findings. Open original sources before relying on important claims.</p>
+        <p className="text-xs leading-5 text-zinc-600">Web results are discovery snippets and may omit context or change. Coverage is not exhaustive; a publication record without an abstract is not proof of its findings. Open original sources and verify important claims before relying on them.</p>
       </section>}
     </div>
   </main>;
