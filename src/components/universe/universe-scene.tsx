@@ -28,9 +28,17 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
   }, [burst]);
 
   useFrame((state, delta) => {
-    if (!group.current || !active) return;
+    if (!group.current) return;
     const dt = Math.min(delta, 0.04);
     const p = group.current.position;
+    if (!active) {
+      velocity.current.multiplyScalar(Math.pow(0.82, dt * 60));
+      p.lerp(new THREE.Vector3(home.x, home.y, home.z - 2.8), 1 - Math.exp(-dt * 4.5));
+      group.current.scale.setScalar(THREE.MathUtils.damp(group.current.scale.x, 0.42, 4.5, dt));
+      group.current.rotation.x = THREE.MathUtils.damp(group.current.rotation.x, 0, 4.5, dt);
+      return;
+    }
+    group.current.scale.setScalar(THREE.MathUtils.damp(group.current.scale.x, 1, 5, dt));
     registry.current[index] = p;
     if (arrival.current < 1) {
       arrival.current = Math.min(1, arrival.current + dt / 1.35);
@@ -112,16 +120,16 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
         curveSegments={10}
         letterSpacing={-0.08}
         position={[-size * (letter === "L" ? 0.22 : 0.33), -size * 0.34, 0]}
-        onPointerOver={() => setPressed(true)}
-        onPointerOut={() => { if (!dragging.current) setPressed(false); }}
-        onPointerDown={start}
-        onClick={() => { velocity.current.set((Math.random() - 0.5) * 1.8, 1.15, 0); setPressed(true); setBurst(true); }}
-        onPointerMove={move}
-        onPointerUp={end}
-        onPointerCancel={end}
+        onPointerOver={active ? () => setPressed(true) : undefined}
+        onPointerOut={active ? () => { if (!dragging.current) setPressed(false); } : undefined}
+        onPointerDown={active ? start : undefined}
+        onClick={active ? () => { velocity.current.set((Math.random() - 0.5) * 1.8, 1.15, 0); setPressed(true); setBurst(true); } : undefined}
+        onPointerMove={active ? move : undefined}
+        onPointerUp={active ? end : undefined}
+        onPointerCancel={active ? end : undefined}
       >
         {letter}
-        <meshStandardMaterial color={color} metalness={0.82} roughness={0.2} emissive={color} emissiveIntensity={0.08} />
+        <meshStandardMaterial color={color} metalness={0.82} roughness={0.2} emissive={color} emissiveIntensity={active ? 0.08 : 0.015} transparent={!active} opacity={active ? 1 : 0.12} />
       </Text3D>
     </group>
   );
@@ -218,7 +226,7 @@ function World({ quality, active, section, typingPulse, scrollDepth }: { quality
           </mesh>
         </Float>}
       </group>
-      {active && letters.map((item, index) => <Artifact key={item.letter + item.position[0]} {...item} index={index} registry={registry} gravity={gravity} active={active && !lite} />)}
+      {!lite && letters.map((item, index) => <Artifact key={item.letter + item.position[0]} {...item} index={index} registry={registry} gravity={gravity} active={active} />)}
       {!lite && <mesh
         position={[0, 0, -4]}
         onPointerDown={event => {
