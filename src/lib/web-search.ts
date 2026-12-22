@@ -36,7 +36,7 @@ export function parseSearchRss(xml: string): PublicWebResult[] {
 }
 
 export async function searchPublicWeb(query: string): Promise<PublicWebResult[]> {
-  const params = new URLSearchParams({ format: "rss", q: query.slice(0, 400), count: "5", setlang: "en" });
+  const params = new URLSearchParams({ format: "rss", q: query.slice(0, 400), count: "5", setlang: "en", adlt: "strict" });
   const response = await fetch("https://www.bing.com/search?" + params.toString(), {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; ZULU-AI-Research/1.0)", Accept: "application/rss+xml, application/xml, text/xml" },
     signal: AbortSignal.timeout(10000), cache: "no-store"
