@@ -111,8 +111,8 @@ describe("provider streaming adapter contracts", () => {
   it("sends OpenAI-compatible streaming requests and captures usage metadata", async () => {
     process.env.OPENAI_API_KEY = "test-openai-key";
     const fetchMock = vi.fn().mockResolvedValue(new Response(
-      'data: {"choices":[{"delta":{"content":"Hello"}}]}\n\n' +
-      'data: {"choices":[],"usage":{"prompt_tokens":7,"completion_tokens":3,"total_tokens":10}}\n\n' +
+      'data: {"type":"response.output_text.delta","delta":"Hello"}\n\n' +
+      'data: {"type":"response.completed","response":{"usage":{"input_tokens":7,"output_tokens":3,"total_tokens":10}}}\n\n' +
       'data: [DONE]\n\n',
       { status: 200, headers: { "Content-Type": "text/event-stream" } }
     ));
