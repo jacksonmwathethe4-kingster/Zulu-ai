@@ -86,5 +86,7 @@ describe("current provider model catalogue", () => {
     expect(ids).not.toContain("gemini-4-neon");
     expect(ids).not.toContain("gemini-4-carbon");
     expect(ids).not.toContain("gemini-helium");
+    expect(ids).not.toContain("gemini-3.8-live");
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });
