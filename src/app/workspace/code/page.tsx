@@ -96,6 +96,23 @@ export default function CodeWorkspace() {
     } finally { setApplying(false); }
   }
 
+  async function createDraftPullRequest() {
+    if (!applied || creatingPr) return;
+    if (!window.confirm("Create a DRAFT pull request for " + applied.branch + "? It will not be merged automatically.")) return;
+    setCreatingPr(true); setError("");
+    try {
+      const response = await fetch("/api/v1/agent/pull-request", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ branch: applied.branch })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not create a draft pull request.");
+      setPullRequest(data);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not create a draft pull request.");
+    } finally { setCreatingPr(false); }
+  }
+
   return <main className="min-h-screen px-5 py-8 sm:px-8">
     <div className="mx-auto max-w-5xl">
       <Link href="/workspace" className="text-sm text-zinc-500">← Workspace</Link>
