@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUserFromRequest } from "@/lib/session";
 import { decryptGitHubToken, githubRequest } from "@/lib/github-connection";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { allowedAgentPath, readProposalToken } from "@/lib/agent-proposal";
@@ -15,7 +15,7 @@ type TreeResponse = { sha?: string };
 type CommitResponse = { sha?: string; tree?: { sha?: string } };
 
 export async function POST(request: NextRequest) {
-  const user = await getCurrentUser();
+  const user = await getCurrentUserFromRequest(request);
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   const rate = consumeRateLimit("agent-apply:" + user.id, 2, 60_000);
   if (!rate.allowed) return NextResponse.json({ error: "Branch creation limit reached. Try again in a minute." }, { status: 429, headers: { "Retry-After": String(Math.ceil(rate.retryAfterMs / 1000)) } });
