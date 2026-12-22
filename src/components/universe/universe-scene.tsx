@@ -1,9 +1,9 @@
 "use client";
 
-import { Canvas, ThreeEvent, useFrame } from "@react-three/fiber";
+import { Canvas, ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { Float, PerformanceMonitor, RoundedBox, Sparkles, Stars, Text3D } from "@react-three/drei";
 import helvetikerBold from "three/examples/fonts/helvetiker_bold.typeface.json";
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
 type Quality = "high" | "balanced" | "lite";
@@ -124,6 +124,7 @@ function World({ quality, active, section }: { quality: Quality; active: boolean
   const ring = useRef<THREE.Group>(null);
   const gravity = useRef<GravityField>({ active: false, point: new THREE.Vector3() });
   const registry = useRef<Array<THREE.Vector3 | null>>([]);
+  const invalidate = useThree(state => state.invalidate);
   const lite = quality === "lite";
   const count = quality === "high" ? 1300 : quality === "balanced" ? 550 : 0;
   const letters = useMemo(() => [
@@ -142,11 +143,13 @@ function World({ quality, active, section }: { quality: Quality; active: boolean
     state.camera.position.y = THREE.MathUtils.damp(state.camera.position.y, view[1] + state.pointer.y * pointerStrength * 0.65, 4.5, delta);
     state.camera.position.z = THREE.MathUtils.damp(state.camera.position.z, view[2], 4.5, delta);
     state.camera.lookAt(0, 0, 0);
+    if (state.camera.position.distanceTo(new THREE.Vector3(view[0] + state.pointer.x * pointerStrength, view[1] + state.pointer.y * pointerStrength * 0.65, view[2])) > 0.002) invalidate();
     if (ring.current && active && !lite) {
       ring.current.rotation.z += delta * 0.025;
       ring.current.rotation.x = Math.sin(state.clock.elapsedTime * 0.11) * 0.08;
     }
   });
+  useEffect(() => { invalidate(); }, [section, invalidate]);
   return (
     <>
       <color attach="background" args={["#07070d"]} />
@@ -175,9 +178,10 @@ function World({ quality, active, section }: { quality: Quality; active: boolean
         </Float>}
       </group>
       {active && letters.map((item, index) => <Artifact key={item.letter + item.position[0]} {...item} index={index} registry={registry} gravity={gravity} active={active && !lite} />)}
-      {active && !lite && <mesh
+      {!lite && <mesh
         position={[0, 0, -4]}
         onPointerDown={event => {
+          if (!active) return;
           event.stopPropagation();
           gravity.current.active = true;
           gravity.current.point.set(event.point.x, event.point.y, 0);
@@ -185,6 +189,7 @@ function World({ quality, active, section }: { quality: Quality; active: boolean
           if (canvas instanceof HTMLCanvasElement) canvas.setPointerCapture(event.pointerId);
         }}
         onPointerMove={event => {
+          invalidate();
           if (gravity.current.active) gravity.current.point.set(event.point.x, event.point.y, 0);
         }}
         onPointerUp={event => { event.stopPropagation(); gravity.current.active = false; }}
