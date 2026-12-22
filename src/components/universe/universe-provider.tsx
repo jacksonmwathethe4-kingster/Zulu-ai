@@ -35,10 +35,12 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
   const [quality, setQuality] = useState<Quality>("balanced");
   const [ready, setReady] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [motionReduced, setMotionReduced] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setMotionReduced(reduced);
     const lowMemory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
     const smallScreen = window.matchMedia("(max-width: 600px)").matches;
     if (reduced || (smallScreen && typeof lowMemory === "number" && lowMemory <= 4)) setQuality("lite");
@@ -49,6 +51,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
   }, []);
 
   function cycleQuality() {
+    if (motionReduced) return;
     setQuality(current => current === "high" ? "balanced" : current === "balanced" ? "lite" : "high");
   }
 
@@ -75,7 +78,8 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
         type="button"
         className="zulu-quality-control"
         onClick={cycleQuality}
-        aria-label={"Universe quality: " + quality + ". Activate to change quality."}
+        disabled={motionReduced}
+        aria-label={motionReduced ? "Reduced motion is enabled; universe is fixed to Lite mode." : "Universe quality: " + quality + ". Activate to change quality."}
         title="Change universe quality"
       >
         <span className="zulu-quality-dot" /> {quality.toUpperCase()}
