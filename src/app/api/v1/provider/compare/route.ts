@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/session";
 import { db } from "@/lib/db";
 import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 import { generateWithProvider, getProviderCatalogue, type ProviderId } from "@/lib/ai-providers";
+import { withAiBudget } from "@/lib/ai-budget";
 export const runtime = "nodejs";
 
 const schema = z.object({
@@ -40,14 +41,21 @@ export async function POST(request: NextRequest) {
   const results = await Promise.all(selected.map(async provider => {
     const started = Date.now();
     try {
-      const answer = await generateWithProvider({
+      const messages = [
+        { role: "system", content: "You are responding in a model comparison. Answer the user's request directly, accurately, and concisely. Do not claim to have tools or sources you do not have." },
+        { role: "user", content: parsed.data.prompt }
+      ];
+      const answer = await withAiBudget({
+        ownerId: user.id,
+        providerId: provider.id,
+        model: provider.defaultModel,
+        messages,
+        reason: "model-compare"
+      }, () => generateWithProvider({
         providerId: provider.id as ProviderId,
         model: provider.defaultModel,
-        messages: [
-          { role: "system", content: "You are responding in a model comparison. Answer the user's request directly, accurately, and concisely. Do not claim to have tools or sources you do not have." },
-          { role: "user", content: parsed.data.prompt }
-        ]
-      });
+        messages
+      }));
       return { providerId: provider.id, provider: provider.name, model: provider.defaultModel, status: "success", answer, durationMs: Date.now() - started };
     } catch (error) {
       return { providerId: provider.id, provider: provider.name, model: provider.defaultModel, status: "error", error: error instanceof Error ? error.message : "Provider request failed.", durationMs: Date.now() - started };
