@@ -1,0 +1,106 @@
+name: ZULU AI Android APK
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "capacitor.config.ts"
+      - "android/**"
+      - ".github/workflows/android-apk.yml"
+      - "public/zulu-app-icon.svg"
+  push:
+    branches: [main]
+    paths:
+      - "capacitor.config.ts"
+      - "android/**"
+      - ".github/workflows/android-apk.yml"
+      - "public/zulu-app-icon.svg"
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install web dependencies
+        run: npm install
+      - name: Install Capacitor toolchain
+        run: npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+      - name: Prepare remote-app shell
+        run: |
+          mkdir -p www
+          cat > www/index.html <<'HTML'
+          <!doctype html>
+          <html lang="en">
+            <head>
+              <meta charset="utf-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1">
+              <meta http-equiv="refresh" content="0;url=https://zulu-ai.onrender.com">
+              <title>ZULU AI</title>
+            </head>
+            <body><p>Opening ZULU AI…</p><a href="https://zulu-ai.onrender.com">Continue to ZULU AI</a></body>
+          </html>
+          HTML
+      - name: Add Android platform
+        run: npx cap add android
+      - name: Sync Android project
+        run: npx cap sync android
+      - name: Apply text-only ZULU launcher icon
+        run: |
+          mkdir -p android/app/src/main/res/drawable-nodpi android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/values
+          cp android-assets/ic_launcher_foreground.png android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
+          cat > android/app/src/main/res/values/zulu_launcher.xml <<'XML'
+          <resources>
+            <color name="zulu_launcher_background">#09090f</color>
+          </resources>
+          XML
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/zulu_launcher_background" />
+            <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          XML
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml <<'XML'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/ic_launcher_background" />
+            <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          XML
+      - name: Add a resilient Maven Central mirror
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          for name in ("android/settings.gradle", "android/build.gradle"):
+              path = Path(name)
+              if path.exists():
+                  source = path.read_text()
+                  source = source.replace(
+                      "mavenCentral()",
+                      'maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }; mavenCentral()'
+                  )
+                  path.write_text(source)
+          PY
+      - name: Build installable debug APK
+        working-directory: android
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew assembleDebug --no-daemon --max-workers=2 && exit 0
+            if [ "$attempt" -lt 3 ]; then sleep 25; fi
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zulu-ai-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
