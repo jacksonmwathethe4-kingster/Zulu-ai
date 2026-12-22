@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
 
 export default function CreatePage() {
@@ -58,7 +59,7 @@ export default function CreatePage() {
       {error && <p role="alert" className="mt-5 rounded-xl border border-rose-400/20 p-4 text-sm text-rose-200">{error}</p>}
       {busy && <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.025] p-10 text-center"><div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-violet-300/20 border-t-violet-300" /><p className="mt-4 text-sm text-zinc-400">Creating your image… This can take a little while.</p></div>}
       {image && <section className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.025]">
-        <img src={image} alt={prompt} className="block h-auto w-full" />
+        <Image src={image} alt={prompt} width={1024} height={1024} unoptimized className="block h-auto w-full" />
         <div className="flex flex-wrap items-center justify-between gap-3 p-4">
           <p className="text-[11px] text-zinc-500">{model}</p>
           <a href={image} download="zulu-ai-image.jpg" className="rounded-xl border border-violet-300/30 px-4 py-2.5 text-xs text-violet-100">Save image ↓</a>
