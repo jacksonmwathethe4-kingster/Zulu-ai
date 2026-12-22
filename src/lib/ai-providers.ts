@@ -63,6 +63,37 @@ export function getProviderCatalogue() {
   }));
 }
 
+export type AutoTaskType = "coding" | "research" | "writing" | "reasoning" | "general";
+
+export function routeTask(message: string) {
+  const catalogue = getProviderCatalogue();
+  // Paid providers are excluded from automatic selection unless explicitly allow-listed
+  // by the server operator. Manual selection remains available to the user.
+  const allowed = (process.env.ZULU_AUTO_PROVIDER_IDS || "cloudflare")
+    .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
+  const available = catalogue.filter(provider => provider.configured && allowed.includes(provider.id));
+  if (!available.length) return null;
+
+  const text = message.toLowerCase();
+  const taskType: AutoTaskType = /\\b(code|coding|program|programming|debug|bug|typescript|javascript|python|sql|api|repository|repo|build an app)\\b/.test(text)
+    ? "coding"
+    : /\\b(research|sources|citation|cite|investigate|latest|current|compare evidence|fact check)\\b/.test(text)
+      ? "research"
+      : /\\b(write|rewrite|draft|edit|polish|story|email|proposal|essay|copy)\\b/.test(text)
+        ? "writing"
+        : /\\b(prove|derive|analyze|analyse|strategy|architecture|trade.?off|solve|reason)\\b/.test(text)
+          ? "reasoning" : "general";
+  const priorities: Record<AutoTaskType, ProviderId[]> = {
+    coding: ["anthropic", "openai", "cloudflare", "google"],
+    research: ["google", "openai", "anthropic", "cloudflare"],
+    writing: ["anthropic", "google", "openai", "cloudflare"],
+    reasoning: ["anthropic", "openai", "google", "cloudflare"],
+    general: ["cloudflare", "openai", "anthropic", "google"]
+  };
+  const provider = priorities[taskType].map(id => available.find(item => item.id === id)).find(Boolean) || available[0];
+  return { provider, taskType };
+}
+
 export function resolveProvider(requested?: string) {
   const catalogue = getProviderCatalogue();
   const preferred = requested && ["cloudflare", "openai", "anthropic", "google"].includes(requested)
