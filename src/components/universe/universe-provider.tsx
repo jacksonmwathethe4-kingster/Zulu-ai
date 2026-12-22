@@ -30,6 +30,18 @@ const secondary = [
   { href: "/workspace/settings#settings", label: "Settings" }
 ];
 
+const mobilePrimary = [
+  { href: "/workspace/chat", icon: "◌", label: "Chat" },
+  { href: "/workspace/research", icon: "⌕", label: "Research" },
+  { href: "/workspace/create", icon: "✳", label: "Create" },
+  { href: "/workspace/code", icon: "⟡", label: "Code" }
+];
+
+const mobileMore = [
+  { href: "/workspace/projects", label: "Projects" },
+  ...secondary
+];
+
 export default function UniverseProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const inWorkspace = pathname.startsWith("/workspace");
@@ -95,14 +107,14 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
           <Link href="/workspace" className="zulu-rail-brand" aria-label="ZULU AI home">Z</Link>
           {primary.map(item => <Link key={item.href} href={item.href} title={item.label} aria-label={item.label} aria-current={pathname === item.href || (pathname === "/workspace/settings" && item.label === "Model Intelligence") ? "page" : undefined} className={"zulu-rail-link " + (pathname === item.href ? "is-active" : "")}><span>{item.icon}</span><small>{item.label}</small></Link>)}
           <div className="zulu-rail-divider"/>
-          {secondary.map(item => <Link key={item.href} href={item.href} title={item.label} aria-label={item.label} aria-current={pathname === item.href ? "page" : undefined} className={"zulu-rail-link " + (pathname === item.href ? "is-active" : "")}><span>{item.label === "Coding Agent" ? "⟡" : item.label === "Model Intelligence" ? "◈" : item.label === "Integrations" ? "⌘" : item.label === "Memory" ? "✣" : item.label === "Settings" ? "⚙" : "◎"}</span></Link>)}
+          {secondary.map(item => <Link key={item.href} href={item.href} title={item.label} aria-label={item.label} aria-current={pathname === item.href.split("#")[0] ? "page" : undefined} className={"zulu-rail-link " + (pathname === item.href.split("#")[0] ? "is-active" : "")}><span>{item.label === "Coding Agent" ? "⟡" : item.label === "Model Intelligence" ? "◈" : item.label === "Integrations" ? "⌘" : item.label === "Memory" ? "✣" : item.label === "Settings" ? "⚙" : "◎"}</span><small>{item.label}</small></Link>)}
         </nav>
         <nav className="zulu-mobile-nav" aria-label="Main workspace navigation">
-          {primary.map(item => <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined} className={pathname === item.href ? "is-active" : ""}><span>{item.icon}</span><small>{item.label}</small></Link>)}
-          <button type="button" onClick={() => setMoreOpen(value => !value)} aria-expanded={moreOpen} aria-label="More destinations"><span>···</span><small>More</small></button>
+          {mobilePrimary.map(item => <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined} className={pathname === item.href ? "is-active" : ""}><span>{item.icon}</span><small>{item.label}</small></Link>)}
+          <button type="button" onClick={() => setMoreOpen(value => !value)} aria-expanded={moreOpen} aria-label="More destinations" className={mobileMore.some(item => pathname === item.href.split("#")[0]) ? "is-active" : ""}><span>···</span><small>More</small></button>
         </nav>
         {moreOpen && <div className="zulu-more-sheet" role="dialog" aria-modal="true" aria-label="More workspace destinations">
-          {secondary.map(item => <Link key={item.href} href={item.href} onClick={() => setMoreOpen(false)}>{item.label}<span>↗</span></Link>)}
+          {mobileMore.map(item => <Link key={item.href} href={item.href} onClick={() => setMoreOpen(false)} aria-current={pathname === item.href.split("#")[0] ? "page" : undefined}>{item.label}<span>↗</span></Link>)}
         </div>}
       </>}
       {(active || (inWorkspace && pathname !== "/workspace/chat")) && <button
