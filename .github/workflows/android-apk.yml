@@ -61,12 +61,12 @@ jobs:
           cp android-assets/ic_launcher_foreground.png android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
           cat > android/app/src/main/res/values/zulu_launcher.xml <<'XML'
           <resources>
-            <color name="ic_launcher_background">#09090f</color>
+            <color name="zulu_launcher_background">#09090f</color>
           </resources>
           XML
           cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-            <background android:drawable="@color/ic_launcher_background" />
+            <background android:drawable="@color/zulu_launcher_background" />
             <foreground android:drawable="@drawable/ic_launcher_foreground" />
           </adaptive-icon>
           XML
