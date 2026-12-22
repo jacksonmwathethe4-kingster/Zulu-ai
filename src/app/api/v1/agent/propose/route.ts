@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { getCurrentUserFromRequest } from "@/lib/session";
 import { decryptGitHubToken, githubRequest } from "@/lib/github-connection";
 import { generateWithProvider, getAutoProviderCandidates } from "@/lib/ai-providers";
-import { withAiBudget } from "@/lib/ai-budget";
+import { withAiBudget, DailySpendLimitError } from "@/lib/ai-budget";
 import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 import { allowedAgentPath, createProposalToken, newAgentBranch, type AgentFileChange } from "@/lib/agent-proposal";
 import { discoverImportedAgentPaths, rankAgentContextPaths } from "@/lib/agent-context";
@@ -130,7 +130,8 @@ export async function POST(request: NextRequest) {
       }),
       mode: "approval_required"
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof DailySpendLimitError) return NextResponse.json({ error: error.message }, { status: 429 });
     return NextResponse.json({ error: "Could not create a safe proposal. Check the GitHub connection and configured AI provider." }, { status: 502 });
   }
 }

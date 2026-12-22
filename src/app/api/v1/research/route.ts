@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/session";
 import { getAutoProviderCandidates, generateWithProvider } from "@/lib/ai-providers";
-import { withAiBudget } from "@/lib/ai-budget";
+import { withAiBudget, DailySpendLimitError } from "@/lib/ai-budget";
 import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 import { auditResearchCitations } from "@/lib/research-citations";
 import { searchPublicWeb } from "@/lib/web-search";
@@ -253,6 +253,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  if (lastError instanceof DailySpendLimitError) return NextResponse.json({ error: lastError.message, query, sources, aiStatus: "budget_limited" }, { status: 429 });
   return NextResponse.json({
     query, answer: null, sources, aiStatus: "provider_error",
     message: lastError instanceof Error ? lastError.message : "Sources were retrieved, but no approved AI provider could synthesize them."

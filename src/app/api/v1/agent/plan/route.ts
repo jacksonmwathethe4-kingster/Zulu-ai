@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { getCurrentUserFromRequest } from "@/lib/session";
 import { decryptGitHubToken, githubRequest } from "@/lib/github-connection";
 import { generateWithProvider, getAutoProviderCandidates } from "@/lib/ai-providers";
-import { withAiBudget } from "@/lib/ai-budget";
+import { withAiBudget, DailySpendLimitError } from "@/lib/ai-budget";
 import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 import { discoverImportedAgentPaths, rankAgentContextPaths } from "@/lib/agent-context";
 
@@ -91,7 +91,8 @@ export async function POST(request: NextRequest) {
       model: candidate.provider.defaultModel,
       mode: "read_only_plan"
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof DailySpendLimitError) return NextResponse.json({ error: error.message }, { status: 429 });
     return NextResponse.json({ error: "The coding agent could not inspect the repository or generate a plan. Check the GitHub connection and AI provider." }, { status: 502 });
   }
 }
