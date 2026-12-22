@@ -101,7 +101,7 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
     <group ref={group} position={position}>
       {burst && <Sparkles count={22} scale={1.35} size={3.5} speed={1.8} color={color} />}
       <Text3D
-        font={helvetikerBold}
+        font={helvetikerBold as never}
         size={size}
         height={0.16}
         bevelEnabled
