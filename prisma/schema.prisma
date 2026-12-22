@@ -102,3 +102,13 @@ model PersonalAccessToken {
   @@index([ownerId, createdAt])
   @@index([ownerId, revokedAt])
 }
+
+model RateLimitBucket {
+  id         String   @id
+  key        String
+  windowStart DateTime
+  count      Int      @default(0)
+  updatedAt  DateTime @updatedAt
+  @@unique([key, windowStart])
+  @@index([windowStart])
+}
