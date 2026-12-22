@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { buildLineDiff } from "@/lib/unified-diff";
 import { useEffect, useState } from "react";
 
 type Repository = {
@@ -177,9 +178,13 @@ export default function CodeWorkspace() {
         </div>
         <p className="mt-2 text-xs leading-5 text-zinc-400">Base: {proposal.baseBranch} · Preview expires in 15 minutes · {proposal.changes.length} file(s)</p>
         <div className="mt-4 space-y-3">
-          {proposal.changes.map(change => <article key={change.path} className="rounded-xl border border-white/10 bg-black/20 p-3">
+          {proposal.changes.map(change => { const diff = buildLineDiff(change.original, change.proposed); return <article key={change.path} className="rounded-xl border border-white/10 bg-black/20 p-3">
             <p className="font-mono text-xs text-violet-200">{change.path}</p>
             <p className="mt-2 text-xs text-zinc-400">{change.summary}</p>
+            <details className="mt-3">
+              <summary className="cursor-pointer text-xs text-violet-200">Review line-by-line diff</summary>
+              {diff ? <div className="mt-3 max-h-80 overflow-auto rounded-lg border border-white/10 bg-[#080a10] p-2 font-mono text-[10px] leading-5">{diff.map((line, index) => <div key={index} className={"grid grid-cols-[2.5rem_2.5rem_1rem_minmax(0,1fr)] gap-1 whitespace-pre-wrap break-all px-1 " + (line.kind === "add" ? "bg-emerald-400/10 text-emerald-200" : line.kind === "remove" ? "bg-rose-400/10 text-rose-200" : "text-zinc-500")}><span className="text-right opacity-60">{line.oldLine ?? ""}</span><span className="text-right opacity-60">{line.newLine ?? ""}</span><span>{line.kind === "add" ? "+" : line.kind === "remove" ? "−" : " "}</span><span>{line.text || " "}</span></div>)}</div> : <p className="mt-3 text-xs text-zinc-500">This file is too large for an in-browser line diff. Use the full before/after comparison below.</p>}
+            </details>
             <details className="mt-3">
               <summary className="cursor-pointer text-xs text-zinc-300">Inspect exact before and proposed file contents</summary>
               <div className="mt-3 grid gap-3 lg:grid-cols-2">
@@ -187,7 +192,7 @@ export default function CodeWorkspace() {
                 <div><p className="mb-2 text-[10px] uppercase tracking-wider text-emerald-200">Proposed</p><pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-black/40 p-3 text-[10px] leading-5 text-zinc-200">{change.proposed}</pre></div>
               </div>
             </details>
-          </article>)}
+          </article>; })}
         </div>
         <div className="mt-5 rounded-xl border border-amber-300/20 p-3">
           <p className="text-xs leading-5 text-amber-100">Approving creates a new branch and one commit. It does not merge, deploy, or modify the default branch. Review the branch and run tests before opening a pull request.</p>
