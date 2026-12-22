@@ -15,7 +15,7 @@ type Proposal = {
 };
 type Applied = { branchUrl: string; commitUrl: string; branch: string; commitSha: string; changedFiles: string[] };
 type PullRequest = { url: string; number: number; draft: boolean };
-type CheckResult = { branch: string; headSha: string; status: string; conclusion: string | null; message?: string; run?: { id: number; name?: string; event?: string; runNumber?: number; url?: string }; jobs?: Array<{ name?: string; status?: string; conclusion?: string | null; steps?: Array<{ name?: string; status?: string; conclusion?: string | null }> }> };
+type CheckResult = { branch: string; headSha: string; status: string; conclusion: string | null; message?: string; failureDiagnostics?: string; run?: { id: number; name?: string; event?: string; runNumber?: number; url?: string }; jobs?: Array<{ name?: string; status?: string; conclusion?: string | null; steps?: Array<{ name?: string; status?: string; conclusion?: string | null }> }> };
 
 export default function CodeWorkspace() {
   const [repository, setRepository] = useState<Repository | null>(null);
@@ -211,7 +211,7 @@ export default function CodeWorkspace() {
             <p className="text-xs font-medium text-zinc-200">Automated verification</p>
             <span className="rounded-full px-2.5 py-1 text-[10px] text-zinc-300">{checks.conclusion || checks.status.replaceAll("_", " ")}</span>
           </div>
-          {checks.message && <p className="mt-2 text-xs leading-5 text-zinc-400">{checks.message}</p>}
+          {checks.message && <p className="mt-2 text-xs leading-5 text-zinc-400">{checks.message}</p>}\n          {checks.conclusion === "failure" && <div className="mt-3 rounded-lg border border-rose-400/20 p-3"><p className="text-xs text-rose-200">Checks failed. ZULU can use the bounded, redacted job log to prepare a correction proposal.</p><button type="button" disabled={busy || !checks.failureDiagnostics} onClick={generateProposal} className="mt-3 rounded-lg bg-rose-400/15 px-3 py-2 text-xs text-rose-100 disabled:opacity-40">{busy ? "Preparing proposal…" : "Ask ZULU to propose a fix"}</button>{!checks.failureDiagnostics && <p className="mt-2 text-[10px] text-zinc-500">No readable job log was returned. Open the GitHub run for full details.</p>}</div>}
           {checks.run && <p className="mt-2 text-[11px] text-zinc-500">{checks.run.name || "GitHub Actions"} · Run #{checks.run.runNumber || checks.run.id} · {checks.run.event || "workflow"}</p>}
           {checks.jobs?.map((job, index) => <div key={(job.name || "job") + index} className="mt-3 border-t border-white/5 pt-3">
             <div className="flex items-center justify-between gap-2 text-xs"><span className="text-zinc-300">{job.name || "Job"}</span><span className="text-zinc-400">{job.conclusion || job.status}</span></div>
