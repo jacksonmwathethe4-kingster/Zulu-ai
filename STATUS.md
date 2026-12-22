@@ -19,7 +19,7 @@ Updated: 2026-12-22
 | Provider registry | IMPLEMENTED | Cloudflare, OpenAI, Anthropic and Gemini adapters; only Cloudflare configured. |
 | Task-based Auto routing | IMPLEMENTED | Server allowlist defaults to Cloudflare only; paid providers are not auto-enabled. |
 | Safe provider fallback | IMPLEMENTED | Fallback is attempted before visible output; actual provider metadata is returned. |
-| Model catalogue | IMPLEMENTED — provider IDs need verification | Revalidate API model IDs against current official provider documentation before enabling new providers. |
+| Model catalogue | IMPLEMENTED — official IDs checked, CI verified | OpenAI GPT-6 IDs, Anthropic 5.5/Fable 5.2 IDs, and Gemini 4 Argon / 3.8 Flash / 3.5 Flash IDs are checked against current provider documentation. Live account-level access still requires provider tests. |
 | Model Compare | IMPLEMENTED; production build passed | Same prompt to 2–4 configured providers, side-by-side results and latency; explicit user action only. Paid provider requests can incur charges. |
 | Multi-source Research API | IMPLEMENTED; live deployment confirmed | Public indexes: Wikipedia, Crossref and OpenAlex. Up to 12 deduplicated records; AI synthesis cites source IDs and identifies missing abstracts. |
 | Research interface update | DEPLOYED — owner acceptance pending | UI displays source type, authors, year and index availability. |
@@ -71,11 +71,11 @@ Limitations:
 
 | Module | Status |
 |---|---|
-| Image generation | NOT BUILT |
-| VS Code extension | NOT BUILT |
-| Trust Panel with measured sources/tools/latency/cost | NOT BUILT |
+| Image generation | IMPLEMENTED — owner live acceptance pending |
+| VS Code extension | SOURCE + CI PACKAGING PRESENT — installation acceptance pending |
+| Trust Panel | IMPLEMENTED — measured DB and recorded provider-test latency; no token/cost ledger yet |
 | Export and full account deletion | NOT COMPLETE |
-| Full visual redesign away from SaaS appearance | NOT STARTED |
+| Living Universe visual redesign | DEPLOYED — owner/device acceptance pending |
 | Production spending cap | NOT BUILT |
 
 ## Next work
@@ -101,12 +101,12 @@ This section supersedes older presentation-status rows above where they conflict
 ### Provider intelligence
 - **WORKING — owner-confirmed:** Cloudflare Workers AI is the only provider confirmed live.
 - **NEEDS CONFIGURATION:** OpenAI (`OPENAI_API_KEY`), Anthropic (`ANTHROPIC_API_KEY`), and Gemini (`GOOGLE_AI_API_KEY`) have adapters and connection-test flows, but no successful live verification is recorded. Keys must be added server-side by the adult account owner; never paste them into chat or commit them.
-- **IMPLEMENTED — CI verified, not yet in production:** PR #14 updates Anthropic's default to `claude-sonnet-5-6` and corrects the Opus/Sonnet catalogue IDs to current documented API identifiers. The production branch remains unchanged until the draft PR is reviewed and approved.
+- **IMPLEMENTED — CI verified, not yet in production:** PR #14 aligns Anthropic with the documented Sonnet 5.5 / Opus 5.5 / Haiku 5.5 / Fable 5.2 catalogue and removes invented 5.6 IDs. It also aligns Gemini's catalogue with documented model IDs. The production branch remains unchanged until the draft PR is reviewed and approved.
 - Automatic routing remains restricted to the server allow-list (Cloudflare by default). Do not enable paid providers for automatic routing without explicit account-owner approval.
 
 ### Remaining validation and limitations
 - **PENDING:** owner checks at 360px, 768px and 1440px; touch-device drag/throw/gravity testing; measured FPS and lazy 3D chunk size; live Image Studio generation; and live connection tests for any newly configured providers.
-- Trust Panel reports infrastructure and provider states, but a complete usage ledger with provider-reported token counts and defensible cost estimates is not yet complete. Never display invented cost or usage figures.
+- Trust Panel now reports a live database probe and measured database latency, plus the most recent provider-test model, latency and timestamps. A complete per-request usage ledger with provider-reported token counts and defensible cost estimates is not yet complete. Never display invented cost or usage figures.
 - VS Code extension source and CI packaging workflow exist; installation and end-to-end acceptance remain pending.
 - Full account deletion and a production hard daily spending cap remain incomplete.
 
