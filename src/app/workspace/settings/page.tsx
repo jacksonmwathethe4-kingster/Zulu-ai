@@ -56,11 +56,11 @@ export default function SettingsPage() {
           </div>)}
         </div>
         <p className="mt-5 text-xs leading-5 text-zinc-500">Configured means a server key exists. A provider is only verified after a successful live request. Choose among configured providers and their models directly in the chat screen.</p>
-        <p className="mt-5 text-xs text-zinc-500">Use each provider's Test connection button to verify its actual API key and model. Testing a paid provider may incur usage charges.</p>
+        <p className="mt-5 text-xs text-zinc-500">Use each provider&apos;s Test connection button to verify its actual API key and model. Testing a paid provider may incur usage charges.</p>
       </section>
       <section className="mt-5 rounded-2xl border border-violet-400/20 bg-violet-400/[0.04] p-5">
         <h2 className="font-medium">Add more providers securely</h2>
-        <p className="mt-2 text-sm leading-6 text-zinc-400">Open each provider's key page, create your own API key, then add the variable in Render → ZULU AI → Environment. Never paste keys into ZULU chat or GitHub. These providers may charge for API usage; don't add a paid key unless you approve its costs.</p>
+        <p className="mt-2 text-sm leading-6 text-zinc-400">Open each provider&apos;s key page, create your own API key, then add the variable in Render → ZULU AI → Environment. Never paste keys into ZULU chat or GitHub. These providers may charge for API usage; don&apos;t add a paid key unless you approve its costs.</p>
         <div className="mt-4 space-y-4">
           {setup.map(([name,key,model,url])=><div key={key} className="border-t border-white/10 pt-4">
             <p className="text-sm font-medium">{name}</p>
