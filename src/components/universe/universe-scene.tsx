@@ -15,10 +15,10 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
   const group = useRef<THREE.Group>(null);
   const velocity = useRef(new THREE.Vector3());
   const home = useMemo(() => new THREE.Vector3(...position), [position]);
-  const last = useRef(new THREE.Vector3(...position));
   const dragging = useRef(false);
   const arrival = useRef(0);
   const wasGathered = useRef(false);
+  const invalidate = useThree(state => state.invalidate);
   const [pressed, setPressed] = useState(false);
   const [burst, setBurst] = useState(false);
   useEffect(() => {
@@ -33,7 +33,9 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
     const p = group.current.position;
     if (!active) {
       velocity.current.multiplyScalar(Math.pow(0.82, dt * 60));
-      p.lerp(new THREE.Vector3(home.x, home.y, home.z - 2.8), 1 - Math.exp(-dt * 4.5));
+      const recededPosition = new THREE.Vector3(home.x, home.y, home.z - 2.8);
+      p.lerp(recededPosition, 1 - Math.exp(-dt * 4.5));
+      if (p.distanceTo(recededPosition) > 0.015) invalidate();
       group.current.scale.setScalar(THREE.MathUtils.damp(group.current.scale.x, 0.42, 4.5, dt));
       group.current.rotation.x = THREE.MathUtils.damp(group.current.rotation.x, 0, 4.5, dt);
       return;
@@ -79,7 +81,6 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
     group.current.rotation.x = THREE.MathUtils.damp(group.current.rotation.x, pressed ? 0.35 : 0, 5, dt);
     const scale = pressed ? 1.16 : 1;
     group.current.scale.setScalar(THREE.MathUtils.damp(group.current.scale.x, scale, 8, dt));
-    last.current.copy(p);
   });
 
   function start(event: ThreeEvent<PointerEvent>) {
