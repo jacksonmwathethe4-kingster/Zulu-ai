@@ -102,17 +102,16 @@ export default function ChatPage() {
           if (line.startsWith("data:")) {
             const payload = line.slice(5).trim();
             if (payload && payload !== "[DONE]") {
-              try {
-                const data = JSON.parse(payload);
-                if (typeof data.error === "string") throw new Error(data.error);
-                const delta = data.choices?.[0]?.delta?.content;
-                if (typeof delta === "string") {
-                  answer += delta;
-                  setMessages(current => current.map((item, index) =>
-                    index === current.length - 1 ? { ...item, content: answer } : item
-                  ));
-                }
-              } catch { /* Ignore non-content SSE records. */ }
+              let data: { error?: string; choices?: Array<{ delta?: { content?: string } }> };
+              try { data = JSON.parse(payload); } catch { continue; }
+              if (typeof data.error === "string") throw new Error(data.error);
+              const delta = data.choices?.[0]?.delta?.content;
+              if (typeof delta === "string") {
+                answer += delta;
+                setMessages(current => current.map((item, index) =>
+                  index === current.length - 1 ? { ...item, content: answer } : item
+                ));
+              }
             }
           }
           split = buffer.indexOf("\n");
