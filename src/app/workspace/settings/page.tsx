@@ -45,7 +45,8 @@ export default function SettingsPage() {
   return <main className="zulu-page min-h-screen px-5 py-8 sm:px-8">
     <div className="mx-auto max-w-3xl">
       <Link href="/workspace" className="text-sm text-zinc-500">← Workspace</Link>
-      <h1 className="mt-8 text-3xl font-semibold">Connections & intelligence</h1>
+      <p className="zulu-kicker mt-8">PORTAL 05 / MODEL INTELLIGENCE</p>
+      <h1 className="mt-2 text-3xl font-semibold">Connections & intelligence</h1>
       <p className="mt-3 text-sm leading-6 text-zinc-400">Connect multiple AI providers. Every key stays on the server and is never sent to the browser.</p>
       <section className="zulu-model-orbit mt-7" aria-label="Provider network visualization">
         <div className="zulu-orbit-core"><span>Z</span><small>INTELLIGENCE CORE</small></div>

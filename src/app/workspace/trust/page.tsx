@@ -42,7 +42,7 @@ export default function TrustPage() {
       <Link href="/workspace" className="text-sm text-zinc-500">← Workspace</Link>
       <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs tracking-[0.2em] text-violet-300">ZULU AI · TRANSPARENCY</p>
+          <p className="text-xs tracking-[0.2em] text-violet-300">PORTAL 07 / TRUST & PRIVACY</p>
           <h1 className="mt-2 text-3xl font-semibold">Trust Panel</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">A live view of service connections, privacy controls and known limitations.</p>
         </div>

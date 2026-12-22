@@ -41,7 +41,8 @@ export default function ResearchPage() {
   return <main className="zulu-page min-h-screen px-5 py-8 sm:px-8">
     <div className="mx-auto max-w-4xl">
       <Link href="/workspace" className="text-sm text-zinc-500">← Workspace</Link>
-      <h1 className="mt-8 text-3xl font-semibold">Research</h1>
+      <p className="zulu-kicker mt-8">PORTAL 02 / KNOWLEDGE ENGINE</p>
+      <h1 className="mt-2 text-3xl font-semibold">Research</h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">Build a source-backed research brief using Wikipedia for context and Crossref and OpenAlex for scholarly publication records. ZULU AI identifies the sources it actually retrieved and flags evidence gaps.</p>
       <form onSubmit={search} className="mt-7 rounded-2xl border border-white/10 bg-white/[0.025] p-3">
         <textarea value={query} onChange={event => setQuery(event.target.value)} rows={3} maxLength={400} placeholder="What would you like to research?" className="w-full resize-none bg-transparent p-3 text-sm outline-none placeholder:text-zinc-600"/>

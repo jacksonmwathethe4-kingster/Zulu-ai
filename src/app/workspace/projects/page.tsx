@@ -96,7 +96,7 @@ export default function ProjectsPage() {
       <div className="mx-auto max-w-5xl">
         <Link href="/workspace" className="text-sm text-zinc-500">← Workspace</Link>
         <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
-          <div><p className="text-xs tracking-[0.2em] text-violet-300">YOUR WORKSPACE</p><h1 className="mt-2 text-3xl font-semibold">Projects</h1><p className="mt-2 text-sm text-zinc-400">Give each project its own instructions and conversations.</p></div>
+          <div><p className="text-xs tracking-[0.2em] text-violet-300">PORTAL 01 / PROJECT CONTEXT</p><h1 className="mt-2 text-3xl font-semibold">Projects</h1><p className="mt-2 text-sm text-zinc-400">Give each project its own instructions and conversations.</p></div>
           <Link href="/workspace/chat" className="rounded-xl border border-white/10 px-4 py-2.5 text-sm text-zinc-200 hover:bg-white/5">Open intelligence →</Link>
         </div>
 
