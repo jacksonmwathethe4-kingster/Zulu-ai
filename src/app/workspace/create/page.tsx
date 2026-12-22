@@ -15,6 +15,14 @@ export default function CreatePage() {
   const [history, setHistory] = useState<ImageHistoryEntry[]>([]);
   const [selectedImage, setSelectedImage] = useState<ImageHistoryEntry | null>(null);
   useEffect(() => { listImageHistory().then(setHistory).catch(() => setHistory([])); }, []);
+  useEffect(() => {
+    if (!selectedImage) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSelectedImage(null);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [selectedImage]);
 
   async function generate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
