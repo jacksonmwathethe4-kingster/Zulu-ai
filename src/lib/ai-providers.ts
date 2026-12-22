@@ -33,11 +33,11 @@ const definitions: Record<ProviderId, { name: string; key: string; defaultModel:
   anthropic: {
     name: "Anthropic",
     key: "ANTHROPIC_API_KEY",
-    defaultModel: "claude-sonnet-5-5",
+    defaultModel: "claude-sonnet-5-6",
     models: [
       { id: "claude-haiku-5-5", label: "Claude Haiku 5.5 · efficient" },
-      { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5 · advanced" },
-      { id: "claude-opus-5-5", label: "Claude Opus 5.5 · flagship" },
+      { id: "claude-sonnet-5-6", label: "Claude Sonnet 5.6 · advanced" },
+      { id: "claude-opus-5-6", label: "Claude Opus 5.6 · flagship" },
       { id: "claude-fable-5-2", label: "Claude Fable 5.2 · deep reasoning" }
     ]
   },
