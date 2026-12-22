@@ -31,7 +31,7 @@ export async function GET() {
           id: true, title: true, projectId: true, createdAt: true, updatedAt: true,
           messages: {
             orderBy: { createdAt: "asc" },
-            select: { id: true, role: true, content: true, model: true, createdAt: true }
+            select: { id: true, role: true, content: true, model: true, createdAt: true, attachments: { select: { id: true, name: true, mimeType: true, sizeBytes: true, data: true, createdAt: true } } }
           }
         }
       },
@@ -55,10 +55,28 @@ export async function GET() {
 
   if (!account) return NextResponse.json({ error: "Account not found." }, { status: 404 });
 
+  const exportedAccount = {
+    ...account,
+    conversations: account.conversations.map(conversation => ({
+      ...conversation,
+      messages: conversation.messages.map(message => ({
+        ...message,
+        attachments: message.attachments.map(attachment => ({
+          id: attachment.id,
+          name: attachment.name,
+          mimeType: attachment.mimeType,
+          sizeBytes: attachment.sizeBytes,
+          dataBase64: Buffer.from(attachment.data).toString("base64"),
+          createdAt: attachment.createdAt
+        }))
+      }))
+    }))
+  };
+
   return new NextResponse(JSON.stringify({
     product: "ZULU AI",
     exportedAt: new Date().toISOString(),
-    account
+    account: exportedAccount
   }, null, 2), {
     status: 200,
     headers: {
