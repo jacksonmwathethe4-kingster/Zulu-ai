@@ -67,7 +67,7 @@ export default function CodeWorkspace() {
     try {
       const response = await fetch("/api/v1/agent/propose", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ task: task.trim() })
+        body: JSON.stringify({ task: task.trim(), ...(useFailureContext && checks?.failureDiagnostics ? { failureContext: checks.failureDiagnostics } : {}) })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not create a change proposal.");
