@@ -17,6 +17,7 @@ model User {
   sessions      Session[]
   conversations Conversation[]
   memories      MemoryItem[]
+  githubConnection GitHubConnection?
   memoryEnabled Boolean        @default(false)
 }
 model Project {
@@ -70,4 +71,18 @@ model MemoryItem {
   updatedAt DateTime @updatedAt
   owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   @@index([ownerId, updatedAt])
+}
+
+model GitHubConnection {
+  id                    String   @id @default(cuid())
+  ownerId               String   @unique
+  githubUserId          String
+  login                 String
+  accessTokenEncrypted  String   @db.Text
+  scopes                String
+  selectedRepoFullName  String?
+  selectedRepoDefaultBranch String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  owner                 User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 }
