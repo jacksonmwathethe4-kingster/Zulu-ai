@@ -1,0 +1,150 @@
+export type ProviderId = "cloudflare" | "openai" | "anthropic" | "google";
+
+export type ProviderModel = { id: string; label: string };
+export type ProviderDefinition = {
+  id: ProviderId;
+  name: string;
+  configured: boolean;
+  defaultModel: string;
+  models: ProviderModel[];
+};
+
+const definitions: Record<ProviderId, { name: string; key: string; defaultModel: string; models: ProviderModel[] }> = {
+  cloudflare: {
+    name: "Cloudflare Workers AI",
+    key: "CLOUDFLARE_API_TOKEN",
+    defaultModel: "@cf/zai-org/glm-4.7-flash",
+    models: [
+      { id: "@cf/zai-org/glm-4.7-flash", label: "GLM-4.7-Flash" },
+      { id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", label: "Llama 3.3 70B" }
+    ]
+  },
+  openai: {
+    name: "OpenAI",
+    key: "OPENAI_API_KEY",
+    defaultModel: "gpt-4.1-mini",
+    models: [
+      { id: "gpt-4.1-mini", label: "GPT-4.1 mini" },
+      { id: "gpt-4.1", label: "GPT-4.1" }
+    ]
+  },
+  anthropic: {
+    name: "Anthropic",
+    key: "ANTHROPIC_API_KEY",
+    defaultModel: "claude-sonnet-4-5",
+    models: [
+      { id: "claude-sonnet-4-5", label: "Claude Sonnet 4.5" },
+      { id: "claude-haiku-4-5", label: "Claude Haiku 4.5" }
+    ]
+  },
+  google: {
+    name: "Google Gemini",
+    key: "GOOGLE_AI_API_KEY",
+    defaultModel: "gemini-2.5-flash",
+    models: [
+      { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash" },
+      { id: "gemini-2.5-pro", label: "Gemini 2.5 Pro" }
+    ]
+  }
+};
+
+function isConfigured(id: ProviderId) {
+  if (id === "cloudflare") return Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN);
+  return Boolean(process.env[definitions[id].key]);
+}
+
+export function getProviderCatalogue() {
+  return (Object.keys(definitions) as ProviderId[]).map(id => ({
+    id,
+    name: definitions[id].name,
+    configured: isConfigured(id),
+    defaultModel: process.env[id === "cloudflare" ? "CLOUDFLARE_AI_MODEL" : id === "openai" ? "OPENAI_MODEL" : id === "anthropic" ? "ANTHROPIC_MODEL" : "GOOGLE_AI_MODEL"] || definitions[id].defaultModel,
+    models: definitions[id].models
+  }));
+}
+
+export function resolveProvider(requested?: string) {
+  const catalogue = getProviderCatalogue();
+  const preferred = requested && ["cloudflare", "openai", "anthropic", "google"].includes(requested)
+    ? requested as ProviderId
+    : (process.env.ZULU_DEFAULT_PROVIDER as ProviderId | undefined);
+  const provider = catalogue.find(item => item.id === preferred && item.configured)
+    || catalogue.find(item => item.id === "cloudflare" && item.configured)
+    || catalogue.find(item => item.configured);
+  if (!provider) return null;
+  return provider;
+}
+
+export async function generateWithProvider(input: {
+  providerId: ProviderId;
+  model: string;
+  messages: Array<{ role: string; content: string }>;
+}): Promise<string> {
+  const { providerId, model, messages } = input;
+  let response: Response;
+  if (providerId === "cloudflare" || providerId === "openai") {
+    const cloudflare = providerId === "cloudflare";
+    const key = cloudflare ? process.env.CLOUDFLARE_API_TOKEN : process.env.OPENAI_API_KEY;
+    const base = cloudflare
+      ? `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/v1`
+      : "https://api.openai.com/v1";
+    if (!key) throw new Error("This provider is not configured on the server.");
+    response = await fetch(`${base}/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        model, messages, stream: false, max_completion_tokens: 2048,
+        ...(cloudflare ? { chat_template_kwargs: { enable_thinking: false } } : {})
+      }),
+      signal: AbortSignal.timeout(90000)
+    });
+    if (!response.ok) throw new Error(`${cloudflare ? "Cloudflare" : "OpenAI"} rejected the request. Check its key, model and quota.`);
+    const data = await response.json();
+    const text = data.choices?.[0]?.message?.content;
+    if (typeof text !== "string" || !text.trim()) throw new Error("The model returned no readable text.");
+    return text.trim();
+  }
+
+  if (providerId === "anthropic") {
+    const key = process.env.ANTHROPIC_API_KEY;
+    if (!key) throw new Error("Anthropic is not configured on the server.");
+    const system = messages.find(message => message.role === "system")?.content || "";
+    const conversation = messages.filter(message => message.role !== "system").map(message => ({
+      role: message.role === "assistant" ? "assistant" : "user", content: message.content
+    }));
+    response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify({ model, max_tokens: 2048, system, messages: conversation }),
+      signal: AbortSignal.timeout(90000)
+    });
+    if (!response.ok) throw new Error("Anthropic rejected the request. Check its key, model and quota.");
+    const data = await response.json();
+    const text = Array.isArray(data.content) ? data.content.filter((part: {type?: string}) => part.type === "text").map((part: {text?: string}) => part.text || "").join("") : "";
+    if (!text.trim()) throw new Error("Claude returned no readable text.");
+    return text.trim();
+  }
+
+  const key = process.env.GOOGLE_AI_API_KEY;
+  if (!key) throw new Error("Google Gemini is not configured on the server.");
+  const system = messages.find(message => message.role === "system")?.content || "";
+  const contents = messages.filter(message => message.role !== "system").map(message => ({
+    role: message.role === "assistant" ? "model" : "user",
+    parts: [{ text: message.content }]
+  }));
+  response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
+      contents,
+      generationConfig: { maxOutputTokens: 2048 }
+    }),
+    signal: AbortSignal.timeout(90000)
+  });
+  if (!response.ok) throw new Error("Google Gemini rejected the request. Check its key, model and quota.");
+  const data = await response.json();
+  const text = data.candidates?.[0]?.content?.parts?.map((part: {text?: string}) => part.text || "").join("") || "";
+  if (!text.trim()) throw new Error("Gemini returned no readable text.");
+  return text.trim();
+}
