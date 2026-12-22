@@ -193,6 +193,24 @@ function World({ quality, active, section, typingPulse, scrollDepth }: { quality
     }
     return new THREE.CanvasTexture(canvas);
   }, []);
+  useEffect(() => {
+    const generator = new THREE.PMREMGenerator(gl);
+    const room = new RoomEnvironment();
+    const environment = generator.fromScene(room, 0.04).texture;
+    scene.environment = environment;
+    return () => {
+      scene.environment = null;
+      environment.dispose();
+      generator.dispose();
+      room.traverse(object => {
+        if (object instanceof THREE.Mesh) {
+          object.geometry.dispose();
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          materials.forEach(material => material.dispose());
+        }
+      });
+    };
+  }, [gl, scene]);
   const lite = quality === "lite";
   const count = quality === "high" ? 1300 : quality === "balanced" ? 550 : 0;
   const letters = useMemo(() => [
