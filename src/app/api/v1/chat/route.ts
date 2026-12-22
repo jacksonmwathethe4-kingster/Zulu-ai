@@ -62,6 +62,17 @@ export async function POST(request: NextRequest) {
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Enter a valid message and model selection." }, { status: 400 });
 
+  const incomingAttachments = parsed.data.attachments || [];
+  const validatedAttachments = incomingAttachments.map(validateChatAttachment);
+  if (validatedAttachments.some(item => item === null)) {
+    return NextResponse.json({ error: "One or more attachments are invalid, unsupported, or exceed the 2 MB per-file limit. Supported formats: PDF, PNG, JPEG and WebP." }, { status: 400 });
+  }
+  const safeAttachments = validatedAttachments.filter((item): item is NonNullable<typeof item> => Boolean(item));
+  const totalAttachmentBytes = safeAttachments.reduce((sum, item) => sum + item.sizeBytes, 0);
+  if (totalAttachmentBytes > MAX_CHAT_ATTACHMENT_TOTAL_BYTES) {
+    return NextResponse.json({ error: "Attachments are limited to 5 MB total per message." }, { status: 400 });
+  }
+
   const webSearchRequested = parsed.data.webSearch === true;
   let researchSources: PublicWebResult[] = [];
 
@@ -81,6 +92,12 @@ export async function POST(request: NextRequest) {
         ? "Automatic routing has no eligible configured provider. Cloudflare is the default free auto-route; other providers must be explicitly allow-listed by the server operator."
         : "That provider is not configured yet. Add its server-side key in Render Environment first."
     }, { status: 503 });
+  }
+
+  if (safeAttachments.length && !["openai", "anthropic", "google"].includes(selected.id)) {
+    return NextResponse.json({
+      error: "PDF and image attachments require a multimodal provider. Select OpenAI, Claude or Gemini in Model and project options, then send again."
+    }, { status: 400 });
   }
   const model = parsed.data.modelId || selected.defaultModel;
   if (!selected.models.some(item => item.id === model) && model !== selected.defaultModel) {
@@ -133,7 +150,21 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  await db.message.create({ data: { conversationId: conversation.id, role: "user", content: parsed.data.message } });
+  const userMessage = await db.message.create({
+    data: { conversationId: conversation.id, role: "user", content: parsed.data.message }
+  });
+  if (safeAttachments.length) {
+    await db.messageAttachment.createMany({
+      data: safeAttachments.map(file => ({
+        messageId: userMessage.id,
+        ownerId: user.id,
+        name: file.name,
+        mimeType: file.mimeType,
+        sizeBytes: file.sizeBytes,
+        data: file.data
+      }))
+    });
+  }
   const history = await db.message.findMany({
     where: { conversationId: conversation.id }, orderBy: { createdAt: "desc" }, take: 30
   });
@@ -151,7 +182,20 @@ export async function POST(request: NextRequest) {
     : "";
   const messages = [
     { role: "system", content: systemPrompt + projectInstructions + memoryContext + researchContext },
-    ...history.reverse().map(item => ({ role: item.role, content: item.content }))
+    ...history.reverse().map(item => item.id === userMessage.id && safeAttachments.length
+      ? {
+          role: item.role,
+          content: [
+            { type: "text" as const, text: item.content },
+            ...safeAttachments.map(file => ({
+              type: file.mimeType === "application/pdf" ? "document" as const : "image" as const,
+              name: file.name,
+              mimeType: file.mimeType,
+              dataBase64: file.dataBase64
+            }))
+          ]
+        }
+      : { role: item.role, content: item.content })
   ];
 
   const encoder = new TextEncoder();
