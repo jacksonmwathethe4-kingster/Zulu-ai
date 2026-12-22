@@ -5,10 +5,24 @@ type Status = { configured: boolean; provider: string; model: string | null; che
 export default function SettingsPage() {
   const [status,setStatus]=useState<Status|null>(null);
   const [database,setDatabase]=useState("checking");
+  const [testing,setTesting]=useState(false);
+  const [testResult,setTestResult]=useState("");
+  const [testError,setTestError]=useState("");
   useEffect(()=>{
     fetch("/api/v1/provider/status",{cache:"no-store"}).then(r=>r.json()).then(setStatus).catch(()=>setStatus(null));
     fetch("/api/v1/health",{cache:"no-store"}).then(r=>r.json()).then(data=>setDatabase(data.database)).catch(()=>setDatabase("unavailable"));
   },[]);
+  async function testProvider() {
+    setTesting(true); setTestResult(""); setTestError("");
+    try {
+      const response=await fetch("/api/v1/provider/test",{method:"POST"});
+      const data=await response.json();
+      if(!response.ok) throw new Error(data.error||"Provider test failed.");
+      setTestResult(data.reply+" · "+data.model);
+    } catch(error) {
+      setTestError(error instanceof Error?error.message:"Provider test failed.");
+    } finally { setTesting(false); }
+  }
   const rows=[
     ["CLOUDFLARE_ACCOUNT_ID",status?.checks.accountId||"checking","Your Cloudflare account identifier."],
     ["CLOUDFLARE_API_TOKEN",status?.checks.apiKey||"checking","Workers AI token. Keep it secret."],
@@ -29,6 +43,9 @@ export default function SettingsPage() {
             <span className={"shrink-0 text-xs "+(state==="configured"||state==="connected"?"text-emerald-300":"text-amber-200")}>{state}</span>
           </div>)}
         </div>
+        <button onClick={testProvider} disabled={testing||!status?.configured} className="mt-6 rounded-xl bg-violet-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40">{testing?"Testing model…":"Run live AI connection test"}</button>
+        {testResult&&<p className="mt-3 text-sm text-emerald-300">Verified: {testResult}</p>}
+        {testError&&<p role="alert" className="mt-3 text-sm text-rose-300">{testError}</p>}
       </section>
       <section className="mt-5 rounded-2xl border border-violet-400/20 bg-violet-400/[0.04] p-5">
         <h2 className="font-medium">Cloudflare Workers AI — first provider</h2>
