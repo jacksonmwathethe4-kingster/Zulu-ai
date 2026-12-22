@@ -159,7 +159,7 @@ function EnergyRipple({ pulse }: { pulse: number }) {
   );
 }
 
-function World({ quality, active, section, typingPulse }: { quality: Quality; active: boolean; section: string; typingPulse: number }) {
+function World({ quality, active, section, typingPulse, scrollDepth }: { quality: Quality; active: boolean; section: string; typingPulse: number; scrollDepth: number }) {
   const ring = useRef<THREE.Group>(null);
   const gravity = useRef<GravityField>({ active: false, point: new THREE.Vector3() });
   const registry = useRef<Array<THREE.Vector3 | null>>([]);
@@ -179,10 +179,10 @@ function World({ quality, active, section, typingPulse }: { quality: Quality; ac
     const view = views[section] || [0, 0, 8.5];
     const pointerStrength = quality === "lite" ? 0 : 0.16;
     state.camera.position.x = THREE.MathUtils.damp(state.camera.position.x, view[0] + state.pointer.x * pointerStrength, 4.5, delta);
-    state.camera.position.y = THREE.MathUtils.damp(state.camera.position.y, view[1] + state.pointer.y * pointerStrength * 0.65, 4.5, delta);
-    state.camera.position.z = THREE.MathUtils.damp(state.camera.position.z, view[2], 4.5, delta);
+    state.camera.position.y = THREE.MathUtils.damp(state.camera.position.y, view[1] + state.pointer.y * pointerStrength * 0.65 - scrollDepth * 0.12, 4.5, delta);
+    state.camera.position.z = THREE.MathUtils.damp(state.camera.position.z, view[2] + scrollDepth * 0.18, 4.5, delta);
     state.camera.lookAt(0, 0, 0);
-    if (state.camera.position.distanceTo(new THREE.Vector3(view[0] + state.pointer.x * pointerStrength, view[1] + state.pointer.y * pointerStrength * 0.65, view[2])) > 0.002) invalidate();
+    if (state.camera.position.distanceTo(new THREE.Vector3(view[0] + state.pointer.x * pointerStrength, view[1] + state.pointer.y * pointerStrength * 0.65 - scrollDepth * 0.12, view[2] + scrollDepth * 0.18)) > 0.002) invalidate();
     if (ring.current && active && !lite) {
       ring.current.rotation.z += delta * 0.025;
       ring.current.rotation.x = Math.sin(state.clock.elapsedTime * 0.11) * 0.08;
@@ -246,7 +246,7 @@ function World({ quality, active, section, typingPulse }: { quality: Quality; ac
   );
 }
 
-export default function UniverseScene({ quality, active, section, typingPulse, paused, onContextLoss, onPerformanceDecline }: { quality: Quality; active: boolean; section: string; typingPulse: number; paused: boolean; onContextLoss: () => void; onPerformanceDecline: () => void }) {
+export default function UniverseScene({ quality, active, section, typingPulse, scrollDepth, paused, onContextLoss, onPerformanceDecline }: { quality: Quality; active: boolean; section: string; typingPulse: number; scrollDepth: number; paused: boolean; onContextLoss: () => void; onPerformanceDecline: () => void }) {
   return (
     <Canvas
       dpr={quality === "high" ? [1, 1.5] : [1, 1.15]}
@@ -261,7 +261,7 @@ export default function UniverseScene({ quality, active, section, typingPulse, p
     >
       <Suspense fallback={null}>
         <PerformanceMonitor onDecline={onPerformanceDecline} />
-        <World quality={quality} active={active} section={section} typingPulse={typingPulse} />
+        <World quality={quality} active={active} section={section} typingPulse={typingPulse} scrollDepth={scrollDepth} />
       </Suspense>
     </Canvas>
   );
