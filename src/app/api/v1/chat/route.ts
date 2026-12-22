@@ -7,7 +7,7 @@ import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 
 export const runtime = "nodejs";
 const requestSchema = z.object({
-  message: z.string().trim().min(1).max(12000),
+  message: z.string().trim().min(1).max(50000),
   conversationId: z.string().min(1).optional(),
   projectId: z.string().min(1).optional(),
   providerId: z.enum(["auto", "cloudflare", "openai", "anthropic", "google"]).optional(),
