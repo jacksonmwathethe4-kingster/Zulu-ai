@@ -17,7 +17,8 @@ The token is stored in VS Code SecretStorage. It expires after 90 days and can b
 - **ZULU AI: Inspect Connected Repository** — show the selected repository and indexed files.
 - **ZULU AI: Plan a Coding Task** — read-only plan grounded in repository files.
 - **ZULU AI: Generate and Review Changes** — generate a bounded proposal and open before/after diff tabs.
-- **ZULU AI: Apply Approved Proposal to GitHub Branch** — after review, explicitly approve creation of an isolated GitHub branch.
+- **ZULU AI: Apply Approved Proposal to Local VS Code Workspace** — after review, explicitly apply the exact proposed contents to matching local files. It verifies every original file is unchanged, rejects path traversal and symlinks, and rolls back writes if an apply fails.
+- **ZULU AI: Apply Approved Proposal to GitHub Branch** — separately approve creation of an isolated GitHub branch.
 - **ZULU AI: Create Draft Pull Request** — separately create a draft PR.
 - **ZULU AI: Check GitHub Actions** — display the actual workflow result for the created branch.
 - **ZULU AI: Disconnect** — clear the token and pending proposal details from VS Code SecretStorage/state.
@@ -28,7 +29,8 @@ The token is stored in VS Code SecretStorage. It expires after 90 days and can b
 - Only the token hash is stored by ZULU AI. The raw token is shown once.
 - Repository edits are written to a new `zulu-ai/agent-*` GitHub branch after a separate approval.
 - The default branch is not changed. Pull requests are drafts and are never merged automatically.
-- The extension does not write to local workspace files or execute repository code.
+- Local edits require a separate modal approval, exact original-file matches, regular files inside the selected workspace, and no symlinks. Failed multi-file writes attempt rollback.
+- The extension never runs terminal commands or repository code. Local edits are not automatically committed or pushed.
 - Review generated changes and GitHub checks before using the branch.
 
 ## Build

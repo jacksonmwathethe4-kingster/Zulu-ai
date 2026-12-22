@@ -20,7 +20,8 @@
     "onCommand:zulu.apply",
     "onCommand:zulu.createPullRequest",
     "onCommand:zulu.checks",
-    "onCommand:zulu.disconnect"
+    "onCommand:zulu.disconnect",
+    "onCommand:zulu.applyLocal"
   ],
   "contributes": {
     "commands": [
@@ -43,6 +44,10 @@
       {
         "command": "zulu.apply",
         "title": "ZULU AI: Apply Approved Proposal to GitHub Branch"
+      },
+      {
+        "command": "zulu.applyLocal",
+        "title": "ZULU AI: Apply Approved Proposal to Local VS Code Workspace"
       },
       {
         "command": "zulu.createPullRequest",
