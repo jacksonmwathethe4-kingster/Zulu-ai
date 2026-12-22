@@ -20,6 +20,7 @@ The token is stored in VS Code SecretStorage. It expires after 90 days and can b
 - **ZULU AI: Apply Approved Proposal to GitHub Branch** — after review, explicitly approve creation of an isolated GitHub branch.
 - **ZULU AI: Create Draft Pull Request** — separately create a draft PR.
 - **ZULU AI: Check GitHub Actions** — display the actual workflow result for the created branch.
+- **ZULU AI: Disconnect** — clear the token and pending proposal details from VS Code SecretStorage/state.
 
 ## Safety boundaries
 
