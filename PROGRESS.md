@@ -96,3 +96,6 @@ Updated: 2026-12-22
 - Chat composer emits a content-free typing event; the 3D chat backdrop responds with a brief cyan energy ripple. No message text is passed to the scene.
 - Added minimum mobile navigation touch sizing and reduced-motion transition safeguards.
 - This phase's changes are on `continue/living-universe-phase2`; typecheck/lint/tests/build and Render deployment are pending.
+
+- Image Studio now stores the latest 12 generated images in local IndexedDB (not on the ZULU server), with a visual gallery, full-screen preview, prompt/model/date details, download and delete. If local storage fails, image generation itself still succeeds.
+- Added scroll-depth parallax for mobile/desktop while preserving demand rendering on non-home sections.
