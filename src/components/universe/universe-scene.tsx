@@ -198,6 +198,7 @@ function World({ quality, active, section, typingPulse, scrollDepth, skipIntro }
     return new THREE.CanvasTexture(canvas);
   }, []);
   useEffect(() => {
+    if (quality === "lite") return;
     const generator = new THREE.PMREMGenerator(gl);
     const room = new RoomEnvironment();
     const environment = generator.fromScene(room, 0.04).texture;
@@ -214,7 +215,7 @@ function World({ quality, active, section, typingPulse, scrollDepth, skipIntro }
         }
       });
     };
-  }, [gl, scene]);
+  }, [gl, scene, quality]);
   const lite = quality === "lite";
   const count = quality === "high" ? 1300 : quality === "balanced" ? 550 : 0;
   const letters = useMemo(() => [
@@ -247,6 +248,30 @@ function World({ quality, active, section, typingPulse, scrollDepth, skipIntro }
       <color attach="background" args={["#07070d"]} />
       <fog attach="fog" args={["#07070d", 8, 23]} />
       {section === "chat" && !lite && <EnergyRipple pulse={typingPulse} />}
+      {lite && (
+        <group>
+          <mesh>
+            <icosahedronGeometry args={[1.12, 2]} />
+            <meshBasicMaterial color="#a78bfa" wireframe transparent opacity={0.48} />
+          </mesh>
+          <mesh>
+            <icosahedronGeometry args={[0.82, 1]} />
+            <meshBasicMaterial color="#312e81" transparent opacity={0.2} />
+          </mesh>
+          <mesh rotation={[0.82, 0.18, 0.12]}>
+            <torusGeometry args={[1.72, 0.012, 6, 96]} />
+            <meshBasicMaterial color="#8b5cf6" transparent opacity={0.58} />
+          </mesh>
+          <mesh rotation={[1.18, -0.34, 0.8]}>
+            <torusGeometry args={[2.08, 0.008, 6, 96]} />
+            <meshBasicMaterial color="#22d3ee" transparent opacity={0.38} />
+          </mesh>
+          <mesh position={[0, 0, 0.12]}>
+            <sphereGeometry args={[0.3, 16, 12]} />
+            <meshBasicMaterial color="#c4b5fd" />
+          </mesh>
+        </group>
+      )}
       <ambientLight intensity={lite ? 0.7 : 0.42} />
       <directionalLight position={[4, 5, 5]} intensity={1.8} color="#ddd6fe" />
       {!lite && <pointLight position={[-4, 1, -2]} intensity={8} color="#7c3aed" distance={12} />}
@@ -302,10 +327,10 @@ function World({ quality, active, section, typingPulse, scrollDepth, skipIntro }
 export default function UniverseScene({ quality, active, section, typingPulse, scrollDepth, skipIntro, paused, onContextLoss, onPerformanceDecline }: { quality: Quality; active: boolean; section: string; typingPulse: number; scrollDepth: number; skipIntro: boolean; paused: boolean; onContextLoss: () => void; onPerformanceDecline: () => void }) {
   return (
     <Canvas
-      dpr={quality === "high" ? [1, 1.5] : [1, 1.15]}
+      dpr={quality === "high" ? [1, 1.5] : quality === "balanced" ? [0.9, 1.15] : [0.7, 0.85]}
       frameloop={quality === "lite" || paused || !active ? "demand" : "always"}
       camera={{ position: [0, 0, 8], fov: 42 }}
-      gl={{ alpha: true, antialias: quality === "high", powerPreference: "low-power" }}
+      gl={{ alpha: true, antialias: quality === "high", powerPreference: "low-power", ...(quality === "lite" ? { stencil: false, depth: true } : {}) }}
       style={{ position: "absolute", inset: 0, pointerEvents: "auto", touchAction: "pan-y" }}
       onCreated={({ gl }) => {
         gl.setClearColor("#07070d", 0);
