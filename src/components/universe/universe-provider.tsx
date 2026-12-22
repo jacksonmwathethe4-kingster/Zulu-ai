@@ -19,10 +19,6 @@ const mobilePrimary = [
   { href: "/workspace/create", icon: "✳", label: "Create" },
   { href: "/workspace/code", icon: "⟡", label: "Code" }
 ];
-const mobileMore = [
-  { href: "/workspace/projects", label: "Projects" },
-  ...secondary
-];
 type BoundaryProps = { children: React.ReactNode; onError: () => void };
 class UniverseBoundary extends Component<BoundaryProps, { failed: boolean }> {
   state = { failed: false };
@@ -38,6 +34,11 @@ const secondary = [
   { href: "/workspace/memory", label: "Memory" },
   { href: "/workspace/trust", label: "Trust & Privacy" },
   { href: "/workspace/settings#settings", label: "Settings" }
+];
+
+const mobileMore = [
+  { href: "/workspace/projects", label: "Projects" },
+  ...secondary
 ];
 
 export default function UniverseProvider({ children }: { children: React.ReactNode }) {
