@@ -48,7 +48,7 @@ export async function GET() {
       },
       aiUsageEvents: {
         orderBy: { createdAt: "asc" },
-        select: { id: true, providerId: true, model: true, inputTokens: true, outputTokens: true, totalTokens: true, latencyMs: true, createdAt: true }
+        select: { id: true, providerId: true, model: true, inputTokens: true, outputTokens: true, totalTokens: true, latencyMs: true, estimatedCostUsd: true, fallbackFrom: true, toolsUsed: true, sourcesCount: true, createdAt: true }
       },
       aiBudgetReservations: {
         orderBy: { createdAt: "asc" },

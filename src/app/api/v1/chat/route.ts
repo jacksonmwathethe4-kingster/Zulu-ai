@@ -234,6 +234,7 @@ export async function POST(request: NextRequest) {
         let lastError: unknown = null;
         let finalUsage: ProviderUsage = {};
         let finalLatencyMs = 0;
+        let finalEstimatedCostUsd: number | null = null;
         for (const candidate of providerCandidates) {
           const candidateModel = !isAutomatic && candidate.provider.id === selected.id ? model : candidate.provider.defaultModel;
           usedProvider = candidate.provider;
@@ -273,6 +274,7 @@ export async function POST(request: NextRequest) {
             finalUsage = candidateUsage;
             finalLatencyMs = Date.now() - candidateStarted;
             await settleAiBudgetReservation(budgetReservation.id);
+            finalEstimatedCostUsd = Number(budgetReservation.amountUsd);
             break;
           } catch (error) {
             lastError = error;
@@ -300,7 +302,14 @@ export async function POST(request: NextRequest) {
             inputTokens: Number.isInteger(finalUsage.inputTokens) && (finalUsage.inputTokens as number) >= 0 ? finalUsage.inputTokens : null,
             outputTokens: Number.isInteger(finalUsage.outputTokens) && (finalUsage.outputTokens as number) >= 0 ? finalUsage.outputTokens : null,
             totalTokens: Number.isInteger(finalUsage.totalTokens) && (finalUsage.totalTokens as number) >= 0 ? finalUsage.totalTokens : null,
-            latencyMs: finalLatencyMs
+            latencyMs: finalLatencyMs,
+            estimatedCostUsd: finalEstimatedCostUsd === null ? null : finalEstimatedCostUsd.toFixed(8),
+            fallbackFrom: providerCandidates.length > 1 && usedProvider.id !== providerCandidates[0].provider.id ? providerCandidates[0].provider.id : null,
+            toolsUsed: [
+              ...(webSearchRequested ? ["web_search"] : []),
+              ...(safeAttachments.length || storedAttachments.length ? ["file_attachment"] : [])
+            ],
+            sourcesCount: researchSources.length
           }
         }).catch(() => undefined);
         await db.message.create({

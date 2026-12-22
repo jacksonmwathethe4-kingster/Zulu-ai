@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { getProviderCatalogue } from "@/lib/ai-providers";
 import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
+import { getDailySpendCapUsd } from "@/lib/ai-budget";
 
 export const runtime = "nodejs";
 
@@ -15,7 +16,7 @@ export async function GET() {
 
   const databaseStarted = Date.now();
   const usageSince = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-  const [databaseResult, account, github, verifications, usageSummary, recentUsage] = await Promise.all([
+  const [databaseResult, account, github, verifications, usageSummary, recentUsage, budgetSummary, recentReservations] = await Promise.all([
     db.$queryRaw<Array<{ ok: number }>>`SELECT 1 AS ok`.then(() => ({ status: "connected" as const, latencyMs: Date.now() - databaseStarted })).catch(() => ({ status: "unavailable" as const, latencyMs: Date.now() - databaseStarted })),
     db.user.findUnique({ where: { id: user.id }, select: { memoryEnabled: true } }),
     db.gitHubConnection.findUnique({
@@ -26,13 +27,24 @@ export async function GET() {
     db.aiUsageEvent.aggregate({
       where: { ownerId: user.id, createdAt: { gte: usageSince } },
       _count: { _all: true },
-      _sum: { inputTokens: true, outputTokens: true, totalTokens: true }
+      _sum: { inputTokens: true, outputTokens: true, totalTokens: true, estimatedCostUsd: true }
     }),
     db.aiUsageEvent.findMany({
       where: { ownerId: user.id, createdAt: { gte: usageSince } },
       orderBy: { createdAt: "desc" },
       take: 8,
-      select: { providerId: true, model: true, inputTokens: true, outputTokens: true, totalTokens: true, latencyMs: true, createdAt: true }
+      select: { providerId: true, model: true, inputTokens: true, outputTokens: true, totalTokens: true, latencyMs: true, estimatedCostUsd: true, fallbackFrom: true, toolsUsed: true, sourcesCount: true, createdAt: true }
+    }),
+    db.aiBudgetReservation.aggregate({
+      where: { ownerId: user.id, createdAt: { gte: usageSince } },
+      _sum: { amountUsd: true },
+      _count: { _all: true }
+    }),
+    db.aiBudgetReservation.findMany({
+      where: { ownerId: user.id, createdAt: { gte: usageSince } },
+      orderBy: { createdAt: "desc" },
+      take: 8,
+      select: { providerId: true, model: true, reason: true, amountUsd: true, status: true, createdAt: true }
     })
   ]);
 
@@ -60,7 +72,14 @@ export async function GET() {
       inputTokens: usageSummary._sum.inputTokens,
       outputTokens: usageSummary._sum.outputTokens,
       totalTokens: usageSummary._sum.totalTokens,
+      estimatedCostUsd: budgetSummary._sum.amountUsd,
       recent: recentUsage
+    },
+    budget: {
+      dailyCapUsd: getDailySpendCapUsd(),
+      reservedUsd30d: Number(budgetSummary._sum.amountUsd || 0),
+      requests30d: budgetSummary._count._all,
+      recent: recentReservations
     },
     github: github ? {
       connected: true,
