@@ -112,3 +112,14 @@ model RateLimitBucket {
   @@unique([key, windowStart])
   @@index([windowStart])
 }
+
+model ProviderVerification {
+  id            String   @id @default(cuid())
+  providerId    String   @unique
+  status        String   @default("unverified")
+  model         String
+  verifiedAt    DateTime?
+  lastCheckedAt DateTime @default(now())
+  latencyMs     Int?
+  lastError     String?  @db.Text
+}
