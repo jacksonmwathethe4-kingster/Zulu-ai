@@ -73,7 +73,7 @@ Limitations:
 |---|---|
 | Image generation | IMPLEMENTED — owner live acceptance pending |
 | VS Code extension | SOURCE + CI PACKAGING PRESENT — installation acceptance pending |
-| Trust Panel | IMPLEMENTED — measured DB and recorded provider-test latency; no token/cost ledger yet |
+| Trust Panel | IMPLEMENTED — measured DB/provider latency and per-account provider-reported token usage ledger; no monetary cost estimator |
 | Export and full account deletion | NOT COMPLETE |
 | Living Universe visual redesign | DEPLOYED — owner/device acceptance pending |
 | Production spending cap | NOT BUILT |
@@ -106,7 +106,7 @@ This section supersedes older presentation-status rows above where they conflict
 
 ### Remaining validation and limitations
 - **PENDING:** owner checks at 360px, 768px and 1440px; touch-device drag/throw/gravity testing; measured FPS and lazy 3D chunk size; live Image Studio generation; and live connection tests for any newly configured providers.
-- Trust Panel now reports a live database probe and measured database latency, plus the most recent provider-test model, latency and timestamps. A complete per-request usage ledger with provider-reported token counts and defensible cost estimates is not yet complete. Never display invented cost or usage figures.
+- Trust Panel now reports a live database probe and measured database latency, latest provider-test model/latency/timestamps, and a 30-day per-account ledger of provider-reported input/output/total tokens. Token rows are exported with account data. Monetary costs remain intentionally unestimated because provider pricing, tiers and discounts vary; some streaming APIs omit usage metadata, so token totals may be incomplete. Never display invented cost or usage figures.
 - VS Code extension source and CI packaging workflow exist; installation and end-to-end acceptance remain pending.
 - Full account deletion and a production hard daily spending cap remain incomplete.
 
