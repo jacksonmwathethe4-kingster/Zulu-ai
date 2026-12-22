@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { streamWithProvider, getProviderCatalogue, resolveProvider, routeTask, type ProviderId } from "@/lib/ai-providers";
+import { streamWithProvider, getProviderCatalogue, routeTask, type ProviderId } from "@/lib/ai-providers";
 
 export const runtime = "nodejs";
 const requestSchema = z.object({
