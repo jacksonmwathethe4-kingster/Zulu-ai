@@ -198,7 +198,8 @@ async function* readSse(response: Response, extract: (payload: unknown) => strin
   try {
     while (true) {
       const { done, value } = await reader.read();
-      buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+      buffer += decoder.decode(value || new Uint8Array(), { stream: !done }).replace(/\\r\\n/g, "\\n");
+      if (done) buffer += "\\n\\n";
       let boundary = buffer.indexOf("\n\n");
       while (boundary !== -1) {
         const block = buffer.slice(0, boundary);
