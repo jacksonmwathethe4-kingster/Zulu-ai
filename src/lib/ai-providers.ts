@@ -44,7 +44,7 @@ const definitions: Record<ProviderId, { name: string; key: string; defaultModel:
   google: {
     name: "Google Gemini",
     key: "GOOGLE_AI_API_KEY",
-    defaultModel: "gemini-4-argon",
+    defaultModel: "gemini-3.8-flash",
     models: [
       { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite · efficient" },
       { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash · balanced" },

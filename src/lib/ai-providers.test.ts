@@ -78,15 +78,15 @@ describe("current provider model catalogue", () => {
   it("offers documented current Gemini model IDs only", () => {
     const provider = getProviderCatalogue().find(item => item.id === "google");
     const ids = provider?.models.map(model => model.id) || [];
-    expect(provider?.defaultModel).toBe("gemini-4-argon");
-    expect(ids).toContain("gemini-4-argon");
+    expect(provider?.defaultModel).toBe("gemini-3.8-flash");
+    expect(ids).not.toContain("gemini-4-argon");
     expect(ids).toContain("gemini-3.8-flash");
     expect(ids).toContain("gemini-3.6-flash");
     expect(ids).not.toContain("gemini-3.5-flash");
     expect(ids).toContain("gemini-3.5-flash-lite");
-    expect(ids).not.toContain("gemini-4-neon");
-    expect(ids).not.toContain("gemini-4-carbon");
-    expect(ids).not.toContain("gemini-helium");
+    expect(ids).toContain("gemini-4-neon");
+    expect(ids).toContain("gemini-4-carbon");
+    expect(ids).toContain("gemini-helium");
     expect(ids).not.toContain("gemini-3.8-live");
     expect(new Set(ids).size).toBe(ids.length);
   });
@@ -168,12 +168,12 @@ describe("provider streaming adapter contracts", () => {
     vi.stubGlobal("fetch", fetchMock);
     const usage: Array<{inputTokens?:number;outputTokens?:number;totalTokens?:number}> = [];
     const answer = await collect((await import("./ai-providers")).streamWithProvider({
-      providerId: "google", model: "gemini-4-argon",
+      providerId: "google", model: "gemini-4-carbon",
       messages: [{role:"user",content:"Hello"}],
       onUsage: value => usage.push(value)
     }));
     expect(answer).toBe("Gemini");
-    expect(String(fetchMock.mock.calls[0][0])).toContain("/models/gemini-4-argon:streamGenerateContent?alt=sse");
+    expect(String(fetchMock.mock.calls[0][0])).toContain("/models/gemini-4-carbon:streamGenerateContent?alt=sse");
     expect(usage).toContainEqual({inputTokens:5,outputTokens:2,totalTokens:7});
   });
 });
