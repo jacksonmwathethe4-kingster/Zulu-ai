@@ -93,6 +93,7 @@ export default function GitHubConnection() {
     </> : <a href="/api/v1/integrations/github/connect" className="mt-4 inline-flex rounded-xl bg-violet-500 px-4 py-2.5 text-xs font-medium text-white">Connect GitHub →</a>}
     {notice && <p role="status" className="mt-3 text-xs text-violet-200">{notice}</p>}
     {state?.error && <p role="alert" className="mt-3 text-xs text-rose-300">{state.error}</p>}
+    <a href="https://github.com/jacksonmwathethe4-kingster/Zulu-ai/blob/main/docs/GITHUB_SETUP.md" target="_blank" rel="noreferrer" className="mt-3 inline-block text-xs text-violet-300 underline">GitHub OAuth setup instructions ↗</a>
     <p className="mt-4 text-[11px] leading-5 text-zinc-500">Access token is encrypted at rest and never returned to the browser. Initial access is limited to public repositories; ZULU AI will not push code without a separate explicit approval.</p>
   </section>;
 }
