@@ -50,7 +50,7 @@ export default function ChatPage() {
     const selected = Array.from(event.currentTarget.files || []);
     event.currentTarget.value = "";
     if (!selected.length) return;
-    const allowedText = /\\.(txt|md|mdx|json|csv|ts|tsx|js|jsx|mjs|cjs|py|html|css|scss|yml|yaml|toml|sql|xml|sh|log)$/i;
+    const allowedText = /\.(txt|md|mdx|json|csv|ts|tsx|js|jsx|mjs|cjs|py|html|css|scss|yml|yaml|toml|sql|xml|sh|log)$/i;
     const nextText = [...attachments];
     const nextBinary = [...binaryAttachments];
     let totalText = nextText.reduce((sum, file) => sum + file.content.length, 0);
@@ -72,7 +72,7 @@ export default function ChatPage() {
           });
           const dataBase64 = dataUrl.split(",")[1] || "";
           if (!dataBase64) { setError("Could not encode " + file.name + "."); continue; }
-          const name = file.name.replace(/[\\r\\n\\u0000]/g, "_").slice(0, 100);
+          const name = file.name.replace(/[\r\n\u0000]/g, "_").slice(0, 100);
           nextBinary.push({ name, mimeType, sizeBytes: file.size, dataBase64 });
           totalBinary += file.size;
         } catch {
@@ -84,7 +84,7 @@ export default function ChatPage() {
       if (file.size > 12 * 1024) { setError(file.name + " is larger than the 12 KB per-file text limit."); continue; }
       try {
         const content = await file.text();
-        if (!content.trim() || content.includes("\\u0000")) { setError(file.name + " does not contain readable text."); continue; }
+        if (!content.trim() || content.includes("\u0000")) { setError(file.name + " does not contain readable text."); continue; }
         if (totalText + content.length > 30000) { setError("Text attachments are limited to 30,000 total characters per message."); break; }
         const name = file.name.replace(/[\\r\\n\\u0000]/g, "_").slice(0, 100);
         nextText.push({ name, content });
