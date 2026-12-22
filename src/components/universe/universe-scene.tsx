@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas, ThreeEvent, useFrame } from "@react-three/fiber";
-import { Float, RoundedBox, Sparkles, Stars, Text } from "@react-three/drei";
+import { Float, PerformanceMonitor, RoundedBox, Sparkles, Stars, Text } from "@react-three/drei";
 import { Suspense, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
@@ -135,17 +135,18 @@ function World({ quality, active }: { quality: Quality; active: boolean }) {
   );
 }
 
-export default function UniverseScene({ quality, active }: { quality: Quality; active: boolean }) {
+export default function UniverseScene({ quality, active, paused, onPerformanceDecline }: { quality: Quality; active: boolean; paused: boolean; onPerformanceDecline: () => void }) {
   return (
     <Canvas
       dpr={quality === "high" ? [1, 1.5] : [1, 1.15]}
-      frameloop={quality === "lite" ? "demand" : "always"}
+      frameloop={quality === "lite" || paused || !active ? "demand" : "always"}
       camera={{ position: [0, 0, 8], fov: 42 }}
       gl={{ alpha: true, antialias: quality === "high", powerPreference: "low-power" }}
       style={{ position: "absolute", inset: 0, pointerEvents: "auto", touchAction: "pan-y" }}
       onCreated={({ gl }) => { gl.setClearColor("#07070d", 0); }}
     >
       <Suspense fallback={null}>
+        <PerformanceMonitor onDecline={onPerformanceDecline} />
         <World quality={quality} active={active} />
       </Suspense>
     </Canvas>
