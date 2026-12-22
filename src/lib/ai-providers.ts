@@ -148,3 +148,114 @@ export async function generateWithProvider(input: {
   if (!text.trim()) throw new Error("Gemini returned no readable text.");
   return text.trim();
 }
+
+
+type ChatMessage = { role: string; content: string };
+
+async function* readSse(response: Response, extract: (payload: unknown) => string | null): AsyncGenerator<string> {
+  if (!response.ok) throw new Error("The AI provider rejected the streaming request. Check its key, model and quota.");
+  if (!response.body) throw new Error("The provider returned an empty stream.");
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
+      let boundary = buffer.indexOf("\n\n");
+      while (boundary !== -1) {
+        const block = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 2);
+        for (const line of block.split("\n")) {
+          if (!line.startsWith("data:")) continue;
+          const data = line.slice(5).trim();
+          if (!data || data === "[DONE]") continue;
+          let payload: unknown;
+          try { payload = JSON.parse(data); } catch { continue; }
+          const text = extract(payload);
+          if (text) yield text;
+        }
+        boundary = buffer.indexOf("\n\n");
+      }
+      if (done) break;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+export async function* streamWithProvider(input: {
+  providerId: ProviderId;
+  model: string;
+  messages: ChatMessage[];
+}): AsyncGenerator<string> {
+  const { providerId, model, messages } = input;
+  let response: Response;
+  if (providerId === "cloudflare" || providerId === "openai") {
+    const cloudflare = providerId === "cloudflare";
+    const key = cloudflare ? process.env.CLOUDFLARE_API_TOKEN : process.env.OPENAI_API_KEY;
+    const base = cloudflare
+      ? `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/v1`
+      : "https://api.openai.com/v1";
+    if (!key) throw new Error("This provider is not configured on the server.");
+    response = await fetch(`${base}/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        model, messages, stream: true, max_completion_tokens: 2048,
+        ...(cloudflare ? { chat_template_kwargs: { enable_thinking: false } } : {})
+      }),
+      signal: AbortSignal.timeout(90000)
+    });
+    yield* readSse(response, payload => {
+      const data = payload as { choices?: Array<{ delta?: { content?: string | Array<{type?: string;text?: string}> } }> };
+      const content = data.choices?.[0]?.delta?.content;
+      if (typeof content === "string") return content;
+      if (Array.isArray(content)) return content.map(part => part.text || "").join("");
+      return null;
+    });
+    return;
+  }
+
+  if (providerId === "anthropic") {
+    const key = process.env.ANTHROPIC_API_KEY;
+    if (!key) throw new Error("Anthropic is not configured on the server.");
+    const system = messages.find(message => message.role === "system")?.content || "";
+    const conversation = messages.filter(message => message.role !== "system").map(message => ({
+      role: message.role === "assistant" ? "assistant" : "user", content: message.content
+    }));
+    response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify({ model, max_tokens: 2048, system, messages: conversation, stream: true }),
+      signal: AbortSignal.timeout(90000)
+    });
+    yield* readSse(response, payload => {
+      const data = payload as { type?: string; delta?: { type?: string; text?: string } };
+      return data.type === "content_block_delta" && data.delta?.type === "text_delta" ? data.delta.text || null : null;
+    });
+    return;
+  }
+
+  const key = process.env.GOOGLE_AI_API_KEY;
+  if (!key) throw new Error("Google Gemini is not configured on the server.");
+  const system = messages.find(message => message.role === "system")?.content || "";
+  const contents = messages.filter(message => message.role !== "system").map(message => ({
+    role: message.role === "assistant" ? "model" : "user",
+    parts: [{ text: message.content }]
+  }));
+  response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify({
+      ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
+      contents,
+      generationConfig: { maxOutputTokens: 2048 }
+    }),
+    signal: AbortSignal.timeout(90000)
+  });
+  yield* readSse(response, payload => {
+    const data = payload as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+    return data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("") || null;
+  });
+}
