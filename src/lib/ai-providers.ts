@@ -65,14 +65,14 @@ export function getProviderCatalogue() {
 
 export type AutoTaskType = "coding" | "research" | "writing" | "reasoning" | "general";
 
-export function routeTask(message: string) {
+export function getAutoProviderCandidates(message: string) {
   const catalogue = getProviderCatalogue();
   // Paid providers are excluded from automatic selection unless explicitly allow-listed
   // by the server operator. Manual selection remains available to the user.
   const allowed = (process.env.ZULU_AUTO_PROVIDER_IDS || "cloudflare")
     .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
   const available = catalogue.filter(provider => provider.configured && allowed.includes(provider.id));
-  if (!available.length) return null;
+  if (!available.length) return [];
 
   const text = message.toLowerCase();
   const taskType: AutoTaskType = /\b(code|coding|program|programming|debug|bug|typescript|javascript|python|sql|api|repository|repo|build an app)\b/.test(text)
@@ -90,8 +90,14 @@ export function routeTask(message: string) {
     reasoning: ["anthropic", "openai", "google", "cloudflare"],
     general: ["cloudflare", "openai", "anthropic", "google"]
   };
-  const provider = priorities[taskType].map(id => available.find(item => item.id === id)).find(Boolean) || available[0];
-  return { provider, taskType };
+  const ordered = priorities[taskType]
+    .map(id => available.find(item => item.id === id))
+    .filter((provider): provider is ProviderDefinition => Boolean(provider));
+  return ordered.map(provider => ({ provider, taskType }));
+}
+
+export function routeTask(message: string) {
+  return getAutoProviderCandidates(message)[0] || null;
 }
 
 export function resolveProvider(requested?: string) {
