@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { getAutoProviderCandidates, getProviderCatalogue, routeTask } from "./ai-providers";
 
 const keys = [
@@ -88,5 +88,91 @@ describe("current provider model catalogue", () => {
     expect(ids).not.toContain("gemini-helium");
     expect(ids).not.toContain("gemini-3.8-live");
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+
+describe("provider streaming adapter contracts", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete process.env.OPENAI_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
+    delete process.env.GOOGLE_AI_API_KEY;
+    delete process.env.CLOUDFLARE_API_TOKEN;
+    delete process.env.CLOUDFLARE_ACCOUNT_ID;
+  });
+
+  async function collect(stream: AsyncGenerator<string>) {
+    let result = "";
+    for await (const chunk of stream) result += chunk;
+    return result;
+  }
+
+  it("sends OpenAI-compatible streaming requests and captures usage metadata", async () => {
+    process.env.OPENAI_API_KEY = "test-openai-key";
+    const fetchMock = vi.fn().mockResolvedValue(new Response(
+      'data: {"choices":[{"delta":{"content":"Hello"}}]}\n\n' +
+      'data: {"choices":[],"usage":{"prompt_tokens":7,"completion_tokens":3,"total_tokens":10}}\n\n' +
+      'data: [DONE]\n\n',
+      { status: 200, headers: { "Content-Type": "text/event-stream" } }
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    const usage: Array<{inputTokens?:number;outputTokens?:number;totalTokens?:number}> = [];
+    const answer = await collect((await import("./ai-providers")).streamWithProvider({
+      providerId: "openai", model: "gpt-6.2-sol",
+      messages: [{role:"user",content:"Hello"}],
+      onUsage: value => usage.push(value)
+    }));
+    expect(answer).toBe("Hello");
+    expect(fetchMock).toHaveBeenCalledWith("https://api.openai.com/v1/chat/completions", expect.objectContaining({
+      method: "POST",
+      headers: expect.objectContaining({ Authorization: "Bearer test-openai-key" }),
+      body: expect.stringContaining('"stream_options":{"include_usage":true}')
+    }));
+    expect(usage).toContainEqual({inputTokens:7,outputTokens:3,totalTokens:10});
+  });
+
+  it("uses Anthropic Messages SSE events and accumulates reported token counts", async () => {
+    process.env.ANTHROPIC_API_KEY = "test-anthropic-key";
+    const fetchMock = vi.fn().mockResolvedValue(new Response(
+      'data: {"type":"message_start","message":{"usage":{"input_tokens":11,"output_tokens":1}}}\n\n' +
+      'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Claude"}}\n\n' +
+      'data: {"type":"message_delta","usage":{"output_tokens":4}}\n\n' +
+      'data: {"type":"message_stop"}\n\n',
+      { status: 200, headers: { "Content-Type": "text/event-stream" } }
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    const usage: Array<{inputTokens?:number;outputTokens?:number;totalTokens?:number}> = [];
+    const answer = await collect((await import("./ai-providers")).streamWithProvider({
+      providerId: "anthropic", model: "claude-sonnet-5-5",
+      messages: [{role:"system",content:"Be helpful"},{role:"user",content:"Hello"}],
+      onUsage: value => usage.push(value)
+    }));
+    expect(answer).toBe("Claude");
+    expect(fetchMock).toHaveBeenCalledWith("https://api.anthropic.com/v1/messages", expect.objectContaining({
+      method: "POST",
+      headers: expect.objectContaining({ "x-api-key": "test-anthropic-key" }),
+      body: expect.stringContaining('"stream":true')
+    }));
+    expect(usage).toContainEqual({inputTokens:11});
+    expect(usage).toContainEqual({outputTokens:4});
+  });
+
+  it("uses Gemini streaming endpoint and records usage metadata", async () => {
+    process.env.GOOGLE_AI_API_KEY = "test-google-key";
+    const fetchMock = vi.fn().mockResolvedValue(new Response(
+      'data: {"candidates":[{"content":{"parts":[{"text":"Gemini"}]}}],"usageMetadata":{"promptTokenCount":5,"candidatesTokenCount":2,"totalTokenCount":7}}\n\n',
+      { status: 200, headers: { "Content-Type": "text/event-stream" } }
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    const usage: Array<{inputTokens?:number;outputTokens?:number;totalTokens?:number}> = [];
+    const answer = await collect((await import("./ai-providers")).streamWithProvider({
+      providerId: "google", model: "gemini-4-argon",
+      messages: [{role:"user",content:"Hello"}],
+      onUsage: value => usage.push(value)
+    }));
+    expect(answer).toBe("Gemini");
+    expect(String(fetchMock.mock.calls[0][0])).toContain("/models/gemini-4-argon:streamGenerateContent?alt=sse");
+    expect(usage).toContainEqual({inputTokens:5,outputTokens:2,totalTokens:7});
   });
 });
