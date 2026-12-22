@@ -282,3 +282,13 @@ body { background: transparent; color: var(--zulu-text); }
 .zulu-studio-preview { border: 1px solid rgba(196,181,253,.14); border-radius: 22px; overflow: hidden; background: radial-gradient(circle at 50% 45%,rgba(91,33,245,.14),rgba(8,8,15,.94) 70%); }
 .zulu-studio-status { display: flex; align-items: center; gap: 9px; color: #c4b5fd; font: 600 9px/1.4 ui-monospace,monospace; letter-spacing: .16em; }
 .zulu-studio-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #22d3ee; box-shadow: 0 0 10px #22d3ee; }
+
+.zulu-thinking-indicator { display: inline-flex; align-items: center; gap: 6px; color: #c4b5fd; font-size: 12px; }
+.zulu-thinking-indicator i { width: 4px; height: 4px; border-radius: 50%; background: #a78bfa; box-shadow: 0 0 9px rgba(167,139,250,.8); animation: zulu-think-orbit 1.05s ease-in-out infinite; }
+.zulu-thinking-indicator i:nth-child(2) { animation-delay: 130ms; background: #818cf8; }
+.zulu-thinking-indicator i:nth-child(3) { animation-delay: 260ms; background: #67e8f9; }
+.zulu-thinking-indicator span { margin-left: 4px; color: #9b97ae; }
+@keyframes zulu-think-orbit { 0%, 100% { opacity: .35; transform: translateY(2px) scale(.8); } 50% { opacity: 1; transform: translateY(-2px) scale(1.25); } }
+.zulu-chat-assistant { animation: zulu-message-enter 240ms ease-out both; }
+@keyframes zulu-message-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .zulu-thinking-indicator i { animation: none; opacity: 1; } .zulu-chat-assistant { animation: none; } }
