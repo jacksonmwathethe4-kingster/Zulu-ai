@@ -14,12 +14,19 @@ function Artifact({ letter, position, color, size, active }: ArtifactProps) {
   const home = useMemo(() => new THREE.Vector3(...position), [position]);
   const last = useRef(new THREE.Vector3(...position));
   const dragging = useRef(false);
+  const arrival = useRef(0);
   const [pressed, setPressed] = useState(false);
 
   useFrame((state, delta) => {
     if (!group.current || !active) return;
     const dt = Math.min(delta, 0.04);
     const p = group.current.position;
+    if (arrival.current < 1) {
+      arrival.current = Math.min(1, arrival.current + dt / 1.35);
+      const eased = 1 - Math.pow(1 - arrival.current, 3);
+      p.lerpVectors(home.clone().add(new THREE.Vector3(0, 0, -3.5)), home, eased);
+      return;
+    }
     if (!dragging.current) {
       velocity.current.multiplyScalar(Math.pow(0.91, dt * 60));
       p.addScaledVector(velocity.current, dt);
@@ -40,6 +47,7 @@ function Artifact({ letter, position, color, size, active }: ArtifactProps) {
   function start(event: ThreeEvent<PointerEvent>) {
     event.stopPropagation();
     dragging.current = true;
+    arrival.current = 1;
     setPressed(true);
     event.target.setPointerCapture?.(event.pointerId);
   }
@@ -73,6 +81,7 @@ function Artifact({ letter, position, color, size, active }: ArtifactProps) {
         onPointerOver={() => setPressed(true)}
         onPointerOut={() => { if (!dragging.current) setPressed(false); }}
         onPointerDown={start}
+        onClick={() => { velocity.current.set((Math.random() - 0.5) * 1.8, 1.15, 0); setPressed(true); }}
         onPointerMove={move}
         onPointerUp={end}
         onPointerCancel={end}
