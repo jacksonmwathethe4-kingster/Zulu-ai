@@ -50,7 +50,7 @@ export default function CreatePage() {
     }
   }
 
-  return <main className="zulu-page min-h-screen px-5 py-8 sm:px-8">
+  return <main className="zulu-page zulu-world-create min-h-screen px-5 py-8 sm:px-8">
     <div className="mx-auto max-w-4xl">
       <Link href="/workspace" className="text-sm text-zinc-500">← Workspace</Link>
       <div className="mt-8">
