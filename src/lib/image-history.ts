@@ -46,22 +46,18 @@ export async function saveImageHistory(entry: ImageHistoryEntry): Promise<void> 
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(STORE, "readwrite");
-      transaction.objectStore(STORE).put(entry);
+      const store = transaction.objectStore(STORE);
+      store.put(entry);
+      const request = store.getAll();
+      request.onsuccess = () => {
+        const entries = (request.result as ImageHistoryEntry[]).sort((a, b) => b.createdAt - a.createdAt);
+        for (const expired of entries.slice(MAX_ITEMS)) store.delete(expired.id);
+      };
+      request.onerror = () => transaction.abort();
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error || new Error("Could not save image history."));
       transaction.onabort = () => reject(transaction.error || new Error("Image history save was interrupted."));
     });
-    const entries = await listImageHistory();
-    const expired = entries.slice(MAX_ITEMS);
-    if (expired.length) {
-      await new Promise<void>((resolve, reject) => {
-        const transaction = database.transaction(STORE, "readwrite");
-        const store = transaction.objectStore(STORE);
-        for (const item of expired) store.delete(item.id);
-        transaction.oncomplete = () => resolve();
-        transaction.onerror = () => reject(transaction.error || new Error("Could not trim image history."));
-      });
-    }
   } finally {
     database.close();
   }
