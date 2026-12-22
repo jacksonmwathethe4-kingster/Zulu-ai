@@ -97,7 +97,13 @@ export async function POST(request: NextRequest) {
     upstream = await fetch(`${baseUrl}/chat/completions`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({ model, messages, stream: true }),
+      body: JSON.stringify({
+        model,
+        messages,
+        stream: true,
+        max_completion_tokens: 2048,
+        chat_template_kwargs: { enable_thinking: false }
+      }),
       signal: AbortSignal.timeout(90000)
     });
   } catch {
