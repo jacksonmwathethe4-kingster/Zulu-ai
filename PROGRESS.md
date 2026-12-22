@@ -68,3 +68,9 @@ Updated: 2026-12-22
 - Provider verification is now persisted in PostgreSQL. A successful server-side test records verified timestamp, model and latency; a failed test records unavailable. Comparison now requires verified providers. A configured environment key alone is not a connection.
 - Render environment audit found CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN present; OPENAI_API_KEY, ANTHROPIC_API_KEY and GOOGLE_AI_API_KEY were not listed on the service environment. Presence of Cloudflare variables does not prove a successful live request; the user must run the test in Model Intelligence after deployment.
 - Production remains unchanged while this branch is under review. No Render deployment has been performed for this branch.
+
+### Additional provider integrity work
+- The Model Compare API now independently checks PostgreSQL verification records; unverified providers cannot be compared by bypassing the UI.
+- Chat model selector now reflects verified, unavailable or unverified state from the provider-status API.
+- Provider state is global to the server environment because provider credentials are server environment variables; the verification record never stores credentials or prompt content.
+- Latest commits after CI run 51061780315 add the request-driven chat thinking indicator, persistent WebGL error fallback, provider comparison verification gate and dynamic chat status labels. Fresh CI is pending.
