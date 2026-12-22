@@ -2,7 +2,7 @@ export type PublicWebResult = { title: string; url: string; excerpt: string };
 
 function decodeXml(value: string): string {
   return value
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
     .replace(/&#(x[0-9a-f]+|[0-9]+);/gi, (_match, code: string) => {
       const point = code[0].toLowerCase() === "x" ? parseInt(code.slice(1), 16) : parseInt(code, 10);
       return Number.isFinite(point) && point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : "";
@@ -12,19 +12,12 @@ function decodeXml(value: string): string {
 }
 
 function tag(item: string, name: string): string {
-  const match = item.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + name + ">", "i"));
+  const match = item.match(new RegExp("<" + name + "(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)</" + name + ">", "i"));
   return match ? decodeXml(match[1]).replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim() : "";
 }
 
-export async function searchPublicWeb(query: string): Promise<PublicWebResult[]> {
-  const params = new URLSearchParams({ format: "rss", q: query.slice(0, 400), count: "5", setlang: "en" });
-  const response = await fetch("https://www.bing.com/search?" + params.toString(), {
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; ZULU-AI-Research/1.0)", Accept: "application/rss+xml, application/xml, text/xml" },
-    signal: AbortSignal.timeout(10000), cache: "no-store"
-  });
-  if (!response.ok) throw new Error("Public web search is temporarily unavailable.");
-  const xml = await response.text();
-  const items = [...xml.matchAll(/<item(?:\\s[^>]*)?>([\\s\\S]*?)</item>/gi)];
+export function parseSearchRss(xml: string): PublicWebResult[] {
+  const items = [...xml.matchAll(/<item(?:\\s[^>]*)?>([\\s\\S]*?)<\\/item>/gi)];
   const results: PublicWebResult[] = [];
   for (const match of items) {
     const item = match[1];
@@ -40,4 +33,14 @@ export async function searchPublicWeb(query: string): Promise<PublicWebResult[]>
     if (results.length >= 5) break;
   }
   return results;
+}
+
+export async function searchPublicWeb(query: string): Promise<PublicWebResult[]> {
+  const params = new URLSearchParams({ format: "rss", q: query.slice(0, 400), count: "5", setlang: "en" });
+  const response = await fetch("https://www.bing.com/search?" + params.toString(), {
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; ZULU-AI-Research/1.0)", Accept: "application/rss+xml, application/xml, text/xml" },
+    signal: AbortSignal.timeout(10000), cache: "no-store"
+  });
+  if (!response.ok) throw new Error("Public web search is temporarily unavailable.");
+  return parseSearchRss(await response.text());
 }
