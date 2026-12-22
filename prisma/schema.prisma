@@ -20,6 +20,7 @@ model User {
   githubConnection GitHubConnection?
   personalAccessTokens PersonalAccessToken[]
   memoryEnabled Boolean        @default(false)
+  aiUsageEvents AiUsageEvent[]
 }
 model Project {
   id            String         @id @default(cuid())
@@ -122,4 +123,20 @@ model ProviderVerification {
   lastCheckedAt DateTime @default(now())
   latencyMs     Int?
   lastError     String?  @db.Text
+}
+
+
+model AiUsageEvent {
+  id           String   @id @default(cuid())
+  ownerId      String
+  providerId   String
+  model        String
+  inputTokens  Int?
+  outputTokens Int?
+  totalTokens  Int?
+  latencyMs    Int
+  createdAt    DateTime @default(now())
+  owner        User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  @@index([ownerId, createdAt])
+  @@index([providerId, createdAt])
 }
