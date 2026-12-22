@@ -1,4 +1,5 @@
 import { SignJWT, jwtVerify } from "jose";
+import { hashPersonalAccessToken } from "@/lib/personal-access-token";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 const COOKIE = "zulu_session";
@@ -30,6 +31,32 @@ export async function getCurrentUser() {
     if (!session || session.userId !== payload.sub || session.expiresAt < new Date()) return null;
     return { id: session.user.id, email: session.user.email, name: session.user.name, role: session.user.role };
   } catch { return null; }
+}
+export async function getCurrentUserFromRequest(request: Request) {
+  const authorization = request.headers.get("authorization");
+  if (!authorization) return getCurrentUser();
+  const match = /^Bearer (zulu_pat_[A-Za-z0-9_-]{30,})$/.exec(authorization);
+  if (!match) return null;
+  try {
+    const tokenHash = hashPersonalAccessToken(match[1]);
+    const record = await db.personalAccessToken.findUnique({
+      where: { tokenHash },
+      include: { owner: true }
+    });
+    if (!record || record.revokedAt || record.expiresAt <= new Date()) return null;
+    await db.personalAccessToken.update({
+      where: { id: record.id },
+      data: { lastUsedAt: new Date() }
+    });
+    return {
+      id: record.owner.id,
+      email: record.owner.email,
+      name: record.owner.name,
+      role: record.owner.role
+    };
+  } catch {
+    return null;
+  }
 }
 export async function destroySession() {
   const token = (await cookies()).get(COOKIE)?.value;
