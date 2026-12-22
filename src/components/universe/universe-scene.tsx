@@ -1,29 +1,46 @@
 "use client";
 
-import { Canvas, ThreeEvent, useFrame } from "@react-three/fiber";
-import { Float, PerformanceMonitor, RoundedBox, Sparkles, Stars, Text } from "@react-three/drei";
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Canvas, ThreeEvent, useFrame, useThree } from "@react-three/fiber";
+import { Float, PerformanceMonitor, RoundedBox, Sparkles, Stars, Text3D } from "@react-three/drei";
+import helvetikerBold from "three/examples/fonts/helvetiker_bold.typeface.json";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
 type Quality = "high" | "balanced" | "lite";
 type GravityField = { active: boolean; point: THREE.Vector3 };
-type ArtifactProps = { letter: string; position: [number, number, number]; color: string; size: number; active: boolean; index: number; registry: React.MutableRefObject<Array<THREE.Vector3 | null>>; gravity: React.MutableRefObject<GravityField> };
+type ArtifactProps = { letter: string; position: [number, number, number]; color: string; size: number; active: boolean; index: number; registry: React.MutableRefObject<Array<THREE.Vector3 | null>>; gravity: React.MutableRefObject<GravityField>; shadowTexture: THREE.Texture };
 
-function Artifact({ letter, position, color, size, active, index, registry, gravity }: ArtifactProps) {
+function Artifact({ letter, position, color, size, active, index, registry, gravity, shadowTexture }: ArtifactProps) {
   const group = useRef<THREE.Group>(null);
   const velocity = useRef(new THREE.Vector3());
   const home = useMemo(() => new THREE.Vector3(...position), [position]);
-  const material = useMemo(() => new THREE.MeshStandardMaterial({ metalness: 0.72, roughness: 0.22 }), []);
-  const last = useRef(new THREE.Vector3(...position));
   const dragging = useRef(false);
   const arrival = useRef(0);
   const wasGathered = useRef(false);
+  const invalidate = useThree(state => state.invalidate);
   const [pressed, setPressed] = useState(false);
+  const [burst, setBurst] = useState(false);
+  useEffect(() => {
+    if (!burst) return;
+    const timeout = window.setTimeout(() => setBurst(false), 520);
+    return () => window.clearTimeout(timeout);
+  }, [burst]);
 
   useFrame((state, delta) => {
-    if (!group.current || !active) return;
+    if (!group.current) return;
     const dt = Math.min(delta, 0.04);
     const p = group.current.position;
+    if (!active) {
+      velocity.current.multiplyScalar(Math.pow(0.82, dt * 60));
+      const recededPosition = new THREE.Vector3(home.x, home.y, home.z - 2.8);
+      p.lerp(recededPosition, 1 - Math.exp(-dt * 4.5));
+      if (p.distanceTo(recededPosition) > 0.015) invalidate();
+      group.current.scale.setScalar(THREE.MathUtils.damp(group.current.scale.x, 0.42, 4.5, dt));
+      group.current.rotation.x = THREE.MathUtils.damp(group.current.rotation.x, 0, 4.5, dt);
+      return;
+    }
+    group.current.scale.setScalar(THREE.MathUtils.damp(group.current.scale.x, 1, 5, dt));
     registry.current[index] = p;
     if (arrival.current < 1) {
       arrival.current = Math.min(1, arrival.current + dt / 1.35);
@@ -64,7 +81,6 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
     group.current.rotation.x = THREE.MathUtils.damp(group.current.rotation.x, pressed ? 0.35 : 0, 5, dt);
     const scale = pressed ? 1.16 : 1;
     group.current.scale.setScalar(THREE.MathUtils.damp(group.current.scale.x, scale, 8, dt));
-    last.current.copy(p);
   });
 
   function start(event: ThreeEvent<PointerEvent>) {
@@ -78,66 +94,137 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
   function move(event: ThreeEvent<PointerEvent>) {
     if (!dragging.current || !group.current) return;
     event.stopPropagation();
-    group.current.position.x = THREE.MathUtils.clamp(event.point.x, -3.8, 3.8);
-    group.current.position.y = THREE.MathUtils.clamp(event.point.y, -2.2, 2.2);
-    velocity.current.set(0, 0, 0);
+    const nextX = THREE.MathUtils.clamp(event.point.x, -3.8, 3.8);
+    const nextY = THREE.MathUtils.clamp(event.point.y, -2.2, 2.2);
+    velocity.current.set((nextX - group.current.position.x) * 13, (nextY - group.current.position.y) * 13, 0);
+    group.current.position.set(nextX, nextY, group.current.position.z);
   }
   function end(event: ThreeEvent<PointerEvent>) {
     if (!dragging.current || !group.current) return;
     event.stopPropagation();
     dragging.current = false;
     setPressed(false);
-    const p = group.current.position;
-    velocity.current.set((p.x - last.current.x) * 13, (p.y - last.current.y) * 13, 0);
+    // Preserve the momentum calculated from the final pointer movement.
   }
 
   return (
     <group ref={group} position={position}>
-      <Text
-        fontSize={size}
-        letterSpacing={-0.07}
-        anchorX="center"
-        anchorY="middle"
-        color={color}
-        outlineWidth={0.012}
-        outlineColor="#a78bfa"
-        material={material}
-        onPointerOver={() => setPressed(true)}
-        onPointerOut={() => { if (!dragging.current) setPressed(false); }}
-        onPointerDown={start}
-        onClick={() => { velocity.current.set((Math.random() - 0.5) * 1.8, 1.15, 0); setPressed(true); }}
-        onPointerMove={move}
-        onPointerUp={end}
-        onPointerCancel={end}
+      <mesh position={[0, -0.72, -0.04]} scale={[1.05, 0.22, 1]}>
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial map={shadowTexture} transparent opacity={active ? 0.62 : 0.12} depthWrite={false} />
+      </mesh>
+      {burst && <Sparkles count={22} scale={1.35} size={3.5} speed={1.8} color={color} />}
+      <Text3D
+        font={helvetikerBold as never}
+        size={size}
+        height={0.16}
+        bevelEnabled
+        bevelThickness={0.028}
+        bevelSize={0.014}
+        bevelSegments={3}
+        curveSegments={10}
+        letterSpacing={-0.08}
+        position={[-size * (letter === "L" ? 0.22 : 0.33), -size * 0.34, 0]}
+        onPointerOver={active ? () => setPressed(true) : undefined}
+        onPointerOut={active ? () => { if (!dragging.current) setPressed(false); } : undefined}
+        onPointerDown={active ? start : undefined}
+        onClick={active ? () => { velocity.current.set((Math.random() - 0.5) * 1.8, 1.15, 0); setPressed(true); setBurst(true); } : undefined}
+        onPointerMove={active ? move : undefined}
+        onPointerUp={active ? end : undefined}
+        onPointerCancel={active ? end : undefined}
       >
         {letter}
-      </Text>
+        <meshStandardMaterial color={color} metalness={0.82} roughness={0.2} emissive={color} emissiveIntensity={active ? 0.08 : 0.015} transparent={!active} opacity={active ? 1 : 0.12} />
+      </Text3D>
     </group>
   );
 }
 
-function World({ quality, active }: { quality: Quality; active: boolean }) {
+function EnergyRipple({ pulse }: { pulse: number }) {
+  const mesh = useRef<THREE.Mesh>(null);
+  const startedAt = useRef(0);
+  const seen = useRef(0);
+  const { clock, invalidate } = useThree();
+  useEffect(() => {
+    if (!pulse || pulse === seen.current) return;
+    seen.current = pulse;
+    startedAt.current = clock.elapsedTime;
+    if (mesh.current) mesh.current.visible = true;
+    invalidate();
+  }, [pulse, clock, invalidate]);
+  useFrame(() => {
+    if (!mesh.current || !pulse || !mesh.current.visible) return;
+    const progress = (clock.elapsedTime - startedAt.current) / 0.9;
+    if (progress >= 1) {
+      mesh.current.visible = false;
+      return;
+    }
+    mesh.current.scale.setScalar(0.2 + progress * 3.8);
+    const material = mesh.current.material as THREE.MeshBasicMaterial;
+    material.opacity = (1 - progress) * 0.22;
+    invalidate();
+  });
+  return (
+    <mesh ref={mesh} position={[0, -1.8, -1.4]} visible={false}>
+      <torusGeometry args={[0.55, 0.012, 8, 72]} />
+      <meshBasicMaterial color="#22d3ee" transparent opacity={0.22} depthWrite={false} />
+    </mesh>
+  );
+}
+
+function World({ quality, active, section, typingPulse, scrollDepth }: { quality: Quality; active: boolean; section: string; typingPulse: number; scrollDepth: number }) {
   const ring = useRef<THREE.Group>(null);
   const gravity = useRef<GravityField>({ active: false, point: new THREE.Vector3() });
   const registry = useRef<Array<THREE.Vector3 | null>>([]);
+  const invalidate = useThree(state => state.invalidate);
+  const { gl, scene } = useThree();
+  const shadowTexture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const context = canvas.getContext("2d");
+    if (context) {
+      const gradient = context.createRadialGradient(64, 64, 3, 64, 64, 62);
+      gradient.addColorStop(0, "rgba(0,0,0,0.42)");
+      gradient.addColorStop(0.48, "rgba(0,0,0,0.16)");
+      gradient.addColorStop(1, "rgba(0,0,0,0)");
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, 128, 128);
+    }
+    return new THREE.CanvasTexture(canvas);
+  }, []);
   const lite = quality === "lite";
   const count = quality === "high" ? 1300 : quality === "balanced" ? 550 : 0;
   const letters = useMemo(() => [
     { letter: "Z", position: [-1.95, 0.05, 0] as [number, number, number], color: "#f5f3ff", size: 1.55 },
     { letter: "U", position: [-0.65, 0.05, 0] as [number, number, number], color: "#c4b5fd", size: 1.55 },
     { letter: "L", position: [0.65, 0.05, 0] as [number, number, number], color: "#a5b4fc", size: 1.55 },
-    { letter: "U", position: [1.85, 0.05, 0] as [number, number, number], color: "#67e8f9", size: 1.55 }
+    { letter: "U", position: [1.85, 0.05, 0] as [number, number, number], color: "#67e8f9", size: 1.55 },
+    { letter: "A", position: [-0.42, -1.08, 0] as [number, number, number], color: "#c4b5fd", size: 0.72 },
+    { letter: "I", position: [0.42, -1.08, 0] as [number, number, number], color: "#67e8f9", size: 0.72 }
   ], []);
   useFrame((state, delta) => {
+    const views: Record<string, [number, number, number]> = {
+      home: [0, 0, 8], chat: [0, 0.08, 8.8], projects: [-0.45, 0.12, 8.5], research: [0.45, 0.12, 8.5], create: [0, -0.18, 8.4], code: [0.55, -0.08, 8.8], settings: [-0.55, -0.08, 8.8], memory: [0, 0.18, 8.5], trust: [0, -0.12, 8.5]
+    };
+    const view = views[section] || [0, 0, 8.5];
+    const pointerStrength = quality === "lite" ? 0 : 0.16;
+    state.camera.position.x = THREE.MathUtils.damp(state.camera.position.x, view[0] + state.pointer.x * pointerStrength, 4.5, delta);
+    state.camera.position.y = THREE.MathUtils.damp(state.camera.position.y, view[1] + state.pointer.y * pointerStrength * 0.65 - scrollDepth * 0.12, 4.5, delta);
+    state.camera.position.z = THREE.MathUtils.damp(state.camera.position.z, view[2] + scrollDepth * 0.18, 4.5, delta);
+    state.camera.lookAt(0, 0, 0);
+    if (state.camera.position.distanceTo(new THREE.Vector3(view[0] + state.pointer.x * pointerStrength, view[1] + state.pointer.y * pointerStrength * 0.65 - scrollDepth * 0.12, view[2] + scrollDepth * 0.18)) > 0.002) invalidate();
     if (ring.current && active && !lite) {
       ring.current.rotation.z += delta * 0.025;
       ring.current.rotation.x = Math.sin(state.clock.elapsedTime * 0.11) * 0.08;
     }
   });
+  useEffect(() => { invalidate(); }, [section, invalidate]);
   return (
     <>
       <color attach="background" args={["#07070d"]} />
       <fog attach="fog" args={["#07070d", 8, 23]} />
+      {section === "chat" && !lite && <EnergyRipple pulse={typingPulse} />}
       <ambientLight intensity={lite ? 0.7 : 0.42} />
       <directionalLight position={[4, 5, 5]} intensity={1.8} color="#ddd6fe" />
       {!lite && <pointLight position={[-4, 1, -2]} intensity={8} color="#7c3aed" distance={12} />}
@@ -161,10 +248,11 @@ function World({ quality, active }: { quality: Quality; active: boolean }) {
           </mesh>
         </Float>}
       </group>
-      {active && letters.map((item, index) => <Artifact key={item.letter + item.position[0]} {...item} index={index} registry={registry} gravity={gravity} active={active && !lite} />)}
-      {active && !lite && <mesh
+      {!lite && letters.map((item, index) => <Artifact key={item.letter + item.position[0]} {...item} index={index} registry={registry} gravity={gravity} shadowTexture={shadowTexture} active={active} />)}
+      {!lite && <mesh
         position={[0, 0, -4]}
         onPointerDown={event => {
+          if (!active) return;
           event.stopPropagation();
           gravity.current.active = true;
           gravity.current.point.set(event.point.x, event.point.y, 0);
@@ -172,6 +260,7 @@ function World({ quality, active }: { quality: Quality; active: boolean }) {
           if (canvas instanceof HTMLCanvasElement) canvas.setPointerCapture(event.pointerId);
         }}
         onPointerMove={event => {
+          invalidate();
           if (gravity.current.active) gravity.current.point.set(event.point.x, event.point.y, 0);
         }}
         onPointerUp={event => { event.stopPropagation(); gravity.current.active = false; }}
@@ -188,7 +277,7 @@ function World({ quality, active }: { quality: Quality; active: boolean }) {
   );
 }
 
-export default function UniverseScene({ quality, active, paused, onContextLoss, onPerformanceDecline }: { quality: Quality; active: boolean; paused: boolean; onContextLoss: () => void; onPerformanceDecline: () => void }) {
+export default function UniverseScene({ quality, active, section, typingPulse, scrollDepth, paused, onContextLoss, onPerformanceDecline }: { quality: Quality; active: boolean; section: string; typingPulse: number; scrollDepth: number; paused: boolean; onContextLoss: () => void; onPerformanceDecline: () => void }) {
   return (
     <Canvas
       dpr={quality === "high" ? [1, 1.5] : [1, 1.15]}
@@ -203,7 +292,7 @@ export default function UniverseScene({ quality, active, paused, onContextLoss, 
     >
       <Suspense fallback={null}>
         <PerformanceMonitor onDecline={onPerformanceDecline} />
-        <World quality={quality} active={active} />
+        <World quality={quality} active={active} section={section} typingPulse={typingPulse} scrollDepth={scrollDepth} />
       </Suspense>
     </Canvas>
   );

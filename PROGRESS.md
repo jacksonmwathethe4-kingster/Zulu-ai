@@ -86,3 +86,35 @@ Updated: 2026-12-22
 - Provider environment audit: Cloudflare account/token variables are present; OpenAI, Anthropic and Google AI key variables are not present on the Render service. Cloudflare has not yet passed a live connection test after this release. Therefore none of those providers should be described as verified yet.
 - Node 26 CI alignment: a separate PR changes CI from Node 20 to Node 26 to match Render. The Node 26 CI run passed install, npm audit (0 vulnerabilities), Prisma generation, typecheck, lint, tests and build. Render's npm install log for the deployment reported 2 advisories despite CI Node 26 reporting 0; this discrepancy needs investigation before making a blanket production dependency-audit claim.
 - Original octopus artwork remains unmodified; it was not found in the inspected repository.
+
+## Continued implementation — Living Universe phase 2
+- Added bundled typeface JSON and extruded bevelled 3D ZULU letters with metal materials; letters remain real WebGL geometry, not CSS text.
+- Added section-specific camera destinations with a 700ms-class eased transition and subtle pointer/touch parallax. Non-home pages use demand rendering: the camera invalidates frames only while a transition is settling or pointer input changes.
+- Added drag throw momentum and short-lived particle bursts on tap; retained spring return, neighbour separation, and empty-space gravity gathering/scattering.
+- Completed workspace navigation on the chat route (the previous condition accidentally hid navigation there). Added Image Studio naming, Integrations and Settings destinations, and anchor targets within Settings.
+- Model Intelligence orbit nodes now distinguish verified (green), configured/unverified (amber), unavailable (red), and disconnected (neutral) using actual provider status.
+- Chat composer emits a content-free typing event; the 3D chat backdrop responds with a brief cyan energy ripple. No message text is passed to the scene.
+- Added minimum mobile navigation touch sizing and reduced-motion transition safeguards.
+- This phase's changes are on `continue/living-universe-phase2`; typecheck/lint/tests/build and Render deployment are pending.
+
+- Image Studio now stores the latest 12 generated images in local IndexedDB (not on the ZULU server), with a visual gallery, full-screen preview, prompt/model/date details, download and delete. If local storage fails, image generation itself still succeeds.
+- Added scroll-depth parallax for mobile/desktop while preserving demand rendering on non-home sections.
+
+- Added a runtime-generated PMREM reflection environment from Three.js RoomEnvironment; no external HDRI or network asset is required.
+- Image Studio's IndexedDB retention is enforced in the same write transaction; only the newest 12 images are retained.
+- Phase 2 CI is being rerun after fixing the bundled typeface's Drei type compatibility and unsupported Text3D anchoring props. Do not merge or deploy until the full pipeline passes.
+
+- The 3D wordmark now stays in the persistent scene across workspace sections: on chat and other portals it eases backward, scales down and dims; interactive physics is enabled only on the home observatory.
+
+- CI run 51068537320 passed all six steps (install/audit, Prisma generate, typecheck, lint, unit tests, production build) on commit a80792993e53055ecfbc97abeb779a23648020ac. This run predates the final procedural contact-shadow and demand-rendered receding-wordmark adjustments; those need a fresh run.
+
+- Expanded the hero artifact from ZULU to the complete ZULU AI wordmark, with AI as a secondary extruded line.
+- Added lightweight procedural radial contact-shadow textures; no real-time shadow maps.
+- Fixed the mobile chat layout so its composer remains above the persistent bottom navigation and dynamic keyboard viewport.
+- The More navigation sheet now closes on Escape and announces itself as a modal dialog.
+
+- CI run 51069281304 passed all six checks on commit c2138acc740f08e41c2671625e593f06150c521e, including typecheck, lint, tests and production build. The current expandable desktop rail and its motion styling were added after that run and require a fresh check.
+- Desktop navigation now expands from a 54px floating rail to a labelled 184px rail on hover or keyboard focus; mobile keeps the four-destination bar and accessible More sheet.
+
+- CI run 51069774761 passed all six gates on commit 03d434b009e3e0d515815f25060e8df48392991b; npm audit reported 0 vulnerabilities and Next production build completed. Shared first-load JS was 103 kB; route first-load totals were approximately 108–111 kB. The lazy Three.js chunk size was not separately measured.
+- Image Studio preview now also closes with Escape. That final accessibility adjustment postdates run 51069774761 and must be included in the next verification.
