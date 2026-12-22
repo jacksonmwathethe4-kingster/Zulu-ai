@@ -10,7 +10,7 @@ export default async function Workspace() {
   const modules=[
     ["Projects","BETA","Organise chats, instructions and shared context.","/workspace/projects"],
     ["Research","PREVIEW","Wikipedia-based research with source links.","/workspace/research"],
-    ["Create","NOT BUILT","Image generation workspace.",null],
+    ["Create","BETA","Generate original images with Cloudflare Workers AI.", "/workspace/create"],
     ["Code","BETA","Inspect a connected repository and generate a source-grounded implementation plan.","/workspace/code"],
     ["Memory","OPTIONAL","User-controlled facts ZULU AI may remember.","/workspace/memory"],
     ["Connect",readyProviders.length?`${readyProviders.length} READY`:"NEEDS CONFIGURATION","Configure OpenAI, Claude, Gemini and Cloudflare providers.","/workspace/settings"]
