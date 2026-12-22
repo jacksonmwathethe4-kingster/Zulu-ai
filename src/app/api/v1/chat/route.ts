@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { streamWithProvider, getProviderCatalogue, getAutoProviderCandidates, type ProviderId } from "@/lib/ai-providers";
-import { consumeRateLimit } from "@/lib/rate-limit";
+import { consumeDistributedRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 const requestSchema = z.object({
@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
-  const rate = consumeRateLimit("chat:" + user.id, 15, 60_000);
+  const rate = await consumeDistributedRateLimit("chat:" + user.id, 15, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "You have sent too many messages. Please wait a moment and try again." },
