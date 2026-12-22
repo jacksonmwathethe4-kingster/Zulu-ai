@@ -292,3 +292,15 @@ body { background: transparent; color: var(--zulu-text); }
 .zulu-chat-assistant { animation: zulu-message-enter 240ms ease-out both; }
 @keyframes zulu-message-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .zulu-thinking-indicator i { animation: none; opacity: 1; } .zulu-chat-assistant { animation: none; } }
+
+.zulu-provider-node-dot.is-verified { background: #34d399; box-shadow: 0 0 10px rgba(52,211,153,.8); }
+.zulu-provider-node-dot.is-unavailable { background: #fb7185; box-shadow: 0 0 10px rgba(251,113,133,.65); }
+.zulu-mobile-nav a,.zulu-mobile-nav button { min-height: 48px; min-width: 44px; }
+.zulu-more-sheet a { min-height: 48px; }
+@media (max-width: 600px) {
+  .zulu-quality-control { bottom: calc(82px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zulu-quality-control,.zulu-rail-link,.zulu-mobile-nav a,.zulu-module { transition: none !important; }
+  .zulu-module:hover { transform: none; }
+}
