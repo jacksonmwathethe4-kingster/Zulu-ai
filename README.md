@@ -26,4 +26,4 @@ Never commit real environment values. Registration is invite-only. No payment fe
 GET /api/v1/health reports application and database status. An unconfigured database is reported honestly.
 
 ## Status
-The GitHub connector can commit source files but cannot run Node.js commands. Build and test status remains unverified until run in a Node environment.
+GitHub Actions runs install, Prisma generation, typecheck, lint, unit tests and production build. See STATUS.md for the latest verified results. For hosted testing, follow DEPLOY.md.
