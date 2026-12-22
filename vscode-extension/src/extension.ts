@@ -1,7 +1,10 @@
 import * as vscode from "vscode";
+import { lstat, realpath, readFile, writeFile } from "node:fs/promises";
+import * as path from "node:path";
 
 type Repository = { repository: string; url: string; defaultBranch: string; files: Array<{ path: string }> };
-type Proposal = { proposalToken: string; branch: string; changes: Array<{ path: string; summary: string; original: string; proposed: string }> };
+type Change = { path: string; summary: string; original: string; proposed: string };
+type Proposal = { proposalToken: string; branch: string; changes: Change[] };
 type Applied = { branch: string; branchUrl: string; commitUrl: string; commitSha: string };
 type CheckResult = { status: string; conclusion: string | null; message?: string; run?: { url?: string; name?: string; runNumber?: number }; jobs?: Array<{ name?: string; status?: string; conclusion?: string | null; steps?: Array<{ name?: string; status?: string; conclusion?: string | null }> }> };
 
@@ -79,6 +82,7 @@ export function activate(context: vscode.ExtensionContext) {
     await context.secrets.delete("zuluAiAccessToken");
     await context.globalState.update("zuluAiProposalToken", undefined);
     await context.globalState.update("zuluAiProposalBranch", undefined);
+    await context.globalState.update("zuluAiProposalChanges", undefined);
     await context.globalState.update("zuluAiAppliedBranch", undefined);
     vscode.window.showInformationMessage("Disconnected from ZULU AI. You can revoke the token in ZULU AI settings.");
   }));
@@ -126,6 +130,7 @@ export function activate(context: vscode.ExtensionContext) {
         });
         await context.globalState.update("zuluAiProposalToken", proposal.proposalToken);
         await context.globalState.update("zuluAiProposalBranch", proposal.branch);
+        await context.globalState.update("zuluAiProposalChanges", proposal.changes);
         for (const change of proposal.changes) {
           const before = vscode.Uri.parse("zulu-preview:/" + encodeURIComponent(change.path) + "?side=before");
           const after = vscode.Uri.parse("zulu-preview:/" + encodeURIComponent(change.path) + "?side=after");
@@ -143,6 +148,98 @@ export function activate(context: vscode.ExtensionContext) {
         vscode.window.showInformationMessage("Proposal ready. Review the diff tabs before applying.");
       });
     } catch (error) { vscode.window.showErrorMessage(error instanceof Error ? error.message : "Proposal generation failed."); }
+  }));
+
+  context.subscriptions.push(vscode.commands.registerCommand("zulu.applyLocal", async () => {
+    const changes = await context.globalState.get<Change[]>("zuluAiProposalChanges");
+    if (!changes?.length) {
+      vscode.window.showWarningMessage("Generate and review a proposal first.");
+      return;
+    }
+    const folders = vscode.workspace.workspaceFolders || [];
+    if (!folders.length) {
+      vscode.window.showWarningMessage("Open a local project folder in VS Code first.");
+      return;
+    }
+    const selected = folders.length === 1
+      ? folders[0]
+      : (await vscode.window.showQuickPick(
+          folders.map(folder => ({ label: folder.name, description: folder.uri.fsPath, folder })),
+          { placeHolder: "Choose the local project folder to update" }
+        ))?.folder;
+    if (!selected) return;
+    if (selected.uri.scheme !== "file") {
+      vscode.window.showErrorMessage("Local apply currently supports folders on the local file system.");
+      return;
+    }
+
+    try {
+      const rootPath = await realpath(selected.uri.fsPath);
+      const prepared: Array<{ target: string; original: string; proposed: string; path: string }> = [];
+      for (const change of changes) {
+        const normalized = change.path.replace(/\\/g, "/");
+        const parts = normalized.split("/");
+        if (!normalized || normalized.startsWith("/") || /^[A-Za-z]:/.test(normalized) ||
+            parts.some(part => !part || part === "." || part === "..") ||
+            parts.some(part => part === ".git" || /^\.env($|\.)/i.test(part) || /^(secrets?|credentials?)$/i.test(part))) {
+          throw new Error("Blocked unsafe repository path: " + change.path);
+        }
+        const target = path.resolve(rootPath, ...parts);
+        const relative = path.relative(rootPath, target);
+        if (!relative || relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative)) {
+          throw new Error("Blocked path outside the selected workspace: " + change.path);
+        }
+        let cursor = rootPath;
+        for (const part of parts) {
+          cursor = path.join(cursor, part);
+          const info = await lstat(cursor);
+          if (info.isSymbolicLink()) throw new Error("Symbolic links are not allowed: " + change.path);
+        }
+        const info = await lstat(target);
+        if (!info.isFile()) throw new Error("Only existing regular files can be updated: " + change.path);
+        const actual = await realpath(target);
+        const actualRelative = path.relative(rootPath, actual);
+        if (actualRelative === ".." || actualRelative.startsWith(".." + path.sep) || path.isAbsolute(actualRelative)) {
+          throw new Error("Blocked file outside the selected workspace: " + change.path);
+        }
+        const current = await readFile(target, "utf8");
+        if (current !== change.original) {
+          throw new Error("Local file has changed since the proposal was generated: " + change.path + ". Generate a fresh proposal.");
+        }
+        prepared.push({ target, original: current, proposed: change.proposed, path: change.path });
+      }
+
+      const choice = await vscode.window.showWarningMessage(
+        "Apply " + prepared.length + " reviewed change(s) to the local folder " + selected.name + "? This edits local files only; it does not commit, push, or run code.",
+        { modal: true },
+        "Apply reviewed files"
+      );
+      if (choice !== "Apply reviewed files") return;
+
+      const written: typeof prepared = [];
+      try {
+        for (const file of prepared) {
+          await writeFile(file.target, file.proposed, "utf8");
+          written.push(file);
+        }
+      } catch (error) {
+        for (const file of written.reverse()) {
+          try { await writeFile(file.target, file.original, "utf8"); } catch { /* Report the original write failure below. */ }
+        }
+        throw error;
+      }
+
+      await context.workspaceState.update("zuluAiLastLocalFolder", selected.uri.fsPath);
+      output.appendLine("Applied " + prepared.length + " reviewed file change(s) to " + selected.uri.fsPath);
+      prepared.forEach(file => output.appendLine("Updated: " + file.path));
+      output.appendLine("No commands or project code were executed.");
+      output.show(true);
+      const first = await vscode.workspace.openTextDocument(vscode.Uri.file(prepared[0].target));
+      await vscode.window.showTextDocument(first);
+      vscode.window.showInformationMessage("Applied " + prepared.length + " approved change(s) to your local VS Code workspace.");
+    } catch (error) {
+      vscode.window.showErrorMessage(error instanceof Error ? error.message : "Could not apply changes to the local workspace.");
+    }
   }));
 
   context.subscriptions.push(vscode.commands.registerCommand("zulu.apply", async () => {
