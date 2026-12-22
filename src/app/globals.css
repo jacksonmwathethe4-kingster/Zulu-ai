@@ -228,3 +228,57 @@ body { background: transparent; color: var(--zulu-text); }
   background-size: 230px 210px, 310px 280px, 370px 330px, 420px 390px;
   opacity: .55;
 }
+
+/* Model Intelligence constellation */
+.zulu-model-orbit {
+  position: relative; min-height: 260px; overflow: hidden; border: 1px solid rgba(196,181,253,.13);
+  border-radius: 24px; background:
+    radial-gradient(circle at 50% 50%, rgba(91,33,245,.14), transparent 36%),
+    linear-gradient(145deg,rgba(18,16,31,.9),rgba(8,8,15,.85));
+}
+.zulu-orbit-core {
+  position: absolute; top: 50%; left: 50%; z-index: 2; display: flex; width: 88px; height: 88px;
+  transform: translate(-50%,-50%); flex-direction: column; align-items: center; justify-content: center;
+  border: 1px solid rgba(196,181,253,.38); border-radius: 28px;
+  background: radial-gradient(circle at 35% 20%,rgba(167,139,250,.32),rgba(27,19,48,.95) 65%);
+  box-shadow: 0 0 60px rgba(91,33,245,.2), inset 0 1px rgba(255,255,255,.14);
+}
+.zulu-orbit-core span { font-size: 30px; font-weight: 800; line-height: 1; color: #f5f3ff; }
+.zulu-orbit-core small { margin-top: 6px; font: 600 6px/1 ui-monospace,monospace; letter-spacing: .13em; color: #c4b5fd; }
+.zulu-orbit-track { position: absolute; top: 50%; left: 50%; width: 76%; height: 74%; border: 1px solid rgba(167,139,250,.16); border-radius: 50%; transform: translate(-50%,-50%) rotate(-13deg); }
+.zulu-orbit-track-two { width: 54%; height: 115%; transform: translate(-50%,-50%) rotate(62deg); border-color: rgba(34,211,238,.13); }
+.zulu-provider-node {
+  position: absolute; z-index: 3; display: grid; grid-template-columns: 7px 1fr; align-items: center; gap: 5px 8px;
+  min-width: 150px; padding: 9px 11px; border: 1px solid rgba(196,181,253,.16); border-radius: 13px;
+  background: rgba(10,10,18,.88); box-shadow: 0 8px 25px rgba(0,0,0,.22); color: #ddd6fe; font-size: 10px;
+}
+.zulu-provider-node small { grid-column: 2; font: 600 7px/1.2 ui-monospace,monospace; letter-spacing: .08em; color: #8f8aa6; }
+.zulu-provider-node-dot { width: 6px; height: 6px; border-radius: 50%; background: #6b667b; }
+.zulu-provider-node-dot.is-configured { background: #fbbf24; box-shadow: 0 0 9px rgba(251,191,36,.6); }
+.zulu-provider-node-0 { top: 16%; left: 6%; }
+.zulu-provider-node-1 { top: 16%; right: 6%; }
+.zulu-provider-node-2 { bottom: 16%; left: 6%; }
+.zulu-provider-node-3 { right: 6%; bottom: 16%; }
+.zulu-orbit-caption { position: absolute; right: 14px; bottom: 12px; color: #656078; font: 600 7px/1 ui-monospace,monospace; letter-spacing: .16em; }
+@keyframes zulu-orbit-drift { to { transform: translate(-50%,-50%) rotate(347deg); } }
+.zulu-orbit-track-one { animation: zulu-orbit-drift 90s linear infinite; }
+@media (max-width: 520px) {
+  .zulu-model-orbit { min-height: 320px; }
+  .zulu-provider-node { min-width: 135px; max-width: 45%; padding: 8px; font-size: 9px; }
+  .zulu-provider-node-0 { top: 10%; left: 3%; }
+  .zulu-provider-node-1 { top: 10%; right: 3%; }
+  .zulu-provider-node-2 { bottom: 10%; left: 3%; }
+  .zulu-provider-node-3 { right: 3%; bottom: 10%; }
+  .zulu-orbit-track { width: 94%; }
+}
+@media (prefers-reduced-motion: reduce) { .zulu-orbit-track-one { animation: none; } }
+
+/* Image Studio */
+.zulu-studio-shell {
+  border: 1px solid rgba(196,181,253,.2); border-radius: 26px;
+  background: radial-gradient(ellipse at 90% 0%,rgba(91,33,245,.12),transparent 45%),linear-gradient(145deg,rgba(19,17,33,.9),rgba(9,9,16,.92));
+  box-shadow: 0 20px 70px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.04);
+}
+.zulu-studio-preview { border: 1px solid rgba(196,181,253,.14); border-radius: 22px; overflow: hidden; background: radial-gradient(circle at 50% 45%,rgba(91,33,245,.14),rgba(8,8,15,.94) 70%); }
+.zulu-studio-status { display: flex; align-items: center; gap: 9px; color: #c4b5fd; font: 600 9px/1.4 ui-monospace,monospace; letter-spacing: .16em; }
+.zulu-studio-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #22d3ee; box-shadow: 0 0 10px #22d3ee; }
