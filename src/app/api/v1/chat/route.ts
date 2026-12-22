@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { streamWithProvider, getProviderCatalogue, getAutoProviderCandidates, type ProviderId } from "@/lib/ai-providers";
+import { streamWithProvider, getProviderCatalogue, getAutoProviderCandidates, type ProviderId, type ProviderUsage } from "@/lib/ai-providers";
 import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 
 export const runtime = "nodejs";
@@ -135,17 +135,22 @@ export async function POST(request: NextRequest) {
         let usedProvider = selected;
         let usedModel = model;
         let lastError: unknown = null;
+        let finalUsage: ProviderUsage = {};
+        let finalLatencyMs = 0;
         for (const candidate of providerCandidates) {
           const candidateModel = !isAutomatic && candidate.provider.id === selected.id ? model : candidate.provider.defaultModel;
           usedProvider = candidate.provider;
           usedModel = candidateModel;
           answer = "";
+          let candidateUsage: ProviderUsage = {};
+          const candidateStarted = Date.now();
           try {
             let metadataSent = false;
             for await (const token of streamWithProvider({
               providerId: candidate.provider.id as ProviderId,
               model: candidateModel,
-              messages
+              messages,
+              onUsage: usage => { candidateUsage = { ...candidateUsage, ...usage }; }
             })) {
               if (!metadataSent) {
                 controller.enqueue(encoder.encode(`data: ${JSON.stringify({ meta: {
@@ -161,6 +166,8 @@ export async function POST(request: NextRequest) {
             }
             if (!answer.trim()) throw new Error("The selected model returned no readable answer.");
             completed = true;
+            finalUsage = candidateUsage;
+            finalLatencyMs = Date.now() - candidateStarted;
             break;
           } catch (error) {
             lastError = error;
@@ -169,6 +176,19 @@ export async function POST(request: NextRequest) {
           }
         }
         if (!completed) throw lastError instanceof Error ? lastError : new Error("No approved automatic provider could complete the request.");
+        if ([finalUsage.inputTokens, finalUsage.outputTokens, finalUsage.totalTokens].some(value => Number.isInteger(value) && (value as number) >= 0)) {
+          await db.aiUsageEvent.create({
+            data: {
+              ownerId: user.id,
+              providerId: usedProvider.id,
+              model: usedModel,
+              inputTokens: Number.isInteger(finalUsage.inputTokens) ? finalUsage.inputTokens : null,
+              outputTokens: Number.isInteger(finalUsage.outputTokens) ? finalUsage.outputTokens : null,
+              totalTokens: Number.isInteger(finalUsage.totalTokens) ? finalUsage.totalTokens : null,
+              latencyMs: finalLatencyMs
+            }
+          }).catch(() => undefined);
+        }
         await db.message.create({
           data: { conversationId: conversation.id, role: "assistant", content: answer, model: `${usedProvider.id}:${usedModel}` }
         });
