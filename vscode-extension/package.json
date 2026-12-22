@@ -1,8 +1,8 @@
 {
   "name": "zulu-ai-companion",
-  "displayName": "ZULU AI Companion",
-  "description": "Connect VS Code to the ZULU AI repository coding agent.",
-  "version": "0.1.0",
+  "displayName": "ZULU AI",
+  "description": "Use ZULU AI for reviewed coding plans, proposed changes and approved local or GitHub edits in Visual Studio Code.",
+  "version": "0.1.1",
   "publisher": "jacksonmwathethe4",
   "engines": {
     "vscode": "^1.98.0"

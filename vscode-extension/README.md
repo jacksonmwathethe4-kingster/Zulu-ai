@@ -33,6 +33,15 @@ The token is stored in VS Code SecretStorage. It expires after 90 days and can b
 - The extension never runs terminal commands or repository code. Local edits are not automatically committed or pushed.
 - Review generated changes and GitHub checks before using the branch.
 
+## Install a packaged release
+
+1. Download the `zulu-ai-vscode-extension` artifact from the successful **ZULU AI VS Code Extension** GitHub Actions run.
+2. Extract the downloaded ZIP and locate the `.vsix` file.
+3. In VS Code, open Extensions → `…` → **Install from VSIX…** and select the file.
+4. Reload VS Code, run **ZULU AI: Connect**, and follow the connection steps above.
+
+The extension is a companion to the hosted ZULU AI service; it does not bundle AI provider keys. Use the same ZULU AI account and keep the token private.
+
 ## Build
 
 From this directory:
