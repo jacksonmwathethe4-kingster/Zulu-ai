@@ -2,14 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { streamWithProvider, getProviderCatalogue, resolveProvider, type ProviderId } from "@/lib/ai-providers";
+import { streamWithProvider, getProviderCatalogue, resolveProvider, routeTask, type ProviderId } from "@/lib/ai-providers";
 
 export const runtime = "nodejs";
 const requestSchema = z.object({
   message: z.string().trim().min(1).max(12000),
   conversationId: z.string().min(1).optional(),
   projectId: z.string().min(1).optional(),
-  providerId: z.enum(["cloudflare", "openai", "anthropic", "google"]).optional(),
+  providerId: z.enum(["auto", "cloudflare", "openai", "anthropic", "google"]).optional(),
   modelId: z.string().min(1).optional()
 });
 const systemPrompt = `You are ZULU AI, a capable, thoughtful AI assistant.
@@ -46,11 +46,18 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Enter a valid message and model selection." }, { status: 400 });
 
   const catalogue = getProviderCatalogue();
-  const selected = parsed.data.providerId
+  const automatic = !parsed.data.providerId || parsed.data.providerId === "auto"
+    ? routeTask(parsed.data.message)
+    : null;
+  const selected = automatic?.provider || (parsed.data.providerId && parsed.data.providerId !== "auto"
     ? catalogue.find(item => item.id === parsed.data.providerId)
-    : resolveProvider();
+    : resolveProvider());
   if (!selected || !selected.configured) {
-    return NextResponse.json({ error: "That provider is not configured yet. Add its server-side key in Render Environment first." }, { status: 503 });
+    return NextResponse.json({
+      error: parsed.data.providerId === "auto" || !parsed.data.providerId
+        ? "Automatic routing has no eligible configured provider. Cloudflare is the default free auto-route; other providers must be explicitly allow-listed by the server operator."
+        : "That provider is not configured yet. Add its server-side key in Render Environment first."
+    }, { status: 503 });
   }
   const model = parsed.data.modelId || selected.defaultModel;
   if (!selected.models.some(item => item.id === model) && model !== selected.defaultModel) {
@@ -142,7 +149,8 @@ export async function POST(request: NextRequest) {
       "Connection": "keep-alive",
       "X-Conversation-Id": conversation.id,
       "X-Zulu-Provider": selected.id,
-      "X-Zulu-Model": model
+      "X-Zulu-Model": model,
+      "X-Zulu-Route": automatic?.taskType || "manual"
     }
   });
 }
