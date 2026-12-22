@@ -14,14 +14,26 @@ export async function GET() {
   if (!rate.allowed) return NextResponse.json({ error: "Please wait before refreshing the Trust Panel." }, { status: 429 });
 
   const databaseStarted = Date.now();
-  const [databaseResult, account, github, verifications] = await Promise.all([
+  const usageSince = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const [databaseResult, account, github, verifications, usageSummary, recentUsage] = await Promise.all([
     db.$queryRaw<Array<{ ok: number }>>`SELECT 1 AS ok`.then(() => ({ status: "connected" as const, latencyMs: Date.now() - databaseStarted })).catch(() => ({ status: "unavailable" as const, latencyMs: Date.now() - databaseStarted })),
     db.user.findUnique({ where: { id: user.id }, select: { memoryEnabled: true } }),
     db.gitHubConnection.findUnique({
       where: { ownerId: user.id },
       select: { login: true, selectedRepoFullName: true, selectedRepoDefaultBranch: true, updatedAt: true }
     }),
-    db.providerVerification.findMany({ select: { providerId: true, status: true, verifiedAt: true, lastCheckedAt: true, latencyMs: true, model: true } })
+    db.providerVerification.findMany({ select: { providerId: true, status: true, verifiedAt: true, lastCheckedAt: true, latencyMs: true, model: true } }),
+    db.aiUsageEvent.aggregate({
+      where: { ownerId: user.id, createdAt: { gte: usageSince } },
+      _count: { _all: true },
+      _sum: { inputTokens: true, outputTokens: true, totalTokens: true }
+    }),
+    db.aiUsageEvent.findMany({
+      where: { ownerId: user.id, createdAt: { gte: usageSince } },
+      orderBy: { createdAt: "desc" },
+      take: 8,
+      select: { providerId: true, model: true, inputTokens: true, outputTokens: true, totalTokens: true, latencyMs: true, createdAt: true }
+    })
   ]);
 
   const providers = getProviderCatalogue().map(provider => ({
@@ -42,6 +54,14 @@ export async function GET() {
     database: databaseResult.status,
     databaseLatencyMs: databaseResult.latencyMs,
     memoryEnabled: Boolean(account?.memoryEnabled),
+    usage: {
+      windowDays: 30,
+      requests: usageSummary._count._all,
+      inputTokens: usageSummary._sum.inputTokens,
+      outputTokens: usageSummary._sum.outputTokens,
+      totalTokens: usageSummary._sum.totalTokens,
+      recent: recentUsage
+    },
     github: github ? {
       connected: true,
       login: github.login,
