@@ -22,12 +22,12 @@ const definitions: Record<ProviderId, { name: string; key: string; defaultModel:
   openai: {
     name: "OpenAI",
     key: "OPENAI_API_KEY",
-    defaultModel: "gpt-4.1-mini",
+    defaultModel: "gpt-6-luna",
     models: [
-      { id: "gpt-4.1-mini", label: "GPT-4.1 mini · fast" },
-      { id: "gpt-4.1", label: "GPT-4.1 · advanced" },
-      { id: "gpt-4o-mini", label: "GPT-4o mini · economical" },
-      { id: "gpt-4o", label: "GPT-4o · multimodal" }
+      { id: "gpt-6-luna", label: "GPT-6 Luna · efficient" },
+      { id: "gpt-6.1-terra", label: "GPT-6.1 Terra · fast reasoning" },
+      { id: "gpt-6.2-sol", label: "GPT-6.2 Sol · balanced" },
+      { id: "gpt-6.3-astra", label: "GPT-6.3 Astra · flagship" }
     ]
   },
   anthropic: {
@@ -119,30 +119,47 @@ export async function generateWithProvider(input: {
 }): Promise<string> {
   const { providerId, model, messages } = input;
   let response: Response;
-  if (providerId === "cloudflare" || providerId === "openai") {
-    const cloudflare = providerId === "cloudflare";
-    const key = cloudflare ? process.env.CLOUDFLARE_API_TOKEN : process.env.OPENAI_API_KEY;
-    const base = cloudflare
-      ? `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/v1`
-      : "https://api.openai.com/v1";
-    if (!key) throw new Error("This provider is not configured on the server.");
-    response = await fetch(`${base}/chat/completions`, {
+  if (providerId === "openai") {
+    const key = process.env.OPENAI_API_KEY;
+    if (!key) throw new Error("OpenAI is not configured on the server.");
+    response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify({
-        model, messages, stream: false, max_completion_tokens: 2048,
-        ...(cloudflare ? { chat_template_kwargs: { enable_thinking: false } } : {})
-      }),
+      body: JSON.stringify({ model, input: messages, stream: false, max_output_tokens: 2048 }),
       signal: AbortSignal.timeout(90000)
     });
     if (!response.ok) {
-      const detail = await response.json().catch(() => ({})) as { error?: { message?: string; code?: string; type?: string } };
+      const detail = await response.json().catch(() => ({})) as { error?: { message?: string; code?: string } };
       const reason = detail.error?.message || detail.error?.code || `HTTP ${response.status}`;
-      throw new Error(`${cloudflare ? "Cloudflare" : "OpenAI"} request failed (${reason}). Check the API key, model access and account quota.`);
+      throw new Error(`OpenAI request failed (${reason}). Check the API key, model access and account quota.`);
+    }
+    const data = await response.json();
+    const text = typeof data.output_text === "string" ? data.output_text : (data.output || [])
+      .flatMap((item: { content?: Array<{ type?: string; text?: string }> }) => item.content || [])
+      .filter((part: { type?: string }) => part.type === "output_text")
+      .map((part: { text?: string }) => part.text || "").join("");
+    if (!text.trim()) throw new Error("OpenAI returned no readable text.");
+    return text.trim();
+  }
+
+  if (providerId === "cloudflare") {
+    const key = process.env.CLOUDFLARE_API_TOKEN;
+    const base = `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/v1`;
+    if (!key || !process.env.CLOUDFLARE_ACCOUNT_ID) throw new Error("Cloudflare is not configured on the server.");
+    response = await fetch(`${base}/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ model, messages, stream: false, max_completion_tokens: 2048, chat_template_kwargs: { enable_thinking: false } }),
+      signal: AbortSignal.timeout(90000)
+    });
+    if (!response.ok) {
+      const detail = await response.json().catch(() => ({})) as { error?: { message?: string; code?: string } };
+      const reason = detail.error?.message || detail.error?.code || `HTTP ${response.status}`;
+      throw new Error(`Cloudflare request failed (${reason}). Check its key, model access and account quota.`);
     }
     const data = await response.json();
     const text = data.choices?.[0]?.message?.content;
-    if (typeof text !== "string" || !text.trim()) throw new Error("The model returned no readable text.");
+    if (typeof text !== "string" || !text.trim()) throw new Error("Cloudflare returned no readable text.");
     return text.trim();
   }
 
@@ -245,25 +262,42 @@ export async function* streamWithProvider(input: {
 }): AsyncGenerator<string> {
   const { providerId, model, messages, onUsage } = input;
   let response: Response;
-  if (providerId === "cloudflare" || providerId === "openai") {
-    const cloudflare = providerId === "cloudflare";
-    const key = cloudflare ? process.env.CLOUDFLARE_API_TOKEN : process.env.OPENAI_API_KEY;
-    const base = cloudflare
-      ? `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/v1`
-      : "https://api.openai.com/v1";
-    if (!key) throw new Error("This provider is not configured on the server.");
-    response = await fetch(`${base}/chat/completions`, {
+  if (providerId === "openai") {
+    const key = process.env.OPENAI_API_KEY;
+    if (!key) throw new Error("OpenAI is not configured on the server.");
+    response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify({
-        model, messages, stream: true, max_completion_tokens: 2048,
-        ...(!cloudflare ? { stream_options: { include_usage: true } } : {}),
-        ...(cloudflare ? { chat_template_kwargs: { enable_thinking: false } } : {})
-      }),
+      body: JSON.stringify({ model, input: messages, stream: true, max_output_tokens: 2048 }),
       signal: AbortSignal.timeout(90000)
     });
     yield* readSse(response, payload => {
-      const data = payload as { choices?: Array<{ delta?: { content?: string | Array<{ type?: string; text?: string }> } }> };
+      const data = payload as { type?: string; delta?: string; error?: { message?: string }; response?: { error?: { message?: string }; usage?: { input_tokens?: number; output_tokens?: number; total_tokens?: number } } };
+      if (data.type === "error" || data.type === "response.failed") {
+        throw new Error(data.error?.message || data.response?.error?.message || "OpenAI response failed. Check the API key, model and account quota.");
+      }
+      if (data.type === "response.output_text.delta" && typeof data.delta === "string") return data.delta;
+      return null;
+    }, payload => {
+      const data = payload as { type?: string; response?: { usage?: { input_tokens?: number; output_tokens?: number; total_tokens?: number } } };
+      const usage = data.type === "response.completed" ? data.response?.usage : undefined;
+      if (usage) onUsage?.({ inputTokens: usage.input_tokens, outputTokens: usage.output_tokens, totalTokens: usage.total_tokens });
+    });
+    return;
+  }
+
+  if (providerId === "cloudflare") {
+    const key = process.env.CLOUDFLARE_API_TOKEN;
+    const base = `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/v1`;
+    if (!key || !process.env.CLOUDFLARE_ACCOUNT_ID) throw new Error("Cloudflare is not configured on the server.");
+    response = await fetch(`${base}/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ model, messages, stream: true, max_completion_tokens: 2048, chat_template_kwargs: { enable_thinking: false } }),
+      signal: AbortSignal.timeout(90000)
+    });
+    yield* readSse(response, payload => {
+      const data = payload as { choices?: Array<{ delta?: { content?: string | Array<{ text?: string }> } }> };
       const content = data.choices?.[0]?.delta?.content;
       if (typeof content === "string") return content;
       if (Array.isArray(content)) return content.map(part => part.text || "").join("");
