@@ -172,7 +172,8 @@ export async function generateWithProvider(input: {
   if (providerId === "anthropic") {
     const key = process.env.ANTHROPIC_API_KEY;
     if (!key) throw new Error("Anthropic is not configured on the server.");
-    const system = messages.find(message => message.role === "system")?.content || "";
+    const systemMessage = messages.find(message => message.role === "system");
+    const system = typeof systemMessage?.content === "string" ? systemMessage.content : "";
     const conversation = messages.filter(message => message.role !== "system").map(message => ({
       role: message.role === "assistant" ? "assistant" : "user",
       content: typeof message.content === "string" ? message.content : message.content.map(part => {
@@ -203,7 +204,8 @@ export async function generateWithProvider(input: {
 
   const key = process.env.GOOGLE_AI_API_KEY;
   if (!key) throw new Error("Google Gemini is not configured on the server.");
-  const system = messages.find(message => message.role === "system")?.content || "";
+  const systemMessage = messages.find(message => message.role === "system");
+  const system = typeof systemMessage?.content === "string" ? systemMessage.content : "";
   const contents = messages.filter(message => message.role !== "system").map(message => ({
     role: message.role === "assistant" ? "model" : "user",
     parts: typeof message.content === "string" ? [{ text: message.content }] : message.content.map(part =>
