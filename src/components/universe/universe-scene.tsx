@@ -9,9 +9,9 @@ import * as THREE from "three";
 
 type Quality = "high" | "balanced" | "lite";
 type GravityField = { active: boolean; point: THREE.Vector3 };
-type ArtifactProps = { letter: string; position: [number, number, number]; color: string; size: number; active: boolean; index: number; registry: React.MutableRefObject<Array<THREE.Vector3 | null>>; gravity: React.MutableRefObject<GravityField> };
+type ArtifactProps = { letter: string; position: [number, number, number]; color: string; size: number; active: boolean; index: number; registry: React.MutableRefObject<Array<THREE.Vector3 | null>>; gravity: React.MutableRefObject<GravityField>; shadowTexture: THREE.Texture };
 
-function Artifact({ letter, position, color, size, active, index, registry, gravity }: ArtifactProps) {
+function Artifact({ letter, position, color, size, active, index, registry, gravity, shadowTexture }: ArtifactProps) {
   const group = useRef<THREE.Group>(null);
   const velocity = useRef(new THREE.Vector3());
   const home = useMemo(() => new THREE.Vector3(...position), [position]);
@@ -108,6 +108,10 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
 
   return (
     <group ref={group} position={position}>
+      <mesh position={[0, -0.72, -0.04]} scale={[1.05, 0.22, 1]}>
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial map={shadowTexture} transparent opacity={active ? 0.62 : 0.12} depthWrite={false} />
+      </mesh>
       {burst && <Sparkles count={22} scale={1.35} size={3.5} speed={1.8} color={color} />}
       <Text3D
         font={helvetikerBold as never}
@@ -173,6 +177,21 @@ function World({ quality, active, section, typingPulse, scrollDepth }: { quality
   const registry = useRef<Array<THREE.Vector3 | null>>([]);
   const invalidate = useThree(state => state.invalidate);
   const { gl, scene } = useThree();
+  const shadowTexture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const context = canvas.getContext("2d");
+    if (context) {
+      const gradient = context.createRadialGradient(64, 64, 3, 64, 64, 62);
+      gradient.addColorStop(0, "rgba(0,0,0,0.42)");
+      gradient.addColorStop(0.48, "rgba(0,0,0,0.16)");
+      gradient.addColorStop(1, "rgba(0,0,0,0)");
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, 128, 128);
+    }
+    return new THREE.CanvasTexture(canvas);
+  }, []);
   const lite = quality === "lite";
   const count = quality === "high" ? 1300 : quality === "balanced" ? 550 : 0;
   const letters = useMemo(() => [
@@ -226,7 +245,7 @@ function World({ quality, active, section, typingPulse, scrollDepth }: { quality
           </mesh>
         </Float>}
       </group>
-      {!lite && letters.map((item, index) => <Artifact key={item.letter + item.position[0]} {...item} index={index} registry={registry} gravity={gravity} active={active} />)}
+      {!lite && letters.map((item, index) => <Artifact key={item.letter + item.position[0]} {...item} index={index} registry={registry} gravity={gravity} shadowTexture={shadowTexture} active={active} />)}
       {!lite && <mesh
         position={[0, 0, -4]}
         onPointerDown={event => {
