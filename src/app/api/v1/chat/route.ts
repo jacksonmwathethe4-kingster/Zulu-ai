@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { streamWithProvider, getProviderCatalogue, getAutoProviderCandidates, type ProviderId } from "@/lib/ai-providers";
-import { consumeDistributedRateLimit } from "@/lib/rate-limit";
+import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 
 export const runtime = "nodejs";
 const requestSchema = z.object({
