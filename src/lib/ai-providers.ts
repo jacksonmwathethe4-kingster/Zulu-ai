@@ -25,16 +25,19 @@ const definitions: Record<ProviderId, { name: string; key: string; defaultModel:
     defaultModel: "gpt-6-luna",
     models: [
       { id: "gpt-6-luna", label: "GPT-6 Luna · efficient" },
-      { id: "gpt-6.2-sol", label: "GPT-6.2 Sol · advanced" }
+      { id: "gpt-6.2-sol", label: "GPT-6.2 Sol · advanced" },
+      { id: "gpt-6.3-astra", label: "GPT-6.3 Astra · flagship" }
     ]
   },
   anthropic: {
     name: "Anthropic",
     key: "ANTHROPIC_API_KEY",
-    defaultModel: "claude-haiku-5-5",
+    defaultModel: "claude-sonnet-5-5",
     models: [
       { id: "claude-haiku-5-5", label: "Claude Haiku 5.5 · efficient" },
-      { id: "claude-sonnet-5-6", label: "Claude Sonnet 5.6 · advanced" }
+      { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5 · advanced" },
+      { id: "claude-opus-5-5", label: "Claude Opus 5.5 · flagship" },
+      { id: "claude-fable-5-2", label: "Claude Fable 5.2 · deep reasoning" }
     ]
   },
   google: {
@@ -43,7 +46,9 @@ const definitions: Record<ProviderId, { name: string; key: string; defaultModel:
     defaultModel: "gemini-3.5-flash-lite",
     models: [
       { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite · efficient" },
-      { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash · advanced" }
+      { id: "gemini-3.5-flash", label: "Gemini 3.5 Flash · balanced" },
+      { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash · advanced" },
+      { id: "gemini-4-argon", label: "Gemini 4 Argon · flagship" }
     ]
   }
 };
