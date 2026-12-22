@@ -219,7 +219,7 @@ export default function ChatPage() {
   );
 
   return (
-    <main className="zulu-chat-shell relative flex min-h-[100svh] w-full flex-col overflow-hidden">
+    <main className="zulu-chat-shell zulu-world-chat relative flex min-h-[100svh] w-full flex-col overflow-hidden">
       <header className="zulu-chat-header relative z-20 flex min-h-[68px] shrink-0 items-center justify-between gap-3 border-b border-white/[.07] px-4 sm:px-7">
         <div className="flex min-w-0 items-center gap-3">
           <Link href="/workspace" className="flex shrink-0 items-center gap-2 text-base font-semibold tracking-[-.04em] text-zinc-100"><span className="zulu-brand-glyph">Z</span><span>ZULU <span className="text-violet-300">AI</span></span></Link>
