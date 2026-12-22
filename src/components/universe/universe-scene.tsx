@@ -19,6 +19,12 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
   const arrival = useRef(0);
   const wasGathered = useRef(false);
   const [pressed, setPressed] = useState(false);
+  const [burst, setBurst] = useState(false);
+  useEffect(() => {
+    if (!burst) return;
+    const timeout = window.setTimeout(() => setBurst(false), 520);
+    return () => window.clearTimeout(timeout);
+  }, [burst]);
 
   useFrame((state, delta) => {
     if (!group.current || !active) return;
@@ -78,17 +84,16 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
   function move(event: ThreeEvent<PointerEvent>) {
     if (!dragging.current || !group.current) return;
     event.stopPropagation();
-    group.current.position.x = THREE.MathUtils.clamp(event.point.x, -3.8, 3.8);
-    group.current.position.y = THREE.MathUtils.clamp(event.point.y, -2.2, 2.2);
-    velocity.current.set(0, 0, 0);
+    const nextX = THREE.MathUtils.clamp(event.point.x, -3.8, 3.8);
+    const nextY = THREE.MathUtils.clamp(event.point.y, -2.2, 2.2);
+    velocity.current.set((nextX - group.current.position.x) * 13, (nextY - group.current.position.y) * 13, 0);\n    group.current.position.set(nextX, nextY, group.current.position.z);
   }
   function end(event: ThreeEvent<PointerEvent>) {
     if (!dragging.current || !group.current) return;
     event.stopPropagation();
     dragging.current = false;
     setPressed(false);
-    const p = group.current.position;
-    velocity.current.set((p.x - last.current.x) * 13, (p.y - last.current.y) * 13, 0);
+    // Preserve the momentum calculated from the final pointer movement.
   }
 
   return (
@@ -108,7 +113,7 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
         onPointerOver={() => setPressed(true)}
         onPointerOut={() => { if (!dragging.current) setPressed(false); }}
         onPointerDown={start}
-        onClick={() => { velocity.current.set((Math.random() - 0.5) * 1.8, 1.15, 0); setPressed(true); }}
+        onClick={() => { velocity.current.set((Math.random() - 0.5) * 1.8, 1.15, 0); setPressed(true); setBurst(true); }}
         onPointerMove={move}
         onPointerUp={end}
         onPointerCancel={end}
