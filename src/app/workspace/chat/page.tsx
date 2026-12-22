@@ -104,6 +104,7 @@ export default function ChatPage() {
             if (payload && payload !== "[DONE]") {
               try {
                 const data = JSON.parse(payload);
+                if (typeof data.error === "string") throw new Error(data.error);
                 const delta = data.choices?.[0]?.delta?.content;
                 if (typeof delta === "string") {
                   answer += delta;
