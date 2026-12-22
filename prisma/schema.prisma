@@ -138,6 +138,10 @@ model AiUsageEvent {
   outputTokens Int?
   totalTokens  Int?
   latencyMs    Int
+  estimatedCostUsd Decimal? @db.Decimal(14, 8)
+  fallbackFrom String?
+  toolsUsed    String[] @default([])
+  sourcesCount Int @default(0)
   createdAt    DateTime @default(now())
   owner        User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   @@index([ownerId, createdAt])
