@@ -75,6 +75,14 @@ export function activate(context: vscode.ExtensionContext) {
     }
   }));
 
+  context.subscriptions.push(vscode.commands.registerCommand("zulu.disconnect", async () => {
+    await context.secrets.delete("zuluAiAccessToken");
+    await context.globalState.update("zuluAiProposalToken", undefined);
+    await context.globalState.update("zuluAiProposalBranch", undefined);
+    await context.globalState.update("zuluAiAppliedBranch", undefined);
+    vscode.window.showInformationMessage("Disconnected from ZULU AI. You can revoke the token in ZULU AI settings.");
+  }));
+
   context.subscriptions.push(vscode.commands.registerCommand("zulu.inspectRepository", async () => {
     try {
       const repo = await request<Repository>(context, "/api/v1/agent/repository");
