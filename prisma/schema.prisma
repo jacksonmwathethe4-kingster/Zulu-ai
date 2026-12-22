@@ -18,6 +18,7 @@ model User {
   conversations Conversation[]
   memories      MemoryItem[]
   githubConnection GitHubConnection?
+  personalAccessTokens PersonalAccessToken[]
   memoryEnabled Boolean        @default(false)
 }
 model Project {
@@ -85,4 +86,19 @@ model GitHubConnection {
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
   owner                 User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+}
+
+model PersonalAccessToken {
+  id         String    @id @default(cuid())
+  ownerId    String
+  name       String
+  tokenHash  String    @unique
+  tokenPrefix String
+  lastUsedAt DateTime?
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  owner      User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  @@index([ownerId, createdAt])
+  @@index([ownerId, revokedAt])
 }
