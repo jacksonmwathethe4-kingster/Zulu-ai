@@ -22,28 +22,28 @@ const definitions: Record<ProviderId, { name: string; key: string; defaultModel:
   openai: {
     name: "OpenAI",
     key: "OPENAI_API_KEY",
-    defaultModel: "gpt-4.1-mini",
+    defaultModel: "gpt-6-luna",
     models: [
-      { id: "gpt-4.1-mini", label: "GPT-4.1 mini" },
-      { id: "gpt-4.1", label: "GPT-4.1" }
+      { id: "gpt-6-luna", label: "GPT-6 Luna · efficient" },
+      { id: "gpt-6.2-sol", label: "GPT-6.2 Sol · advanced" }
     ]
   },
   anthropic: {
     name: "Anthropic",
     key: "ANTHROPIC_API_KEY",
-    defaultModel: "claude-sonnet-4-5",
+    defaultModel: "claude-haiku-5-5",
     models: [
-      { id: "claude-sonnet-4-5", label: "Claude Sonnet 4.5" },
-      { id: "claude-haiku-4-5", label: "Claude Haiku 4.5" }
+      { id: "claude-haiku-5-5", label: "Claude Haiku 5.5 · efficient" },
+      { id: "claude-sonnet-5-6", label: "Claude Sonnet 5.6 · advanced" }
     ]
   },
   google: {
     name: "Google Gemini",
     key: "GOOGLE_AI_API_KEY",
-    defaultModel: "gemini-2.5-flash",
+    defaultModel: "gemini-3.5-flash-lite",
     models: [
-      { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash" },
-      { id: "gemini-2.5-pro", label: "Gemini 2.5 Pro" }
+      { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite · efficient" },
+      { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash · advanced" }
     ]
   }
 };
