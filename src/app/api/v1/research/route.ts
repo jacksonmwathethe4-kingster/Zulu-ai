@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
     for (const work of works) {
       const title = cleanText(work.title?.[0], 240);
       if (!title) continue;
-      const authors = (work.author || []).slice(0, 4).map((author: any) =>
+      const authors = (work.author || []).slice(0, 4).map((author: { given?: string; family?: string }) =>
         [author.given, author.family].filter(Boolean).join(" ")
       ).filter(Boolean);
       const dateParts = work["published-print"]?.["date-parts"]?.[0]
@@ -119,7 +119,7 @@ export async function POST(request: NextRequest) {
     for (const work of works) {
       const title = cleanText(work.title, 240);
       if (!title) continue;
-      const authors = (work.authorships || []).slice(0, 4).map((item: any) =>
+      const authors = (work.authorships || []).slice(0, 4).map((item: { author?: { display_name?: string } }) =>
         cleanText(item.author?.display_name, 100)
       ).filter(Boolean);
       const doi = typeof work.doi === "string" ? work.doi.replace(/^https:\/\/doi.org\//, "") : undefined;
