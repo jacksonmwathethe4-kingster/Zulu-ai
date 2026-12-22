@@ -76,9 +76,28 @@ jobs:
             <foreground android:drawable="@drawable/ic_launcher_foreground" />
           </adaptive-icon>
           XML
+      - name: Add a resilient Maven Central mirror
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          for name in ("android/settings.gradle", "android/build.gradle"):
+              path = Path(name)
+              if path.exists():
+                  source = path.read_text()
+                  source = source.replace(
+                      "mavenCentral()",
+                      'maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }; mavenCentral()'
+                  )
+                  path.write_text(source)
+          PY
       - name: Build installable debug APK
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew assembleDebug --no-daemon --max-workers=2 && exit 0
+            if [ "$attempt" -lt 3 ]; then sleep 25; fi
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: zulu-ai-android-apk
