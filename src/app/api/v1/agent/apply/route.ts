@@ -42,7 +42,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "The base branch changed since this preview. Nothing was written. Generate a fresh proposal." }, { status: 409 });
     }
 
-    const baseCommit = await githubRequest(token, repoPath + "/git/commits/" + proposal.baseSha) as CommitResponse;\n    const baseTreeSha = baseCommit.tree?.sha;\n    if (!baseTreeSha) throw new Error("GitHub did not return the base tree.");\n\n    const entries: Array<{ path: string; mode: "100644"; type: "blob"; sha: string }> = [];
+    const baseCommit = await githubRequest(token, repoPath + "/git/commits/" + proposal.baseSha) as CommitResponse;
+    const baseTreeSha = baseCommit.tree?.sha;
+    if (!baseTreeSha) throw new Error("GitHub did not return the base tree.");
+
+    const entries: Array<{ path: string; mode: "100644"; type: "blob"; sha: string }> = [];
     for (const change of proposal.changes) {
       const blob = await githubRequest(token, repoPath + "/git/blobs", {
         method: "POST",
