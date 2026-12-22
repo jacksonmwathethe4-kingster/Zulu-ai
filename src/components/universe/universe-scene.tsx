@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas, ThreeEvent, useFrame, useThree } from "@react-three/fiber";
-import { Float, PerformanceMonitor, RoundedBox, Sparkles, Stars, Text3D } from "@react-three/drei";
+import { Float, PerformanceMonitor, RoundedBox, Sparkles, Stars, Text, Text3D } from "@react-three/drei";
 import helvetikerBold from "three/examples/fonts/helvetiker_bold.typeface.json";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -9,6 +9,13 @@ import * as THREE from "three";
 
 type Quality = "high" | "balanced" | "lite";
 type GravityField = { active: boolean; point: THREE.Vector3 };
+type PortalDestination = { id: string; label: string; href: string; color: string; index: string };
+const portalDestinations: PortalDestination[] = [
+  { id: "chat", label: "CHAT", href: "/workspace/chat", color: "#a78bfa", index: "01" },
+  { id: "research", label: "RESEARCH", href: "/workspace/research", color: "#67e8f9", index: "02" },
+  { id: "create", label: "IMAGE STUDIO", href: "/workspace/create", color: "#c4b5fd", index: "03" },
+  { id: "code", label: "CODING AGENT", href: "/workspace/code", color: "#60a5fa", index: "04" }
+];
 type ArtifactProps = { letter: string; position: [number, number, number]; color: string; size: number; active: boolean; index: number; registry: React.MutableRefObject<Array<THREE.Vector3 | null>>; gravity: React.MutableRefObject<GravityField>; shadowTexture: THREE.Texture; skipIntro: boolean };
 
 function Artifact({ letter, position, color, size, active, index, registry, gravity, shadowTexture, skipIntro }: ArtifactProps) {
@@ -144,6 +151,82 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
   );
 }
 
+
+function PortalNode({ destination, position, selected, onNavigate }: { destination: PortalDestination; position: [number, number, number]; selected: boolean; onNavigate: (href: string) => void }) {
+  const group = useRef<THREE.Group>(null);
+  const halo = useRef<THREE.Mesh>(null);
+  const [hovered, setHovered] = useState(false);
+  useEffect(() => () => { document.body.style.cursor = ""; }, []);
+  useFrame((_, delta) => {
+    if (!group.current) return;
+    const target = hovered ? 1.14 : selected ? 1.06 : 1;
+    group.current.scale.setScalar(THREE.MathUtils.damp(group.current.scale.x, target, 7, delta));
+    group.current.rotation.z += delta * (hovered ? 0.16 : 0.035);
+    if (halo.current) halo.current.rotation.z -= delta * 0.08;
+  });
+  return (
+    <group
+      ref={group}
+      position={position}
+      onClick={event => { event.stopPropagation(); onNavigate(destination.href); }}
+      onPointerOver={event => { event.stopPropagation(); setHovered(true); document.body.style.cursor = "pointer"; }}
+      onPointerOut={event => { event.stopPropagation(); setHovered(false); document.body.style.cursor = ""; }}
+    >
+      <mesh ref={halo}>
+        <torusGeometry args={[0.53, 0.012, 6, 64]} />
+        <meshBasicMaterial color={destination.color} transparent opacity={hovered || selected ? 0.72 : 0.28} />
+      </mesh>
+      <mesh>
+        <torusGeometry args={[0.39, 0.035, 10, 64]} />
+        <meshBasicMaterial color={destination.color} transparent opacity={hovered || selected ? 0.95 : 0.66} />
+      </mesh>
+      <mesh>
+        <circleGeometry args={[0.34, 48]} />
+        <meshBasicMaterial color={destination.color} transparent opacity={hovered ? 0.2 : selected ? 0.14 : 0.07} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[0, 0, 0.035]}>
+        <sphereGeometry args={[0.105, 16, 12]} />
+        <meshBasicMaterial color={destination.color} transparent opacity={hovered || selected ? 0.95 : 0.58} />
+      </mesh>
+      <Text
+        position={[0, -0.68, 0.02]}
+        fontSize={0.105}
+        maxWidth={1.65}
+        textAlign="center"
+        anchorX="center"
+        anchorY="top"
+        color={hovered || selected ? "#f5f3ff" : "#aaa7bd"}
+        outlineWidth={0.006}
+        outlineColor="#07070d"
+        letterSpacing={0.08}
+      >
+        {destination.index} / {destination.label}
+      </Text>
+    </group>
+  );
+}
+
+function PortalConstellation({ section, onNavigate }: { section: string; onNavigate: (href: string) => void }) {
+  const width = useThree(state => state.viewport.width);
+  const mobile = width < 6.2;
+  const positions: [number, number, number][] = mobile
+    ? [[-0.92, 2.18, 0.35], [0.92, 2.18, 0.35], [-0.92, -2.18, 0.35], [0.92, -2.18, 0.35]]
+    : [[-4.55, 1.75, -0.2], [4.55, 1.75, -0.2], [-4.55, -1.72, -0.2], [4.55, -1.72, -0.2]];
+  return (
+    <group>
+      {portalDestinations.map((destination, index) => (
+        <PortalNode
+          key={destination.id}
+          destination={destination}
+          position={positions[index]}
+          selected={section === destination.id}
+          onNavigate={onNavigate}
+        />
+      ))}
+    </group>
+  );
+}
+
 function EnergyRipple({ pulse }: { pulse: number }) {
   const mesh = useRef<THREE.Mesh>(null);
   const startedAt = useRef(0);
@@ -176,7 +259,7 @@ function EnergyRipple({ pulse }: { pulse: number }) {
   );
 }
 
-function World({ quality, active, section, typingPulse, scrollDepth, skipIntro }: { quality: Quality; active: boolean; section: string; typingPulse: number; scrollDepth: number; skipIntro: boolean }) {
+function World({ quality, active, section, typingPulse, scrollDepth, skipIntro, onNavigate }: { quality: Quality; active: boolean; section: string; typingPulse: number; scrollDepth: number; skipIntro: boolean; onNavigate: (href: string) => void }) {
   const ring = useRef<THREE.Group>(null);
   const gravity = useRef<GravityField>({ active: false, point: new THREE.Vector3() });
   const registry = useRef<Array<THREE.Vector3 | null>>([]);
@@ -323,6 +406,7 @@ function World({ quality, active, section, typingPulse, scrollDepth, skipIntro }
           </mesh>
         </Float>}
       </group>
+      {active && <PortalConstellation section={section} onNavigate={onNavigate} />}
       {!lite && letters.map((item, index) => <Artifact key={item.letter + item.position[0]} {...item} index={index} registry={registry} gravity={gravity} shadowTexture={shadowTexture} skipIntro={skipIntro} active={active} />)}
       {!lite && <mesh
         position={[0, 0, -4]}
@@ -352,7 +436,7 @@ function World({ quality, active, section, typingPulse, scrollDepth, skipIntro }
   );
 }
 
-export default function UniverseScene({ quality, active, section, typingPulse, scrollDepth, skipIntro, paused, onContextLoss, onPerformanceDecline }: { quality: Quality; active: boolean; section: string; typingPulse: number; scrollDepth: number; skipIntro: boolean; paused: boolean; onContextLoss: () => void; onPerformanceDecline: () => void }) {
+export default function UniverseScene({ quality, active, section, typingPulse, scrollDepth, skipIntro, paused, onContextLoss, onPerformanceDecline, onNavigate }: { quality: Quality; active: boolean; section: string; typingPulse: number; scrollDepth: number; skipIntro: boolean; paused: boolean; onContextLoss: () => void; onPerformanceDecline: () => void; onNavigate: (href: string) => void }) {
   return (
     <Canvas
       dpr={quality === "high" ? [1, 1.5] : quality === "balanced" ? [0.9, 1.15] : [0.7, 0.85]}
@@ -367,7 +451,7 @@ export default function UniverseScene({ quality, active, section, typingPulse, s
     >
       <Suspense fallback={null}>
         <PerformanceMonitor onDecline={onPerformanceDecline} />
-        <World quality={quality} active={active} section={section} typingPulse={typingPulse} scrollDepth={scrollDepth} skipIntro={skipIntro} />
+        <World quality={quality} active={active} section={section} typingPulse={typingPulse} scrollDepth={scrollDepth} skipIntro={skipIntro} onNavigate={onNavigate} />
       </Suspense>
     </Canvas>
   );
