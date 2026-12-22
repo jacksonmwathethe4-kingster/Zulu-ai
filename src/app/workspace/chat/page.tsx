@@ -206,12 +206,6 @@ export default function ChatPage() {
       {error && <p role="alert" className="mb-3 rounded-xl border border-rose-400/20 bg-rose-400/[.07] px-4 py-3 text-left text-sm text-rose-200">{error}</p>}
       <div className="zulu-chat-composer-wrap rounded-[24px] p-3 sm:p-4">
         <input ref={fileInput} type="file" multiple accept=".txt,.md,.mdx,.json,.csv,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.html,.css,.scss,.yml,.yaml,.toml,.sql,.xml,.sh,.log" onChange={addAttachments} className="hidden" aria-label="Choose text or source files" />
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <button type="button" aria-pressed={webSearchEnabled} onClick={() => setWebSearchEnabled(value => !value)} disabled={busy} className={"rounded-lg border px-3 py-2 text-xs transition disabled:opacity-40 " + (webSearchEnabled ? "border-cyan-300/40 bg-cyan-300/[.10] text-cyan-100" : "border-white/10 text-zinc-300 hover:border-cyan-300/30 hover:text-cyan-100")}>⌕ Web search {webSearchEnabled ? "On" : "Off"}</button>
-          <span className="text-[10px] text-zinc-600">{webSearchEnabled ? "Live public web results will be added to this reply." : "Web search is off for this message."}</span>
-          <button type="button" onClick={() => fileInput.current?.click()} disabled={busy || attachments.length >= 3} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-zinc-300 transition hover:border-violet-300/30 hover:text-violet-100 disabled:opacity-40">＋ Attach files</button>
-          <span className="text-[10px] text-zinc-600">Text and source files · 3 files · 12 KB each · 30,000 characters total</span>
-        </div>
         {attachments.length > 0 && <div className="mb-3 flex flex-wrap gap-2">{attachments.map((file, index) => <span key={file.name + index} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-violet-300/20 bg-violet-300/[.07] px-2.5 py-1.5 text-xs text-violet-100"><span className="max-w-[180px] truncate">{file.name}</span><button type="button" onClick={() => setAttachments(current => current.filter((_, itemIndex) => itemIndex !== index))} aria-label={"Remove " + file.name} className="text-violet-200/70 hover:text-white">×</button></span>)}</div>}
         <textarea
           value={input}
@@ -308,7 +302,7 @@ export default function ChatPage() {
               "Help me research an idea",
               "Help me build a project"
             ].map(prompt => <button key={prompt} type="button" onClick={() => setInput(prompt)} className="rounded-full border border-white/[.09] px-3 py-2 text-xs text-zinc-400 transition hover:border-violet-300/30 hover:text-zinc-100">{prompt}</button>)}
-          </div>>
+          </div>
         </section>
       ) : (
         <>
