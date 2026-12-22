@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/session";
 import { db } from "@/lib/db";
 import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 import { getProviderCatalogue, generateWithProvider, type ProviderId } from "@/lib/ai-providers";
+import { withAiBudget, DailySpendLimitError } from "@/lib/ai-budget";
 export const runtime = "nodejs";
 
 const schema = z.object({ providerId: z.enum(["cloudflare", "openai", "anthropic", "google"]) });
@@ -22,11 +23,18 @@ export async function POST(request: NextRequest) {
   const started = Date.now();
   const checkedAt = new Date();
   try {
-    const reply = await generateWithProvider({
+    const messages = [{ role: "user", content: "Reply with exactly these two words: ZULU READY" }];
+    const reply = await withAiBudget({
+      ownerId: user.id,
+      providerId: provider.id,
+      model: provider.defaultModel,
+      messages,
+      reason: "provider-connection-test"
+    }, () => generateWithProvider({
       providerId: provider.id as ProviderId,
       model: provider.defaultModel,
-      messages: [{ role: "user", content: "Reply with exactly these two words: ZULU READY" }]
-    });
+      messages
+    }));
     const latencyMs = Date.now() - started;
     const verification = await db.providerVerification.upsert({
       where: { providerId: provider.id },
