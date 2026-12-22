@@ -50,7 +50,7 @@ export default function CodeWorkspace() {
     try {
       const response = await fetch("/api/v1/agent/plan", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ task: task.trim(), ...(useFailureContext && checks?.failureDiagnostics ? { failureContext: checks.failureDiagnostics } : {}) })
+        body: JSON.stringify({ task: task.trim() })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not generate a coding plan.");
@@ -160,7 +160,7 @@ export default function CodeWorkspace() {
         <label className="block text-sm font-medium" htmlFor="coding-task">What should ZULU AI work on?</label>
         <textarea id="coding-task" value={task} onChange={event => { setTask(event.target.value); setProposal(null); setApplied(null); }} maxLength={1500} rows={5} placeholder="Example: Add a responsive settings page with clear loading, empty and error states. Keep existing design conventions." className="mt-3 w-full resize-y rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-zinc-100 outline-none focus:border-violet-400/50"/>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" disabled={busy || !repository || task.trim().length < 5} onClick={generateProposal} className="rounded-xl bg-violet-500 px-5 py-2.5 text-xs font-medium text-white disabled:opacity-40">{busy ? "Working…" : "Generate file changes →"}</button>
+          <button type="button" disabled={busy || !repository || task.trim().length < 5} onClick={() => generateProposal()} className="rounded-xl bg-violet-500 px-5 py-2.5 text-xs font-medium text-white disabled:opacity-40">{busy ? "Working…" : "Generate file changes →"}</button>
         </div>
         <p className="mt-3 text-[11px] text-zinc-500">Proposal limits: up to 5 existing source files, 16 KB per file. No code is written until you approve the preview.</p>
         <form onSubmit={generatePlan} className="mt-3">
