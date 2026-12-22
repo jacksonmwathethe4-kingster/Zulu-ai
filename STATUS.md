@@ -1,55 +1,49 @@
 # ZULU AI — Status
-Updated: 2026-12-22 — Render deployment and production migrations verified
+Updated: 2026-12-22 — Project workspace implementation pushed; production verification pending
 
-## Phase 1 — Foundation
+## Live foundation and intelligence
+- Render deployment and Neon migrations previously verified live.
+- User has now confirmed a successful real AI response in the live chat.
+- Cloudflare Workers AI / GLM-4.7-Flash is the currently verified chat provider.
+- Authentication, server-side provider secrets, conversation persistence and opt-in memory are implemented.
+- The original scribble octopus artwork is still absent from the repository; keep the text wordmark until supplied.
 
-| Area | Verified status |
+## Projects and shared context — implementation pushed, verification pending
+
+| Feature | Status |
 |---|---|
-| Product specification and continuity files | COMPLETE |
-| Next.js / TypeScript / Tailwind / Prisma stack | IMPLEMENTED |
-| Neon PostgreSQL | PROVISIONED — project `odd-truth-85145460`, production branch in AWS Singapore |
-| Production database migrations | APPLIED — `202612220001_init`, `202612220002_chat`, and `202612220003_memory` confirmed in Render build logs |
-| Render deployment | LIVE — latest verified deploy is commit `55ba620b7b1c554ed597339236f48cca3ac49d21`, deploy `dep-dcl3n2tgibvc73b7an8g` |
-| Invite-only registration and login | IMPLEMENTED; live phone acceptance pending |
-| Signed HTTP-only session | IMPLEMENTED; live login/logout acceptance pending |
-| Project owner scoping | IMPLEMENTED in API; two-account live isolation test pending |
-| Cross-account isolation | NOT YET PASSED — automated and live two-account checks must be completed |
-| Mobile login/workspace visual acceptance | PENDING |
-| Original scribble octopus logo | BLOCKED — original artwork is not in the repository; keep text-only wordmark until supplied |
+| Projects list/create UI | IMPLEMENTED — awaiting live deployment and phone test |
+| Rename and delete project | IMPLEMENTED — awaiting live test |
+| Project instructions editor | IMPLEMENTED — awaiting live test |
+| Project ownership checks | IMPLEMENTED in API — cross-account isolation test pending |
+| Link conversations to projects | IMPLEMENTED in schema/API — migration and live test pending |
+| Project instructions included in chat context | IMPLEMENTED in API — live acceptance pending |
+| Project selector in chat | IMPLEMENTED — awaiting live deployment and phone test |
 
-**Phase 1 gate:** Not yet passed. A live deployment and successful migrations do not prove phone login or cross-user isolation. Complete a phone registration/login test and verify that a second account cannot read or modify the first account's data.
+Migration added: `202612220004_project_context`. It adds nullable `Conversation.projectId`, an index, and a foreign key that preserves conversations if a project is deleted.
 
-## Phase 2 — Intelligence
+## Multi-model intelligence — NOT BUILT
 
-| Feature | Verified status |
-|---|---|
-| Persistent conversations and messages | IMPLEMENTED; production migration applied; live acceptance pending |
-| Owner-scoped conversation history | IMPLEMENTED in code; live isolation test pending |
-| Streaming chat API and mobile chat UI | IMPLEMENTED in code; live provider test pending |
-| Cloudflare Workers AI adapter | IMPLEMENTED; NEEDS CONFIGURATION |
-| Default model | `@cf/zai-org/glm-4.7-flash` |
-| Provider readiness screen and explicit connection test | IMPLEMENTED; not yet passed with a real provider request |
-| User-controlled memory | IMPLEMENTED; opt-in and defaults off; production migration applied; live acceptance pending |
-| Quick research preview | IMPLEMENTED — Wikipedia excerpts and direct article links; not full multi-source web research |
+The live engine currently uses the configured Cloudflare provider. A multi-provider registry, model catalogue, manual model picker, task-based routing, fallback, provider connection management and side-by-side model comparison are still NOT BUILT.
 
-**Intelligence gate:** A real conversation must stream, persist, survive reload, and show clear errors when the provider is unavailable.
+Target provider families: OpenAI, Anthropic, Google Gemini, Cloudflare Workers AI and compatible OpenAI-style endpoints. Each adapter must be tested separately; a provider must not appear WORKING until a real request succeeds. Provider secrets must remain server-side. Do not add paid services or billing without explicit approval. Users must be able to select a model manually; Auto routing must be transparent and disclose the actual model used.
 
 ## Remaining modules
 
-- Projects UI and project-aware chat context: NOT BUILT.
-- Deep multi-source Research and source validation: NOT BUILT.
+- Deep multi-source research with validated citations: NOT BUILT (current research is a Wikipedia preview).
 - Image generation: NOT BUILT.
-- Coding workspace: NOT BUILT.
-- Additional provider adapters, routing/fallback and Model Compare: NOT BUILT.
+- Coding workspace and repository agent: NOT BUILT.
 - Trust Panel with measured model/tools/sources/latency/cost: NOT BUILT.
 - VS Code extension: NOT BUILT.
-- Production hardening, usage limits, export and account deletion: NOT COMPLETE.
+- Additional provider adapters, task routing, fallback and Model Compare: NOT BUILT.
+- Production hardening, spending limits, export and account deletion: NOT COMPLETE.
 
 ## Immediate next steps
 
-1. Complete Phase 1 phone registration/login and two-account isolation acceptance.
-2. Configure Cloudflare Workers AI credentials privately in Render; never paste keys into chat or GitHub.
-3. Run the provider connection test, then complete Phase 2 streaming and persistence acceptance.
-4. Keep free-tier cost guardrails. No paid plan or billing change is authorized.
+1. Wait for Render to deploy the project changes and confirm migration `202612220004_project_context` succeeds.
+2. Test project create, rename, instructions save, project chat context, and delete on a phone.
+3. Run automated typecheck, lint and tests; fix any regressions before marking Projects WORKING.
+4. Build the multi-provider registry and model selection only after the project context gate passes.
+5. Continue to prefer free tiers; no paid plan or billing change is authorized.
 
 Never label a feature WORKING until the relevant live test passes. Never commit secrets or expose private user data.
