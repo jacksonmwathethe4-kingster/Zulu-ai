@@ -38,7 +38,7 @@ export default function ResearchPage() {
     } finally { setBusy(false); }
   }
 
-  return <main className="zulu-page min-h-screen px-5 py-8 sm:px-8">
+  return <main className="zulu-page zulu-world-research min-h-screen px-5 py-8 sm:px-8">
     <div className="mx-auto max-w-4xl">
       <Link href="/workspace" className="text-sm text-zinc-500">← Workspace</Link>
       <p className="zulu-kicker mt-8">PORTAL 02 / KNOWLEDGE ENGINE</p>
