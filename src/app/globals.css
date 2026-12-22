@@ -217,3 +217,14 @@ body { background: transparent; color: var(--zulu-text); }
   .zulu-page { padding-top: 22px !important; }
   .zulu-page h1 { letter-spacing: -.045em; }
 }
+
+.zulu-universe-root::before {
+  content: ""; position: fixed; z-index: 0; inset: 0; pointer-events: none;
+  background-image:
+    radial-gradient(circle at 13% 19%, rgba(221,214,254,.32) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 76% 32%, rgba(103,232,249,.26) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 61% 82%, rgba(196,181,253,.22) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 91% 73%, rgba(221,214,254,.2) 0 1px, transparent 1.5px);
+  background-size: 230px 210px, 310px 280px, 370px 330px, 420px 390px;
+  opacity: .55;
+}
