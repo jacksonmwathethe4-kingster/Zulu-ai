@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUserFromRequest } from "@/lib/session";
 import { decryptGitHubToken, githubRequest } from "@/lib/github-connection";
-import { consumeRateLimit } from "@/lib/rate-limit";
+import { consumeDistributedRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 const schema = z.object({ branch: z.string().regex(/^zulu-ai\/agent-[a-f0-9-]{6,40}$/) });
@@ -13,7 +13,7 @@ type PullResponse = { html_url?: string; number?: number; draft?: boolean };
 export async function POST(request: NextRequest) {
   const user = await getCurrentUserFromRequest(request);
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
-  const rate = consumeRateLimit("agent-pr:" + user.id, 2, 60_000);
+  const rate = await consumeDistributedRateLimit("agent-pr:" + user.id, 2, 60_000);
   if (!rate.allowed) return NextResponse.json({ error: "Draft pull request limit reached. Try again in a minute." }, { status: 429 });
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Choose a valid ZULU AI branch." }, { status: 400 });
