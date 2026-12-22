@@ -34,14 +34,37 @@ function reconstructAbstract(index: Record<string, number[]> | undefined): strin
   return words.filter(Boolean).join(" ").slice(0, 1800);
 }
 
-async function fetchJson(url: string, timeout = 12000): Promise<any> {
+type WikiSearchResponse = { query?: { search?: { title: string }[] } };
+type WikiExtractResponse = { query?: { pages?: { title: string; extract?: string }[] } };
+type CrossrefWork = {
+  title?: string[];
+  URL?: string;
+  abstract?: string;
+  author?: { given?: string; family?: string }[];
+  "published-print"?: { "date-parts"?: number[][] };
+  "published-online"?: { "date-parts"?: number[][] };
+  DOI?: string;
+};
+type CrossrefResponse = { message?: { items?: CrossrefWork[] } };
+type OpenAlexWork = {
+  title?: string;
+  authorships?: { author?: { display_name?: string } }[];
+  doi?: string;
+  abstract_inverted_index?: Record<string, number[]>;
+  publication_year?: number;
+  primary_location?: { landing_page_url?: string | null };
+  id?: string;
+};
+type OpenAlexResponse = { results?: OpenAlexWork[] };
+
+async function fetchJson<T>(url: string, timeout = 12000): Promise<T> {
   const response = await fetch(url, {
     headers: { "User-Agent": "ZULU-AI/0.2 (research workspace; contact: support@zulu-ai.app)", Accept: "application/json" },
     signal: AbortSignal.timeout(timeout),
     cache: "no-store"
   });
   if (!response.ok) throw new Error("Research source unavailable");
-  return response.json();
+  return response.json() as Promise<T>;
 }
 
 export async function POST(request: NextRequest) {
@@ -60,9 +83,9 @@ export async function POST(request: NextRequest) {
   const openAlexParams = new URLSearchParams({ search: query, per_page: "5" });
 
   const [wikiResult, crossrefResult, openAlexResult] = await Promise.allSettled([
-    fetchJson("https://en.wikipedia.org/w/api.php?" + wikiParams.toString()),
-    fetchJson("https://api.crossref.org/works?" + crossrefParams.toString()),
-    fetchJson("https://api.openalex.org/works?" + openAlexParams.toString())
+    fetchJson<WikiSearchResponse>("https://en.wikipedia.org/w/api.php?" + wikiParams.toString()),
+    fetchJson<CrossrefResponse>("https://api.crossref.org/works?" + crossrefParams.toString()),
+    fetchJson<OpenAlexResponse>("https://api.openalex.org/works?" + openAlexParams.toString())
   ]);
 
   const collected: Omit<ResearchSource, "id">[] = [];
@@ -75,7 +98,7 @@ export async function POST(request: NextRequest) {
         exchars: "1600", titles: titles.join("|"), format: "json", formatversion: "2"
       });
       try {
-        const data = await fetchJson("https://en.wikipedia.org/w/api.php?" + params.toString());
+        const data = await fetchJson<WikiExtractResponse>("https://en.wikipedia.org/w/api.php?" + params.toString());
         for (const page of (data.query?.pages || [])) {
           const excerpt = cleanText(page.extract, 1600);
           if (!excerpt) continue;
