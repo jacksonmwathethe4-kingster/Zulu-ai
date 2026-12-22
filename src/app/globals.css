@@ -751,3 +751,57 @@ body { background: transparent; color: var(--zulu-text); }
     z-index: 41;
   }
 }
+
+
+/* Cinematic spatial navigation transitions */
+.zulu-spatial-transition {
+  position: fixed; z-index: 100; inset: 0; display: grid; place-items: center;
+  overflow: hidden; pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 48%, rgba(91,33,245,.28), transparent 23%),
+    radial-gradient(ellipse at 50% 50%, rgba(9,8,20,.94), rgba(5,5,12,.985) 72%);
+  backdrop-filter: blur(16px);
+  animation: zulu-warp-in 620ms cubic-bezier(.16,.8,.22,1) both;
+}
+.zulu-spatial-transition::before,
+.zulu-spatial-transition::after {
+  content: ""; position: absolute; left: 50%; top: 50%; aspect-ratio: 1;
+  border-radius: 50%; transform: translate(-50%,-50%);
+}
+.zulu-spatial-transition::before {
+  width: min(76vw, 540px); border: 1px solid rgba(167,139,250,.42);
+  box-shadow: 0 0 45px rgba(124,58,237,.16), inset 0 0 45px rgba(34,211,238,.07);
+  animation: zulu-warp-orbit 9s linear infinite;
+}
+.zulu-spatial-transition::after {
+  width: min(58vw, 410px); border: 1px solid rgba(34,211,238,.2);
+  box-shadow: 0 0 80px rgba(34,211,238,.08);
+  animation: zulu-warp-orbit 13s linear infinite reverse;
+}
+.zulu-transition-core {
+  position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  text-align: center; text-shadow: 0 0 32px rgba(167,139,250,.3);
+}
+.zulu-transition-kicker,.zulu-transition-caption {
+  color: rgba(196,181,253,.72); font: 600 9px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .28em;
+}
+.zulu-transition-core strong {
+  color: #f5f3ff; font-size: clamp(22px, 5vw, 38px); font-weight: 650;
+  letter-spacing: .12em; text-indent: .12em;
+}
+.zulu-transition-caption { color: rgba(165,180,252,.55); font-size: 8px; letter-spacing: .34em; }
+.zulu-spatial-transition.is-exiting { animation: zulu-warp-out 520ms cubic-bezier(.65,0,.84,.28) both; }
+@keyframes zulu-warp-in {
+  from { opacity: 0; transform: scale(1.08); filter: blur(12px); }
+  to { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+@keyframes zulu-warp-out {
+  from { opacity: 1; transform: scale(1); filter: blur(0); }
+  to { opacity: 0; transform: scale(.94); filter: blur(8px); }
+}
+@keyframes zulu-warp-orbit { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .zulu-spatial-transition { animation-duration: .01ms; backdrop-filter: none; }
+  .zulu-spatial-transition::before,.zulu-spatial-transition::after { animation: none; }
+}

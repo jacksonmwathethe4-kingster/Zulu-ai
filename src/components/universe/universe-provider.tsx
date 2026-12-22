@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Component, useEffect, useState } from "react";
+import { Component, useEffect, useRef, useState } from "react";
 
 type Quality = "high" | "balanced" | "lite";
 const Scene = dynamic(() => import("./universe-scene"), { ssr: false, loading: () => null });
@@ -58,6 +58,19 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
   const [typingPulse, setTypingPulse] = useState(0);
   const [introSkipped, setIntroSkipped] = useState(false);
   const [scrollDepth, setScrollDepth] = useState(0);
+  const [transition, setTransition] = useState<{ label: string; exiting: boolean } | null>(null);
+  const transitionTimer = useRef<number | null>(null);
+  const pendingPath = useRef("");
+
+  function beginTransition(label: string, destination: string) {
+    pendingPath.current = destination;
+    setTransition({ label, exiting: false });
+    if (transitionTimer.current !== null) window.clearTimeout(transitionTimer.current);
+    transitionTimer.current = window.setTimeout(() => {
+      setTransition(current => current ? { ...current, exiting: true } : null);
+      transitionTimer.current = window.setTimeout(() => setTransition(null), 520);
+    }, 2200);
+  }
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -87,6 +100,32 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
   }, []);
 
   useEffect(() => {
+    if (!pendingPath.current || pathname !== pendingPath.current) return;
+    if (transitionTimer.current !== null) window.clearTimeout(transitionTimer.current);
+    setTransition(current => current ? { ...current, exiting: true } : null);
+    transitionTimer.current = window.setTimeout(() => setTransition(null), 520);
+    pendingPath.current = "";
+  }, [pathname]);
+
+  useEffect(() => {
+    const handleWorkspaceNavigation = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (!(event.target instanceof Element)) return;
+      const anchor = event.target.closest<HTMLAnchorElement>("a[href]");
+      if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
+      const destination = new URL(anchor.href, window.location.href);
+      if (destination.origin !== window.location.origin || !destination.pathname.startsWith("/workspace") || destination.pathname === window.location.pathname) return;
+      const labels: Record<string, string> = { "/workspace/chat": "CHAT", "/workspace/research": "RESEARCH", "/workspace/create": "IMAGE STUDIO", "/workspace/code": "CODING AGENT", "/workspace/projects": "PROJECTS", "/workspace/memory": "MEMORY", "/workspace/trust": "TRUST & PRIVACY", "/workspace/settings": "MODEL INTELLIGENCE" };
+      beginTransition(labels[destination.pathname] || "WORKSPACE", destination.pathname);
+    };
+    document.addEventListener("click", handleWorkspaceNavigation, true);
+    return () => {
+      document.removeEventListener("click", handleWorkspaceNavigation, true);
+      if (transitionTimer.current !== null) window.clearTimeout(transitionTimer.current);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!moreOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setMoreOpen(false);
@@ -102,8 +141,15 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
 
   return (
     <div className="zulu-universe-root">
-      {ready && <div className="zulu-universe-canvas" aria-hidden="true"><UniverseBoundary key={quality} onError={() => setQuality("lite")}><Scene quality={quality} active={active} section={section} typingPulse={typingPulse} scrollDepth={scrollDepth} skipIntro={introSkipped} paused={paused} onContextLoss={() => setQuality("lite")} onPerformanceDecline={() => setQuality(current => current === "high" ? "balanced" : "lite")} onNavigate={href => router.push(href)} /></UniverseBoundary></div>}
+      {ready && <div className="zulu-universe-canvas" aria-hidden="true"><UniverseBoundary key={quality} onError={() => setQuality("lite")}><Scene quality={quality} active={active} section={section} typingPulse={typingPulse} scrollDepth={scrollDepth} skipIntro={introSkipped} paused={paused} onContextLoss={() => setQuality("lite")} onPerformanceDecline={() => setQuality(current => current === "high" ? "balanced" : "lite")} onNavigate={href => { const path = new URL(href, window.location.origin).pathname; const labels: Record<string, string> = { "/workspace/chat": "CHAT", "/workspace/research": "RESEARCH", "/workspace/create": "IMAGE STUDIO", "/workspace/code": "CODING AGENT" }; beginTransition(labels[path] || "WORKSPACE", path); router.push(href); }} /></UniverseBoundary></div>}
       <div className="zulu-universe-content">{children}</div>
+      {transition && <div className={"zulu-spatial-transition" + (transition.exiting ? " is-exiting" : "")} aria-hidden="true">
+        <div className="zulu-transition-core">
+          <span className="zulu-transition-kicker">ENTERING DESTINATION</span>
+          <strong>{transition.label}</strong>
+          <span className="zulu-transition-caption">THE LIVING UNIVERSE</span>
+        </div>
+      </div>}
       {showWorkspaceNavigation && <>
         <nav className="zulu-side-rail" aria-label="Workspace navigation">
           <Link href="/workspace" className="zulu-rail-brand" aria-label="ZULU AI home">Z</Link>
