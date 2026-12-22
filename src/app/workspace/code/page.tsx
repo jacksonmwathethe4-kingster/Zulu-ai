@@ -128,7 +128,7 @@ export default function CodeWorkspace() {
     } finally { setCreatingPr(false); }
   }
 
-  return <main className="zulu-page min-h-screen px-5 py-8 sm:px-8">
+  return <main className="zulu-page zulu-world-code min-h-screen px-5 py-8 sm:px-8">
     <div className="mx-auto max-w-5xl">
       <Link href="/workspace" className="text-sm text-zinc-500">← Workspace</Link>
       <div className="mt-8">
