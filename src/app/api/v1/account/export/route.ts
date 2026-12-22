@@ -45,6 +45,10 @@ export async function GET() {
       personalAccessTokens: {
         orderBy: { createdAt: "asc" },
         select: { id: true, name: true, tokenPrefix: true, lastUsedAt: true, expiresAt: true, revokedAt: true, createdAt: true }
+      },
+      aiUsageEvents: {
+        orderBy: { createdAt: "asc" },
+        select: { id: true, providerId: true, model: true, inputTokens: true, outputTokens: true, totalTokens: true, latencyMs: true, createdAt: true }
       }
     }
   });
