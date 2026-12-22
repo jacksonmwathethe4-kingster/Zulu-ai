@@ -112,3 +112,6 @@ Updated: 2026-12-22
 - Added lightweight procedural radial contact-shadow textures; no real-time shadow maps.
 - Fixed the mobile chat layout so its composer remains above the persistent bottom navigation and dynamic keyboard viewport.
 - The More navigation sheet now closes on Escape and announces itself as a modal dialog.
+
+- CI run 51069281304 passed all six checks on commit c2138acc740f08e41c2671625e593f06150c521e, including typecheck, lint, tests and production build. The current expandable desktop rail and its motion styling were added after that run and require a fresh check.
+- Desktop navigation now expands from a 54px floating rail to a labelled 184px rail on hover or keyboard focus; mobile keeps the four-destination bar and accessible More sheet.
