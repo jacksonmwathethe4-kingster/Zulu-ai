@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/session";
-import { consumeRateLimit } from "@/lib/rate-limit";
+import { consumeDistributedRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
 
-  const rate = consumeRateLimit("image-generate:" + user.id, 2, 60_000);
+  const rate = await consumeDistributedRateLimit("image-generate:" + user.id, 2, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Image generation is limited to 2 requests per minute. Please wait and try again." },
