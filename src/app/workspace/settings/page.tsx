@@ -53,15 +53,15 @@ export default function SettingsPage() {
         <div className="zulu-orbit-track zulu-orbit-track-two" />
         <div className="zulu-orbit-nodes" role="list" aria-label="Provider status list">
           {(status?.providers || []).map((provider,index) => <div key={provider.id} role="listitem" className={"zulu-provider-node zulu-provider-node-" + index}>
-            <span className={"zulu-provider-node-dot " + (provider.configured ? "is-configured" : "")} />
+            <span className={"zulu-provider-node-dot " + (provider.status === "verified" ? "is-verified" : provider.status === "unavailable" ? "is-unavailable" : provider.configured ? "is-configured" : "")} />
             <span>{provider.name}</span>
-            <small>{provider.configured ? "CONFIGURED · UNVERIFIED" : "DISCONNECTED"}</small>
+            <small>{provider.status === "verified" ? "VERIFIED" : provider.status === "unavailable" ? "UNAVAILABLE" : provider.configured ? "CONFIGURED · UNVERIFIED" : "DISCONNECTED"}</small>
           </div>)}
         </div>
         <p className="zulu-orbit-caption">PROVIDER NETWORK / REAL SERVER CONFIGURATION</p>
       </section>
-      <section className="mt-8 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
-        <div className="flex items-center justify-between gap-3"><h2 className="font-medium">Provider connections</h2><span className="text-xs text-emerald-300">{status?.configured?status.provider+" configured":"No provider configured"}</span></div>
+      <section id="providers" className="mt-8 scroll-mt-8 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
+        <div className="flex items-center justify-between gap-3"><h2 className="font-medium">Provider connections</h2><span className="text-xs text-emerald-300">{status?.providers.filter(provider => provider.status === "verified").length || 0} verified providers</span></div>
         <div className="mt-5 space-y-4">
           {(status?.providers||[]).map(provider=><div key={provider.id} className="flex items-center justify-between gap-4 border-t border-white/[0.07] pt-4">
             <div><p className="text-sm font-medium">{provider.name}</p><p className="mt-1 text-xs text-zinc-500">{provider.configured?provider.defaultModel:"Add the server key below to activate"}</p>{provider.status==="verified"&&provider.verifiedAt&&<p className="mt-1 text-[10px] text-emerald-300/80">Verified {new Date(provider.verifiedAt).toLocaleString()} · {provider.latencyMs ?? "—"} ms</p>}{provider.status==="unavailable"&&<p className="mt-1 text-[10px] text-rose-300/80">Last live test failed · retry the connection test</p>}</div>
@@ -88,7 +88,7 @@ export default function SettingsPage() {
         </div>
       </section>
             <ModelCompare providers={status?.providers || []} />
-      <GitHubConnection />
+      <div id="integrations" className="scroll-mt-8"><GitHubConnection /></div>
       <section className="mt-5 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><h2 className="font-medium">Privacy & data</h2><p className="mt-1 text-xs text-zinc-500">Download a copy of your account data and review memory controls.</p></div>
@@ -101,7 +101,7 @@ export default function SettingsPage() {
           <Link href="/workspace/settings/vscode" className="rounded-xl bg-violet-500 px-4 py-2.5 text-xs font-medium text-white">Set up VS Code →</Link>
         </div>
       </section>
-      <section className="mt-5 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
+      <section id="settings" className="mt-5 scroll-mt-8 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
         <h2 className="font-medium">Current infrastructure</h2>
         <div className="mt-4 space-y-4">
           {rows.map(([key,state,description])=><div key={key} className="flex items-start justify-between gap-4 border-t border-white/[0.07] pt-4">
