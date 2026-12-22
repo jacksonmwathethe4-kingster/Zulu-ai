@@ -39,11 +39,11 @@ Updated: 2026-12-22
 ## Build phases
 - [x] Phase 1 audit, inventory, and isolated branch
 - [x] Phase 2 design tokens and core components
-- [ ] Phase 3 persistent WebGL engine, quality tiers, and fallback (initial scene mounted; performance fallback and browser validation pending)
-- [ ] Phase 4 interactive letter universe and touch physics (drag, spring return and pointer interaction implemented; device acceptance pending)
-- [ ] Phase 5 chat and navigation redesign (observatory chat surfaces and responsive workspace navigation started)
-- [ ] Phase 6 Model Intelligence and Image Studio redesign
-- [ ] Phase 7 remaining sections
+- [ ] Phase 3 persistent WebGL engine, quality tiers, and fallback (lazy persistent R3F scene, High/Balanced/Lite, visibility pause, performance downgrade, WebGL error/context-loss fallback; device validation pending)
+- [ ] Phase 4 interactive letter universe and touch physics (3D ZULU letters, 1.35s arrival, hover/tap response, drag momentum and spring return implemented; collision/gather physics and device acceptance pending)
+- [ ] Phase 5 chat and navigation redesign (chat composer, message surfaces, request-driven thinking state, stop control, desktop rail/mobile destination sheet implemented; final phone review pending)
+- [ ] Phase 6 Model Intelligence and Image Studio redesign (provider constellation, honest state labels, persistent server-side verification, verified-only comparison and creative portal UI implemented; live tests pending)
+- [ ] Phase 7 remaining sections (shared portal styling applied to Projects, Research, Coding Agent, Memory, Trust and Privacy; detailed visual review pending)
 - [ ] Phase 8 performance, accessibility, and regression pass
 - [ ] Phase 9 deploy and live acceptance verification
 
@@ -60,3 +60,11 @@ Updated: 2026-12-22
 - Restyled the existing chat shell, composer and messages without changing its API, stream parsing, history, project context or provider selection. Added a Stop control wired to the existing AbortController.
 - Original scribble octopus remains untouched; current text wordmark remains until the original artwork is supplied.
 - Not yet verified: typecheck, lint, unit tests, production build, WebGL startup, touch drag physics, FPS, 360/768/1440 screenshots, provider live status persistence, or Render deployment.
+
+### 2026-12-22 validation update
+- CI run 51060965691 passed all six verification steps on commit 39ffcf72adb7041de6bbaf1879c6c64f0b664d38: install/audit, Prisma generation, typecheck, lint, unit tests and production build.
+- CI run 51061780315 passed all six verification steps on commit 56d11a7bd38f5e54b6ca5a0fd8541724bdd75326, including Prisma client generation for the new ProviderVerification model and production build.
+- Latest chat thinking-indicator and styling changes are after that verified commit; a fresh CI run for the current head is still required.
+- Provider verification is now persisted in PostgreSQL. A successful server-side test records verified timestamp, model and latency; a failed test records unavailable. Comparison now requires verified providers. A configured environment key alone is not a connection.
+- Render environment audit found CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN present; OPENAI_API_KEY, ANTHROPIC_API_KEY and GOOGLE_AI_API_KEY were not listed on the service environment. Presence of Cloudflare variables does not prove a successful live request; the user must run the test in Model Intelligence after deployment.
+- Production remains unchanged while this branch is under review. No Render deployment has been performed for this branch.
