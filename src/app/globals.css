@@ -742,3 +742,12 @@ body { background: transparent; color: var(--zulu-text); }
   .zulu-page textarea,
   .zulu-page select { transition: none !important; }
 }
+
+
+/* Keep the environment quality control clear of the fixed mobile navigation. */
+@media (max-width: 1023px) {
+  .zulu-quality-control {
+    bottom: calc(82px + env(safe-area-inset-bottom));
+    z-index: 41;
+  }
+}
