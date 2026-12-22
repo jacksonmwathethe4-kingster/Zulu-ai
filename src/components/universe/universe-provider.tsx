@@ -1,0 +1,89 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Component, useEffect, useState } from "react";
+
+type Quality = "high" | "balanced" | "lite";
+const Scene = dynamic(() => import("./universe-scene"), { ssr: false, loading: () => null });
+const primary = [
+  { href: "/workspace/chat", icon: "◌", label: "Chat" },
+  { href: "/workspace/projects", icon: "⌘", label: "Projects" },
+  { href: "/workspace/research", icon: "⌕", label: "Research" },
+  { href: "/workspace/create", icon: "✳", label: "Create" }
+];
+type BoundaryProps = { children: React.ReactNode; onError: () => void };
+class UniverseBoundary extends Component<BoundaryProps, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { this.props.onError(); }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
+const secondary = [
+  { href: "/workspace/code", label: "Coding Agent" },
+  { href: "/workspace/settings", label: "Model Intelligence" },
+  { href: "/workspace/memory", label: "Memory" },
+  { href: "/workspace/trust", label: "Trust & Privacy" }
+];
+
+export default function UniverseProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const inWorkspace = pathname.startsWith("/workspace") && pathname !== "/workspace/chat";
+  const active = pathname === "/" || pathname === "/workspace";
+  const [quality, setQuality] = useState<Quality>("balanced");
+  const [ready, setReady] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [motionReduced, setMotionReduced] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  useEffect(() => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setMotionReduced(reduced);
+    const lowMemory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+    const smallScreen = window.matchMedia("(max-width: 600px)").matches;
+    if (reduced || (smallScreen && typeof lowMemory === "number" && lowMemory <= 4)) setQuality("lite");
+    const timer = window.setTimeout(() => setReady(true), 650);
+    const visibility = () => setPaused(document.hidden);
+    document.addEventListener("visibilitychange", visibility);
+    return () => { window.clearTimeout(timer); document.removeEventListener("visibilitychange", visibility); };
+  }, []);
+
+  function cycleQuality() {
+    if (motionReduced) return;
+    setQuality(current => current === "high" ? "balanced" : current === "balanced" ? "lite" : "high");
+  }
+
+  return (
+    <div className="zulu-universe-root">
+      {ready && quality !== "lite" && <div className="zulu-universe-canvas" aria-hidden="true"><UniverseBoundary key={quality} onError={() => setQuality("lite")}><Scene quality={quality} active={active} paused={paused} onContextLoss={() => setQuality("lite")} onPerformanceDecline={() => setQuality(current => current === "high" ? "balanced" : "lite")} /></UniverseBoundary></div>}
+      <div className="zulu-universe-content">{children}</div>
+      {inWorkspace && <>
+        <nav className="zulu-side-rail" aria-label="Workspace navigation">
+          <Link href="/workspace" className="zulu-rail-brand" aria-label="ZULU AI home">Z</Link>
+          {primary.map(item => <Link key={item.href} href={item.href} title={item.label} aria-label={item.label} aria-current={pathname === item.href ? "page" : undefined} className={"zulu-rail-link " + (pathname === item.href ? "is-active" : "")}><span>{item.icon}</span></Link>)}
+          <div className="zulu-rail-divider"/>
+          {secondary.map(item => <Link key={item.href} href={item.href} title={item.label} aria-label={item.label} aria-current={pathname === item.href ? "page" : undefined} className={"zulu-rail-link " + (pathname === item.href ? "is-active" : "")}><span>{item.label === "Coding Agent" ? "⟡" : item.label === "Model Intelligence" ? "◈" : item.label === "Memory" ? "✣" : "◎"}</span></Link>)}
+        </nav>
+        <nav className="zulu-mobile-nav" aria-label="Main workspace navigation">
+          {primary.map(item => <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined} className={pathname === item.href ? "is-active" : ""}><span>{item.icon}</span><small>{item.label}</small></Link>)}
+          <button type="button" onClick={() => setMoreOpen(value => !value)} aria-expanded={moreOpen} aria-label="More destinations"><span>···</span><small>More</small></button>
+        </nav>
+        {moreOpen && <div className="zulu-more-sheet" role="dialog" aria-label="More workspace destinations">
+          {secondary.map(item => <Link key={item.href} href={item.href} onClick={() => setMoreOpen(false)}>{item.label}<span>↗</span></Link>)}
+        </div>}
+      </>}
+      {(active || inWorkspace) && <button
+        type="button"
+        className="zulu-quality-control"
+        onClick={cycleQuality}
+        disabled={motionReduced}
+        aria-label={motionReduced ? "Reduced motion is enabled; universe is fixed to Lite mode." : "Universe quality: " + quality + ". Activate to change quality."}
+        title="Change universe quality"
+      >
+        <span className="zulu-quality-dot" /> {quality.toUpperCase()}
+      </button>}
+    </div>
+  );
+}

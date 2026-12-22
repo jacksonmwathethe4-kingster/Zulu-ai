@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/session";
+import { db } from "@/lib/db";
 import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 import { generateWithProvider, getProviderCatalogue, type ProviderId } from "@/lib/ai-providers";
 export const runtime = "nodejs";
@@ -24,7 +25,16 @@ export async function POST(request: NextRequest) {
   const selected = uniqueIds.map(id => catalogue.find(provider => provider.id === id)!);
   const unavailable = selected.filter(provider => !provider?.configured);
   if (unavailable.length) {
-    return NextResponse.json({ error: "Not connected: " + unavailable.map(provider => provider.name).join(", ") }, { status: 503 });
+    return NextResponse.json({ error: "Not configured: " + unavailable.map(provider => provider.name).join(", ") }, { status: 503 });
+  }
+  const verification = await db.providerVerification.findMany({
+    where: { providerId: { in: uniqueIds }, status: "verified" },
+    select: { providerId: true }
+  });
+  const verifiedIds = new Set(verification.map(item => item.providerId));
+  const unverified = selected.filter(provider => !verifiedIds.has(provider.id));
+  if (unverified.length) {
+    return NextResponse.json({ error: "Run a successful live connection test first: " + unverified.map(provider => provider.name).join(", ") }, { status: 409 });
   }
 
   const results = await Promise.all(selected.map(async provider => {

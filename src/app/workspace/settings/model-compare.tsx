@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-type Provider = { id: string; name: string; configured: boolean };
+type Provider = { id: string; name: string; configured: boolean; status?: string };
 type Result = { providerId: string; provider: string; model: string; status: string; answer?: string; error?: string; durationMs: number };
 
 export default function ModelCompare({ providers }: { providers: Provider[] }) {
@@ -38,9 +38,9 @@ export default function ModelCompare({ providers }: { providers: Provider[] }) {
     <form onSubmit={run} className="mt-4 space-y-3">
       <textarea value={prompt} onChange={event => setPrompt(event.target.value)} maxLength={3000} rows={3} placeholder="Enter a prompt to compare…" className="w-full rounded-xl border border-white/10 bg-black/20 p-3 text-sm outline-none focus:border-violet-400/50" />
       <div className="grid gap-2 sm:grid-cols-2">
-        {providers.map(provider => <label key={provider.id} className={"flex items-center gap-2 rounded-lg border p-3 text-xs " + (provider.configured ? "border-white/10 text-zinc-200" : "border-white/[0.05] text-zinc-600")}>
-          <input type="checkbox" disabled={!provider.configured || busy} checked={selected.includes(provider.id)} onChange={event => setSelected(current => event.target.checked ? [...current, provider.id] : current.filter(id => id !== provider.id))} />
-          <span>{provider.name}</span><span className="ml-auto">{provider.configured ? "Connected" : "Not connected"}</span>
+        {providers.map(provider => <label key={provider.id} className={"flex items-center gap-2 rounded-lg border p-3 text-xs " + (provider.status === "verified" ? "border-emerald-300/20 text-zinc-200" : "border-white/[0.05] text-zinc-600")}>
+          <input type="checkbox" disabled={!provider.configured || provider.status !== "verified" || busy} checked={selected.includes(provider.id)} onChange={event => setSelected(current => event.target.checked ? [...current, provider.id] : current.filter(id => id !== provider.id))} />
+          <span>{provider.name}</span><span className="ml-auto">{provider.status === "verified" ? "Verified" : provider.status === "unavailable" ? "Unavailable" : provider.configured ? "Configured · unverified" : "Disconnected"}</span>
         </label>)}
       </div>
       <button disabled={busy || selected.length < 2 || !prompt.trim()} className="rounded-xl bg-violet-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40">{busy ? "Comparing…" : "Compare selected models"}</button>

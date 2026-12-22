@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 type Conversation = { id: string; title: string; updatedAt: string };
 type Message = { id?: string; role: string; content: string; meta?: string };
 type Project = { id: string; name: string };
-type Provider = { id: string; name: string; configured: boolean; defaultModel: string; models: {id:string;label:string}[] };
+type Provider = { id: string; name: string; configured: boolean; defaultModel: string; models: {id:string;label:string}[]; status?: string };
 type ProviderStatus = { providers: Provider[]; provider: string; model: string | null };
 
 export default function ChatPage() {
@@ -156,8 +156,8 @@ export default function ChatPage() {
   }
 
   return (
-    <main className="flex min-h-screen">
-      <aside className="hidden w-72 shrink-0 border-r border-white/10 bg-white/[0.02] p-4 md:flex md:flex-col">
+    <main className="zulu-chat-shell flex min-h-screen">
+      <aside className="zulu-chat-sidebar hidden w-72 shrink-0 border-r border-white/10 bg-white/[0.02] p-4 md:flex md:flex-col">
         <Link href="/workspace" className="text-lg font-semibold">ZULU <span className="text-violet-400">AI</span></Link>
         <button onClick={() => { setConversationId(""); setMessages([]); setError(""); }} className="mt-8 rounded-xl border border-white/10 px-4 py-3 text-left text-sm hover:bg-white/5">＋ New conversation</button>
         <p className="mb-2 mt-8 text-[11px] uppercase tracking-widest text-zinc-500">Recent conversations</p>
@@ -167,20 +167,20 @@ export default function ChatPage() {
         <div className="mt-auto border-t border-white/10 pt-4 text-xs text-zinc-500">Model: {selectedProviderId === "auto" ? "Automatic routing" : activeProvider?.name || "Not configured"}{activeModel ? " · " + activeModel.label : ""}</div>
       </aside>
       <section className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-white/10 px-4 py-4 sm:px-7">
+        <header className="zulu-chat-header flex items-center justify-between border-b border-white/10 px-4 py-4 sm:px-7">
           <div><Link href="/workspace" className="text-xs text-zinc-500 md:hidden">← Workspace</Link><h1 className="font-medium">Intelligence</h1></div>
           <Link href="/workspace/settings" className="text-xs text-violet-300">Connections ↗</Link>
         </header>
-        <div className="flex-1 overflow-y-auto px-4 py-8 sm:px-8">
-          {messages.length === 0 ? <div className="mx-auto mt-16 max-w-2xl text-center">
-            <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-violet-400/20 bg-violet-400/10 text-2xl text-violet-200">✳</div>
+        <div className="zulu-chat-scroll flex-1 overflow-y-auto px-4 py-8 sm:px-8">
+          {messages.length === 0 ? <div className="zulu-chat-empty mx-auto mt-16 max-w-2xl text-center">
+            <div className="zulu-chat-empty-mark">✳</div>
             <h2 className="mt-6 text-3xl font-semibold tracking-tight">What are we thinking about?</h2>
             <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-zinc-400">Choose a configured model, then ask ZULU AI anything. Your private chat history is saved.</p>
             <div className="mt-7 rounded-2xl border border-violet-400/20 bg-violet-400/[0.04] p-4 text-left text-sm text-violet-100/80">Your AI workspace is ready. Send a message to begin.</div>
           </div> : <div className="mx-auto max-w-3xl space-y-7">
-            {messages.map((item,index) => <article key={item.id || index} className={item.role === "user" ? "ml-auto max-w-[88%] rounded-2xl bg-white/[0.06] px-4 py-3" : "max-w-full px-1 py-2"}>
+            {messages.map((item,index) => <article key={item.id || index} className={item.role === "user" ? "zulu-chat-user ml-auto max-w-[88%] rounded-2xl px-4 py-3" : "zulu-chat-assistant max-w-full px-1 py-2"}>
               <p className="mb-2 text-xs font-medium text-violet-300">{item.role === "user" ? "You" : "ZULU AI"}</p>
-              <div className="whitespace-pre-wrap break-words text-sm leading-7 text-zinc-200">{item.content || (busy ? "Thinking…" : "")}</div>
+              <div className="whitespace-pre-wrap break-words text-sm leading-7 text-zinc-200">{item.content || (busy ? <span className="zulu-thinking-indicator" role="status" aria-label="ZULU AI is thinking"><i/><i/><i/><span>Thinking</span></span> : "")}</div>
               {item.meta && <p className="mt-2 text-[10px] text-zinc-500">Route: {item.meta}</p>}
             </article>)}
             <div ref={bottom}/>
@@ -194,22 +194,22 @@ export default function ChatPage() {
               const provider = providers.find(item => item.id === event.target.value);
               setSelectedProviderId(event.target.value);
               setSelectedModelId(provider?.defaultModel || "");
-            }} className="max-w-[190px] rounded-lg border border-white/10 bg-[#11111b] px-3 py-2 text-xs text-zinc-200">
+            }} className="zulu-chat-pill max-w-[190px] rounded-lg px-3 py-2 text-xs text-zinc-200">
               <option value="auto">Auto · task-based</option>
-              {providers.filter(provider => provider.configured).map(provider => <option key={provider.id} value={provider.id}>{provider.name}</option>)}
+              {providers.filter(provider => provider.configured).map(provider => <option key={provider.id} value={provider.id}>{provider.name} · {provider.status === "verified" ? "verified" : provider.status === "unavailable" ? "unavailable" : "unverified"}</option>)}
               {!providers.some(provider => provider.configured) && <option value="" disabled>No manual provider configured</option>}
             </select>
             <label htmlFor="model-choice" className="text-xs text-zinc-500">Model</label>
-            <select id="model-choice" value={selectedModelId} onChange={event => setSelectedModelId(event.target.value)} disabled={!activeProvider} className="max-w-[210px] rounded-lg border border-white/10 bg-[#11111b] px-3 py-2 text-xs text-zinc-200 disabled:opacity-50">
+            <select id="model-choice" value={selectedModelId} onChange={event => setSelectedModelId(event.target.value)} disabled={!activeProvider} className="zulu-chat-pill max-w-[210px] rounded-lg px-3 py-2 text-xs text-zinc-200 disabled:opacity-50">
               {activeProvider?.models.map(model => <option key={model.id} value={model.id}>{model.label}</option>)}
             </select>
           </div>
-          {projects.length > 0 && <div className="mb-2 flex items-center gap-2"><label htmlFor="project-context" className="text-xs text-zinc-500">Project context</label><select id="project-context" value={selectedProjectId} onChange={event => { setSelectedProjectId(event.target.value); setConversationId(""); setMessages([]); setError(""); }} className="max-w-[230px] rounded-lg border border-white/10 bg-[#11111b] px-3 py-2 text-xs text-zinc-300"><option value="">No project</option>{projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}</select></div>}
-          <div className="rounded-2xl border border-white/10 bg-[#11111b] p-2 focus-within:border-violet-400/50">
+          {projects.length > 0 && <div className="mb-2 flex items-center gap-2"><label htmlFor="project-context" className="text-xs text-zinc-500">Project context</label><select id="project-context" value={selectedProjectId} onChange={event => { setSelectedProjectId(event.target.value); setConversationId(""); setMessages([]); setError(""); }} className="zulu-chat-pill max-w-[230px] rounded-lg px-3 py-2 text-xs text-zinc-300"><option value="">No project</option>{projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}</select></div>}
+          <div className="zulu-chat-composer-wrap p-2">
             <textarea value={input} onChange={event => setInput(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} rows={2} maxLength={12000} placeholder="Message ZULU AI…" className="w-full resize-none bg-transparent px-3 py-2 text-sm outline-none placeholder:text-zinc-600"/>
             <div className="flex items-center justify-between px-2 pb-1">
               <span className="text-[11px] text-zinc-600">Enter to send · Shift + Enter for a new line</span>
-              <button disabled={busy || !input.trim() || !selectedProviderId} className="rounded-xl bg-violet-500 px-4 py-2 text-xs font-semibold text-white disabled:opacity-40">{busy ? "Thinking…" : "Send"}</button>
+              <div className="flex items-center gap-2">{busy && <button type="button" onClick={() => abort.current?.abort()} className="min-h-9 rounded-xl border border-rose-300/20 px-3 text-xs text-rose-200">Stop</button>}<button disabled={busy || !input.trim() || !selectedProviderId} className="zulu-action min-h-9 rounded-xl px-4 text-xs disabled:opacity-40">{busy ? "Thinking…" : "Send ↗"}</button></div>
             </div>
           </div>
         </form>

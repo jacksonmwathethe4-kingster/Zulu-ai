@@ -8,7 +8,7 @@ type TrustData = {
   database: string;
   memoryEnabled: boolean;
   github: { connected: boolean; login: string | null; repository: string | null; branch: string | null };
-  providers: { id: string; name: string; configured: boolean; model: string }[];
+  providers: { id: string; name: string; configured: boolean; model: string; status?: string; verifiedAt?: string | null; lastCheckedAt?: string | null }[];
 };
 
 function Status({ ok, children }: { ok: boolean; children: React.ReactNode }) {
@@ -37,7 +37,7 @@ export default function TrustPage() {
 
   useEffect(() => { refresh(); }, []);
 
-  return <main className="min-h-screen px-5 py-8 sm:px-8">
+  return <main className="zulu-page min-h-screen px-5 py-8 sm:px-8">
     <div className="mx-auto max-w-4xl">
       <Link href="/workspace" className="text-sm text-zinc-500">← Workspace</Link>
       <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
@@ -64,7 +64,7 @@ export default function TrustPage() {
           <h2 className="font-medium">AI provider configuration</h2>
           <p className="mt-2 text-xs leading-5 text-zinc-500">Configured means a server credential is present. It does not mean a live request has passed. Use Connections & intelligence to run a provider test.</p>
           <div className="mt-4 divide-y divide-white/[0.07]">
-            {data.providers.map(provider => <div key={provider.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-sm">{provider.name}</p><p className="mt-1 font-mono text-[10px] text-zinc-500">{provider.model}</p></div><Status ok={provider.configured}>{provider.configured ? "configured · test needed" : "not connected"}</Status></div>)}
+            {data.providers.map(provider => <div key={provider.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-sm">{provider.name}</p><p className="mt-1 font-mono text-[10px] text-zinc-500">{provider.model}</p>{provider.verifiedAt&&<p className="mt-1 text-[10px] text-emerald-300/80">Verified {new Date(provider.verifiedAt).toLocaleString()}</p>}</div><Status ok={provider.status === "verified"}>{provider.status === "verified" ? "verified" : provider.status === "unavailable" ? "unavailable" : provider.configured ? "configured · unverified" : "disconnected"}</Status></div>)}
           </div>
           <Link href="/workspace/settings" className="mt-4 inline-block text-xs text-violet-200 underline">Open provider settings →</Link>
         </section>

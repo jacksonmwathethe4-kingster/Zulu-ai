@@ -58,7 +58,7 @@ export default function MemoryPage() {
     } catch(error) {setMessage(error instanceof Error?error.message:"Could not delete memory.");}
     finally {setBusy(false);}
   }
-  return <main className="min-h-screen px-5 py-8 sm:px-8">
+  return <main className="zulu-page min-h-screen px-5 py-8 sm:px-8">
     <div className="mx-auto max-w-3xl">
       <Link href="/workspace" className="text-sm text-zinc-500">← Workspace</Link>
       <h1 className="mt-8 text-3xl font-semibold">Your memory</h1>
