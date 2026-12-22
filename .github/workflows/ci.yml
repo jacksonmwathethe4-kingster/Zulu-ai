@@ -1,7 +1,7 @@
 name: ZULU AI CI
 on:
   push:
-    branches: [main]
+    branches: [main, "design/**"]
   pull_request:
     branches: [main]
 permissions:
