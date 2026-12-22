@@ -15,7 +15,7 @@ type Proposal = {
 };
 type Applied = { branchUrl: string; commitUrl: string; branch: string; commitSha: string; changedFiles: string[] };
 type PullRequest = { url: string; number: number; draft: boolean };
-type CheckResult = { branch: string; headSha: string; status: string; conclusion: string | null; message?: string; run?: { id: number; name?: string; event?: string; runNumber?: number; url?: string }; jobs?: Array<{ name?: string; status?: string; conclusion?: string | null; steps?: Array<{ name?: string; status?: string; conclusion?: string | null }> }> };
+type CheckResult = { branch: string; headSha: string; status: string; conclusion: string | null; message?: string; failureDiagnostics?: string; run?: { id: number; name?: string; event?: string; runNumber?: number; url?: string }; jobs?: Array<{ name?: string; status?: string; conclusion?: string | null; steps?: Array<{ name?: string; status?: string; conclusion?: string | null }> }> };
 
 export default function CodeWorkspace() {
   const [repository, setRepository] = useState<Repository | null>(null);
@@ -61,13 +61,13 @@ export default function CodeWorkspace() {
     } finally { setBusy(false); }
   }
 
-  async function generateProposal() {
+  async function generateProposal(useFailureContext = false) {
     if (busy || task.trim().length < 5) return;
     setBusy(true); setError(""); setProposal(null); setApplied(null); setPlan("");
     try {
       const response = await fetch("/api/v1/agent/propose", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ task: task.trim() })
+        body: JSON.stringify({ task: task.trim(), ...(useFailureContext && checks?.failureDiagnostics ? { failureContext: checks.failureDiagnostics } : {}) })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not create a change proposal.");
@@ -160,7 +160,7 @@ export default function CodeWorkspace() {
         <label className="block text-sm font-medium" htmlFor="coding-task">What should ZULU AI work on?</label>
         <textarea id="coding-task" value={task} onChange={event => { setTask(event.target.value); setProposal(null); setApplied(null); }} maxLength={1500} rows={5} placeholder="Example: Add a responsive settings page with clear loading, empty and error states. Keep existing design conventions." className="mt-3 w-full resize-y rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-zinc-100 outline-none focus:border-violet-400/50"/>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" disabled={busy || !repository || task.trim().length < 5} onClick={generateProposal} className="rounded-xl bg-violet-500 px-5 py-2.5 text-xs font-medium text-white disabled:opacity-40">{busy ? "Working…" : "Generate file changes →"}</button>
+          <button type="button" disabled={busy || !repository || task.trim().length < 5} onClick={() => generateProposal()} className="rounded-xl bg-violet-500 px-5 py-2.5 text-xs font-medium text-white disabled:opacity-40">{busy ? "Working…" : "Generate file changes →"}</button>
         </div>
         <p className="mt-3 text-[11px] text-zinc-500">Proposal limits: up to 5 existing source files, 16 KB per file. No code is written until you approve the preview.</p>
         <form onSubmit={generatePlan} className="mt-3">
@@ -212,6 +212,7 @@ export default function CodeWorkspace() {
             <span className="rounded-full px-2.5 py-1 text-[10px] text-zinc-300">{checks.conclusion || checks.status.replaceAll("_", " ")}</span>
           </div>
           {checks.message && <p className="mt-2 text-xs leading-5 text-zinc-400">{checks.message}</p>}
+          {checks.conclusion === "failure" && <div className="mt-3 rounded-lg border border-rose-400/20 p-3"><p className="text-xs text-rose-200">Checks failed. ZULU can use the bounded, redacted job log to prepare a correction proposal.</p><button type="button" disabled={busy || !checks.failureDiagnostics} onClick={() => generateProposal(true)} className="mt-3 rounded-lg bg-rose-400/15 px-3 py-2 text-xs text-rose-100 disabled:opacity-40">{busy ? "Preparing proposal…" : "Ask ZULU to propose a fix"}</button>{!checks.failureDiagnostics && <p className="mt-2 text-[10px] text-zinc-500">No readable job log was returned. Open the GitHub run for full details.</p>}</div>}
           {checks.run && <p className="mt-2 text-[11px] text-zinc-500">{checks.run.name || "GitHub Actions"} · Run #{checks.run.runNumber || checks.run.id} · {checks.run.event || "workflow"}</p>}
           {checks.jobs?.map((job, index) => <div key={(job.name || "job") + index} className="mt-3 border-t border-white/5 pt-3">
             <div className="flex items-center justify-between gap-2 text-xs"><span className="text-zinc-300">{job.name || "Job"}</span><span className="text-zinc-400">{job.conclusion || job.status}</span></div>
