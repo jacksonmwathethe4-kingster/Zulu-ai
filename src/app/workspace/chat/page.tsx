@@ -196,7 +196,7 @@ export default function ChatPage() {
               setSelectedModelId(provider?.defaultModel || "");
             }} className="zulu-chat-pill max-w-[190px] rounded-lg px-3 py-2 text-xs text-zinc-200">
               <option value="auto">Auto · task-based</option>
-              {providers.filter(provider => provider.configured).map(provider => <option key={provider.id} value={provider.id}>{provider.name}</option>)}
+              {providers.filter(provider => provider.configured).map(provider => <option key={provider.id} value={provider.id}>{provider.name} · unverified</option>)}
               {!providers.some(provider => provider.configured) && <option value="" disabled>No manual provider configured</option>}
             </select>
             <label htmlFor="model-choice" className="text-xs text-zinc-500">Model</label>
