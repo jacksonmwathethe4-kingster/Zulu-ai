@@ -58,7 +58,8 @@ export default function ChatPage() {
     for (const file of selected) {
       if (nextText.length + nextBinary.length >= 3) { setError("Attach up to 3 files per message."); break; }
       const extension = file.name.toLowerCase().split(".").pop() || "";
-      const mimeType = file.type || (extension === "pdf" ? "application/pdf" : extension === "png" ? "image/png" : extension === "jpg" || extension === "jpeg" ? "image/jpeg" : extension === "webp" ? "image/webp" : "");
+      const fallbackMime = extension === "pdf" ? "application/pdf" : extension === "png" ? "image/png" : extension === "jpg" || extension === "jpeg" ? "image/jpeg" : extension === "webp" ? "image/webp" : "";
+      const mimeType = ["application/pdf", "image/png", "image/jpeg", "image/webp"].includes(file.type) ? file.type : fallbackMime;
       if (["application/pdf", "image/png", "image/jpeg", "image/webp"].includes(mimeType)) {
         if (file.size > 2 * 1024 * 1024) { setError(file.name + " is larger than the 2 MB per-file limit."); continue; }
         if (totalBinary + file.size > 5 * 1024 * 1024) { setError("PDF and image attachments are limited to 5 MB total per message."); break; }
