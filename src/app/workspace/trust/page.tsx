@@ -18,7 +18,7 @@ type TrustData = {
     estimatedCostUsd: number | string | null;
     recent: { providerId: string; model: string; inputTokens: number | null; outputTokens: number | null; totalTokens: number | null; latencyMs: number; estimatedCostUsd: number | string | null; fallbackFrom: string | null; toolsUsed: string[]; sourcesCount: number; createdAt: string }[];
   };
-  budget: { dailyCapUsd: number; reservedUsd: number; requests: number; recent: { providerId: string; model: string; reason: string; amountUsd: number | string; status: string; createdAt: string }[] };
+  budget: { dailyCapUsd: number; reservedUsd30d: number; requests30d: number; recent: { providerId: string; model: string; reason: string; amountUsd: number | string; status: string; createdAt: string }[] };
   github: { connected: boolean; login: string | null; repository: string | null; branch: string | null };
   providers: { id: string; name: string; configured: boolean; model: string; status?: string; verifiedAt?: string | null; lastCheckedAt?: string | null; latencyMs?: number | null; testedModel?: string | null }[];
 };
@@ -88,14 +88,16 @@ export default function TrustPage() {
             <h2 className="font-medium">Measured AI usage</h2>
             <span className="text-[10px] text-zinc-500">Last {data.usage.windowDays} days</span>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
             <div className="rounded-xl border border-white/[0.07] p-3"><p className="text-[10px] text-zinc-500">Recorded requests</p><p className="mt-2 text-xl font-semibold tabular-nums">{data.usage.requests}</p></div>
             <div className="rounded-xl border border-white/[0.07] p-3"><p className="text-[10px] text-zinc-500">Input tokens</p><p className="mt-2 text-xl font-semibold tabular-nums">{data.usage.inputTokens===null?"—":data.usage.inputTokens.toLocaleString()}</p></div>
             <div className="rounded-xl border border-white/[0.07] p-3"><p className="text-[10px] text-zinc-500">Output tokens</p><p className="mt-2 text-xl font-semibold tabular-nums">{data.usage.outputTokens===null?"—":data.usage.outputTokens.toLocaleString()}</p></div>
             <div className="rounded-xl border border-white/[0.07] p-3"><p className="text-[10px] text-zinc-500">Total tokens</p><p className="mt-2 text-xl font-semibold tabular-nums">{data.usage.totalTokens===null?"—":data.usage.totalTokens.toLocaleString()}</p></div>
-            <div className="rounded-xl border border-white/[0.07] p-3"><p className="text-[10px] text-zinc-500">Reserved cost estimate</p><p className="mt-2 text-xl font-semibold tabular-nums">{data.usage.estimatedCostUsd===null?"—":"$"+Number(data.usage.estimatedCostUsd).toFixed(4)}</p></div>
+            <div className="rounded-xl border border-white/[0.07] p-3"><p className="text-[10px] text-zinc-500">Reserved estimate · 30d</p><p className="mt-2 text-xl font-semibold tabular-nums">{"$"+Number(data.usage.estimatedCostUsd || 0).toFixed(4)}</p></div>
+            <div className="rounded-xl border border-white/[0.07] p-3"><p className="text-[10px] text-zinc-500">Daily server cap</p><p className="mt-2 text-xl font-semibold tabular-nums">{"$"+data.budget.dailyCapUsd.toFixed(2)}</p></div>
           </div>
           <p className="mt-3 text-xs leading-5 text-zinc-500">Token totals are provider-reported and may be incomplete. Reserved cost is a conservative pre-request estimate used by the daily spending guard, not an invoice; provider-side tokenization, pricing changes, taxes and discounts can make actual billing differ.</p>
+          {data.budget.recent.length>0&&<div className="mt-4 divide-y divide-white/[0.07]"><p className="pb-2 text-[10px] tracking-wider text-zinc-500">RECENT RESERVED REQUESTS · {data.budget.requests30d} IN 30 DAYS</p>{data.budget.recent.map((item,index)=><div key={item.createdAt+"-budget-"+index} className="flex flex-wrap items-center justify-between gap-2 py-2"><div><p className="text-xs text-zinc-200">{item.reason} · {item.providerId}</p><p className="mt-1 text-[10px] text-zinc-500">{item.model} · {new Date(item.createdAt).toLocaleString()}</p></div><div className="text-right"><p className="text-xs tabular-nums text-zinc-300">{"$"+Number(item.amountUsd).toFixed(4)}</p><p className="mt-1 text-[10px] text-zinc-500">{item.status}</p></div></div>)}</div>}
           {data.usage.recent.length>0&&<div className="mt-4 divide-y divide-white/[0.07]">
             <p className="pb-2 text-[10px] tracking-wider text-zinc-500">RECENT RECORDED REQUESTS</p>
             {data.usage.recent.map((item,index)=><div key={item.createdAt+"-"+index} className="flex flex-wrap items-center justify-between gap-2 py-3">

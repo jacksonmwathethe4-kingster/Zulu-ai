@@ -72,13 +72,13 @@ export async function GET() {
       inputTokens: usageSummary._sum.inputTokens,
       outputTokens: usageSummary._sum.outputTokens,
       totalTokens: usageSummary._sum.totalTokens,
-      estimatedCostUsd: usageSummary._sum.estimatedCostUsd,
+      estimatedCostUsd: budgetSummary._sum.amountUsd,
       recent: recentUsage
     },
     budget: {
       dailyCapUsd: getDailySpendCapUsd(),
-      reservedUsd: Number(budgetSummary._sum.amountUsd || 0),
-      requests: budgetSummary._count._all,
+      reservedUsd30d: Number(budgetSummary._sum.amountUsd || 0),
+      requests30d: budgetSummary._count._all,
       recent: recentReservations
     },
     github: github ? {
