@@ -114,7 +114,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
           <button type="button" onClick={() => setMoreOpen(value => !value)} aria-expanded={moreOpen} aria-label="More destinations" className={mobileMore.some(item => pathname === item.href.split("#")[0]) ? "is-active" : ""}><span>···</span><small>More</small></button>
         </nav>
         {moreOpen && <div className="zulu-more-sheet" role="dialog" aria-modal="true" aria-label="More workspace destinations">
-          {mobileMore.map(item => <Link key={item.href} href={item.href} onClick={() => setMoreOpen(false)} aria-current={pathname === item.href.split("#")[0] ? "page" : undefined}>{item.label}<span>↗</span></Link>)}
+          {mobileMore.map(item => <Link key={item.href} href={item.href} onClick={() => setMoreOpen(false)} aria-current={pathname === item.href || (pathname === "/workspace/settings" && item.label === "Model Intelligence") ? "page" : undefined}>{item.label}<span>↗</span></Link>)}
         </div>}
       </>}
       {(active || (inWorkspace && pathname !== "/workspace/chat")) && <button
