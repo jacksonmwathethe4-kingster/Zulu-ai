@@ -3,7 +3,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 
 type Conversation = { id: string; title: string; updatedAt: string };
-type Message = { id?: string; role: string; content: string };
+type Message = { id?: string; role: string; content: string; meta?: string };
 type Project = { id: string; name: string };
 type Provider = { id: string; name: string; configured: boolean; defaultModel: string; models: {id:string;label:string}[] };
 type ProviderStatus = { providers: Provider[]; provider: string; model: string | null };
@@ -14,7 +14,7 @@ export default function ChatPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState("");
   const [providers, setProviders] = useState<Provider[]>([]);
-  const [selectedProviderId, setSelectedProviderId] = useState("");
+  const [selectedProviderId, setSelectedProviderId] = useState("auto");
   const [selectedModelId, setSelectedModelId] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -46,11 +46,8 @@ export default function ChatPage() {
     fetch("/api/v1/provider/status", { cache: "no-store" }).then(r => r.json()).then((data: ProviderStatus) => {
       const ready = (data.providers || []).filter(provider => provider.configured);
       setProviders(data.providers || []);
-      const preferred = ready[0];
-      if (preferred) {
-        setSelectedProviderId(preferred.id);
-        setSelectedModelId(preferred.defaultModel);
-      }
+      setSelectedProviderId("auto");
+      setSelectedModelId("");
     }).catch(() => setError("Could not load model catalogue."));
     const projectId = new URLSearchParams(window.location.search).get("projectId");
     if (projectId) setSelectedProjectId(projectId);
@@ -61,7 +58,7 @@ export default function ChatPage() {
     event.preventDefault();
     const content = input.trim();
     if (!content || busy) return;
-    if (!selectedProviderId) { setError("No AI provider is configured. Open Connections & intelligence to set one up."); return; }
+    if (!selectedProviderId) { setError("Choose Auto or a configured provider."); return; }
     setInput("");
     setError("");
     setBusy(true);
@@ -74,7 +71,7 @@ export default function ChatPage() {
         body: JSON.stringify({
           message: content,
           providerId: selectedProviderId,
-          modelId: selectedModelId,
+          ...(selectedProviderId !== "auto" && selectedModelId ? { modelId: selectedModelId } : {}),
           ...(conversationId ? { conversationId } : {}),
           ...(selectedProjectId ? { projectId: selectedProjectId } : {})
         }),
@@ -86,6 +83,14 @@ export default function ChatPage() {
       }
       const id = response.headers.get("X-Conversation-Id");
       if (id && id !== conversationId) setConversationId(id);
+      const routeMeta = [
+        response.headers.get("X-Zulu-Provider"),
+        response.headers.get("X-Zulu-Model"),
+        response.headers.get("X-Zulu-Route") === "manual" ? "manual selection" : response.headers.get("X-Zulu-Route")
+      ].filter(Boolean).join(" · ");
+      setMessages(current => current.map((item, index) =>
+        index === current.length - 1 ? { ...item, meta: routeMeta } : item
+      ));
       if (!response.body) throw new Error("The provider returned an empty response.");
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -137,7 +142,7 @@ export default function ChatPage() {
         <nav className="space-y-1 overflow-y-auto">
           {conversations.map(item => <button key={item.id} onClick={() => openConversation(item.id)} className={"w-full truncate rounded-lg px-3 py-2 text-left text-sm " + (item.id === conversationId ? "bg-violet-500/15 text-violet-200" : "text-zinc-400 hover:bg-white/5")}>{item.title}</button>)}
         </nav>
-        <div className="mt-auto border-t border-white/10 pt-4 text-xs text-zinc-500">Model: {activeProvider?.name || "Not configured"}{activeModel ? " · " + activeModel.label : ""}</div>
+        <div className="mt-auto border-t border-white/10 pt-4 text-xs text-zinc-500">Model: {selectedProviderId === "auto" ? "Automatic routing" : activeProvider?.name || "Not configured"}{activeModel ? " · " + activeModel.label : ""}</div>
       </aside>
       <section className="flex min-h-screen min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between border-b border-white/10 px-4 py-4 sm:px-7">
@@ -154,6 +159,7 @@ export default function ChatPage() {
             {messages.map((item,index) => <article key={item.id || index} className={item.role === "user" ? "ml-auto max-w-[88%] rounded-2xl bg-white/[0.06] px-4 py-3" : "max-w-full px-1 py-2"}>
               <p className="mb-2 text-xs font-medium text-violet-300">{item.role === "user" ? "You" : "ZULU AI"}</p>
               <div className="whitespace-pre-wrap break-words text-sm leading-7 text-zinc-200">{item.content || (busy ? "Thinking…" : "")}</div>
+              {item.meta && <p className="mt-2 text-[10px] text-zinc-500">Route: {item.meta}</p>}
             </article>)}
             <div ref={bottom}/>
           </div>}
@@ -167,8 +173,9 @@ export default function ChatPage() {
               setSelectedProviderId(event.target.value);
               setSelectedModelId(provider?.defaultModel || "");
             }} className="max-w-[190px] rounded-lg border border-white/10 bg-[#11111b] px-3 py-2 text-xs text-zinc-200">
+              <option value="auto">Auto · task-based</option>
               {providers.filter(provider => provider.configured).map(provider => <option key={provider.id} value={provider.id}>{provider.name}</option>)}
-              {!providers.some(provider => provider.configured) && <option value="">No provider configured</option>}
+              {!providers.some(provider => provider.configured) && <option value="" disabled>No manual provider configured</option>}
             </select>
             <label htmlFor="model-choice" className="text-xs text-zinc-500">Model</label>
             <select id="model-choice" value={selectedModelId} onChange={event => setSelectedModelId(event.target.value)} disabled={!activeProvider} className="max-w-[210px] rounded-lg border border-white/10 bg-[#11111b] px-3 py-2 text-xs text-zinc-200 disabled:opacity-50">
