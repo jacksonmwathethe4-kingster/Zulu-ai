@@ -3,7 +3,7 @@
 A mobile-first AI workspace for conversation, research, creation and coding.
 
 ## Current phase
-Phase 1 — Foundation. See SPEC.md, STATUS.md and DECISIONS.md.
+Living Universe Phase 2 is deployed on Render; mobile/device acceptance and provider configuration checks remain. See SPEC.md, STATUS.md and PROGRESS.md for verified scope and outstanding gates.
 
 ## Stack
 Next.js App Router, TypeScript, Tailwind CSS, Prisma and PostgreSQL.
