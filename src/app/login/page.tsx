@@ -22,8 +22,19 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center px-5 py-10">
       <div className="w-full max-w-md">
-        <Link href="/" className="text-xl font-semibold">ZULU <span className="text-violet-400">AI</span></Link>
-        <div className="mt-10 rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:p-8">
+        <div className="mb-8 flex flex-col items-center">
+          <div aria-hidden="true" className="zulu-login-mark relative mb-5 h-28 w-28">
+            <span className="zulu-login-ring absolute inset-0 rounded-[38%] border border-violet-300/50" />
+            <span className="zulu-login-ring zulu-login-ring--inner absolute inset-3 rounded-full border border-blue-300/30" />
+            <span className="zulu-login-glow absolute inset-5 rounded-full bg-gradient-to-br from-violet-500/60 to-blue-500/40 blur-xl" />
+            <span className="absolute inset-0 flex items-center justify-center text-5xl font-semibold tracking-[-0.08em] text-white">Z</span>
+            <span className="zulu-login-orbit absolute -right-1 top-5 h-3 w-3 rounded-full bg-blue-300 shadow-[0_0_20px_#60a5fa]" />
+            <span className="zulu-login-orbit zulu-login-orbit--two absolute -bottom-1 left-7 h-2.5 w-2.5 rounded-full bg-violet-300 shadow-[0_0_18px_#a78bfa]" />
+          </div>
+          <Link href="/" className="text-xl font-semibold tracking-tight">ZULU <span className="text-violet-400">AI</span></Link>
+          <p className="mt-2 text-xs tracking-[0.18em] text-zinc-500">THINK · CREATE · BUILD</p>
+        </div>
+        <div className="mt-2 rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:p-8">
           <h1 className="text-2xl font-semibold">{mode==="login"?"Welcome back":"Request tester access"}</h1>
           <p className="mt-2 text-sm text-zinc-400">{mode==="login"?"Sign in to your private workspace.":"Registration is invite-only during early access."}</p>
           <form onSubmit={submit} className="mt-7 space-y-4">
