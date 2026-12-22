@@ -8,7 +8,7 @@ Updated: 2026-12-22
 - Cloudflare Workers AI / GLM-4.7-Flash is the only provider currently configured and confirmed working.
 - Invite-only auth, server-side secrets, conversation persistence and opt-in memory are implemented.
 - Original scribble octopus artwork is not present in the repository; retain the text wordmark until supplied.
-- Latest production commit: e5794d5ba4f9fcbc8a57351a792e25e97c7f35ab (LIVE on Render).
+- Latest production commit: 89bc6348a3726398bb4e22a62cf114023b9e3093 (LIVE on Render).
 
 ## Intelligence
 
@@ -34,27 +34,38 @@ Research limitations: public-index coverage is not exhaustive. Citation IDs are 
 - Migration 202612220004_project_context was applied.
 - Owner acceptance testing of all project flows remains pending.
 
-## Coding agent — first foundation
+## Coding agent — repository integration and approved changes
 
 DEPLOYED — OWNER ACCEPTANCE TEST PENDING.
 
-- GitHub OAuth connection for the owner's account.
-- Initial scope is read:user and public_repo; private repositories are intentionally excluded in v1.
-- OAuth token is encrypted at rest with AES-256-GCM using a key derived from the server-only SESSION_SECRET.
-- OAuth state uses a random value in an HTTP-only, SameSite=Lax cookie.
-- Disconnect attempts GitHub token revocation and always deletes the local stored token.
-- User can select a public repository where their account has write permission.
-- Repository tree and selected text files can be inspected.
-- Coding agent can generate an implementation plan grounded in up to eight repository files.
-- AI-intensive coding-plan requests are rate-limited.
-- Read-only only: it does not edit files, execute code, create commits or push changes.
+- GitHub OAuth integration uses read:user and public_repo; private repositories are intentionally excluded in v1.
+- OAuth access tokens are encrypted at rest with AES-256-GCM using a key derived from server-only SESSION_SECRET.
+- Repository selection verifies public visibility and write permission.
+- Read-only repository inspection and AI implementation planning are available.
+- Change proposals are signed, owner-bound and expire after 15 minutes.
+- Proposal scope is limited to up to five existing text/source files, 16 KB per file and 45 KB total.
+- File-path validation blocks traversal, secret-like files, workflows, lockfiles, generated/vendor folders and migrations.
+- Proposal source selection excludes symlinks and executable files.
+- The UI previews each complete original file and proposed replacement before approval.
+- A separate explicit approval creates one commit on a new zulu-ai/agent-* branch.
+- Apply rechecks that the selected base branch still points to the exact commit used for the preview; stale proposals are rejected.
+- The default branch is never updated by the agent. It does not merge or deploy changes.
+- A separate explicit action can create a DRAFT pull request; it is never merged automatically.
+- Plan, proposal, branch-creation and draft-PR endpoints are rate-limited.
+- Unit tests for path restrictions and signed proposal integrity have been added; test execution and live owner acceptance remain pending.
 
-Needs configuration before owner can connect:
-- Create a GitHub OAuth App with callback URL https://zulu-ai.onrender.com/api/v1/integrations/github/callback.
-- Add GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and GITHUB_CALLBACK_URL in Render Environment.
-- Follow docs/GITHUB_SETUP.md. Never paste secrets into chat or commit them.
+Limitations:
+- The current proposal generator only replaces existing inspected files; it does not add or delete files.
+- The preview is before/after file content, not yet a compact unified diff.
+- The agent does not execute repository code or run tests. Review the branch and run checks before opening or merging a PR.
+- GitHub OAuth/repository selection and the end-to-end proposal-to-branch flow still require owner acceptance on a phone.
 
-Next coding-agent phases: branch-based change proposals, exact diff preview, per-change approval, isolated tests and PR creation. No writes until those controls are implemented and tested.
+## Next coding-agent work
+1. Owner verifies GitHub shows connected and the selected public repository loads in Workspace → Code.
+2. Test a small harmless change proposal and inspect every before/after file.
+3. Approve only if the preview is correct; verify the new branch exists and the default branch is unchanged.
+4. Create a draft PR using the separate action; review and run tests manually.
+5. Add isolated test execution and verified CI results before expanding to multi-file creation/deletion or broader repository access.
 
 ## Other modules
 
