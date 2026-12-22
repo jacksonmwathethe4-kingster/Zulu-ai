@@ -22,6 +22,10 @@ Next.js App Router, TypeScript, Tailwind CSS, Prisma and PostgreSQL.
 
 Never commit real environment values. Registration is invite-only. No payment features are included.
 
+## Chat attachments
+
+The chat composer accepts up to 3 plain-text or source-code files per message (`.txt`, `.md`, `.json`, `.csv`, common source/config formats). Each file is limited to 12 KB and the combined attachment text to 30,000 characters. Files are read in the browser and included as untrusted reference text in the conversation; they are not separately uploaded or stored. PDFs, images, and binary files are not supported by this attachment flow.
+
 ## Health
 GET /api/v1/health reports application and database status. An unconfigured database is reported honestly.
 
