@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-type Status = { configured: boolean; provider: string; model: string | null; checks: { apiKey: string; accountId: string; model: string } };
+type Provider = { id: string; name: string; configured: boolean; defaultModel: string; models: {id:string;label:string}[] };
+type Status = { configured: boolean; provider: string; model: string | null; checks: { apiKey: string; accountId: string; model: string }; providers: Provider[] };
 export default function SettingsPage() {
   const [status,setStatus]=useState<Status|null>(null);
   const [database,setDatabase]=useState("checking");
@@ -26,38 +27,55 @@ export default function SettingsPage() {
   const rows=[
     ["CLOUDFLARE_ACCOUNT_ID",status?.checks.accountId||"checking","Your Cloudflare account identifier."],
     ["CLOUDFLARE_API_TOKEN",status?.checks.apiKey||"checking","Workers AI token. Keep it secret."],
-    ["AI_MODEL",status?.checks.model||"default","Defaults to @cf/zai-org/glm-4.7-flash for Cloudflare."],
+    ["AI_MODEL",status?.checks.model||"default","Defaults to GLM-4.7-Flash for Cloudflare."],
     ["DATABASE_URL",database==="ok"?"connected":database,"Neon PostgreSQL connection."]
+  ];
+  const setup=[
+    ["OpenAI","OPENAI_API_KEY","OPENAI_MODEL","https://platform.openai.com/api-keys"],
+    ["Anthropic Claude","ANTHROPIC_API_KEY","ANTHROPIC_MODEL","https://console.anthropic.com/settings/keys"],
+    ["Google Gemini","GOOGLE_AI_API_KEY","GOOGLE_AI_MODEL","https://aistudio.google.com/app/apikey"]
   ];
   return <main className="min-h-screen px-5 py-8 sm:px-8">
     <div className="mx-auto max-w-3xl">
       <Link href="/workspace" className="text-sm text-zinc-500">← Workspace</Link>
       <h1 className="mt-8 text-3xl font-semibold">Connections & intelligence</h1>
-      <p className="mt-3 text-sm leading-6 text-zinc-400">ZULU AI keeps provider secrets on the server. They are never entered into this page or sent to the browser.</p>
+      <p className="mt-3 text-sm leading-6 text-zinc-400">Connect multiple AI providers. Every key stays on the server and is never sent to the browser.</p>
       <section className="mt-8 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
-        <div className="flex items-center justify-between gap-3"><h2 className="font-medium">Primary AI provider</h2><span className={"text-xs "+(status?.configured?"text-emerald-300":"text-amber-200")}>{status?.configured?"CONFIGURED":"NEEDS CONFIGURATION"}</span></div>
-        <p className="mt-2 text-sm text-zinc-500">{status?.provider||"Checking provider…"}{status?.model?" · "+status.model:""}</p>
+        <div className="flex items-center justify-between gap-3"><h2 className="font-medium">Provider connections</h2><span className="text-xs text-emerald-300">{status?.configured?status.provider+" selected":"No provider ready"}</span></div>
         <div className="mt-5 space-y-4">
-          {rows.map(([key,state,description])=><div key={key} className="flex items-start justify-between gap-4 border-t border-white/[0.07] pt-4">
-            <div><p className="font-mono text-xs text-zinc-200">{key}</p><p className="mt-1 text-xs text-zinc-500">{description}</p></div>
-            <span className={"shrink-0 text-xs "+(state==="configured"||state==="connected"?"text-emerald-300":"text-amber-200")}>{state}</span>
+          {(status?.providers||[]).map(provider=><div key={provider.id} className="flex items-center justify-between gap-4 border-t border-white/[0.07] pt-4">
+            <div><p className="text-sm font-medium">{provider.name}</p><p className="mt-1 text-xs text-zinc-500">{provider.configured?provider.defaultModel:"Add the server key below to activate"}</p></div>
+            <span className={"shrink-0 text-xs "+(provider.configured?"text-emerald-300":"text-zinc-500")}>{provider.configured?"CONFIGURED":"NOT CONNECTED"}</span>
           </div>)}
         </div>
-        <button onClick={testProvider} disabled={testing||!status?.configured} className="mt-6 rounded-xl bg-violet-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40">{testing?"Testing model…":"Run live AI connection test"}</button>
+        <p className="mt-5 text-xs leading-5 text-zinc-500">Configured means a server key exists. A provider is only verified after a successful live request. Choose among configured providers and their models directly in the chat screen.</p>
+        <button onClick={testProvider} disabled={testing||!status?.providers?.some(provider=>provider.id==="cloudflare"&&provider.configured)} className="mt-5 rounded-xl bg-violet-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40">{testing?"Testing Cloudflare…":"Test Cloudflare connection"}</button>
         {testResult&&<p className="mt-3 text-sm text-emerald-300">Verified: {testResult}</p>}
         {testError&&<p role="alert" className="mt-3 text-sm text-rose-300">{testError}</p>}
       </section>
       <section className="mt-5 rounded-2xl border border-violet-400/20 bg-violet-400/[0.04] p-5">
-        <h2 className="font-medium">Cloudflare Workers AI — first provider</h2>
-        <p className="mt-2 text-sm leading-6 text-zinc-400">The first model is GLM-4.7-Flash. Cloudflare lists reasoning, function calling and a 131k context window. The Workers Free plan includes 10,000 Neurons per day; requests stop when the free limit is reached. No paid upgrade is required for this initial setup.</p>
-        <a href="https://developers.cloudflare.com/workers-ai/get-started/rest-api/" target="_blank" rel="noreferrer" className="mt-4 inline-flex rounded-xl border border-white/10 px-4 py-2.5 text-sm text-violet-200">Cloudflare setup guide ↗</a>
+        <h2 className="font-medium">Add more providers securely</h2>
+        <p className="mt-2 text-sm leading-6 text-zinc-400">Open each provider's key page, create your own API key, then add the variable in Render → ZULU AI → Environment. Never paste keys into ZULU chat or GitHub. These providers may charge for API usage; don't add a paid key unless you approve its costs.</p>
+        <div className="mt-4 space-y-4">
+          {setup.map(([name,key,model,url])=><div key={key} className="border-t border-white/10 pt-4">
+            <p className="text-sm font-medium">{name}</p>
+            <p className="mt-1 font-mono text-xs text-violet-200">{key}</p>
+            <p className="mt-1 font-mono text-[11px] text-zinc-500">{model} (optional model override)</p>
+            <a href={url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-violet-300 underline">Official key page ↗</a>
+          </div>)}
+        </div>
       </section>
       <section className="mt-5 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
-        <h2 className="font-medium">Where to add keys</h2>
-        <p className="mt-2 text-sm leading-6 text-zinc-400">Open the ZULU AI service in Render → Environment. Add CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN and DATABASE_URL, then save and deploy. Keep the token private; never put it in GitHub or chat.</p>
-        <a href="https://dashboard.render.com/web/srv-dcl2mek0916s73cii1v0" target="_blank" rel="noreferrer" className="mt-4 inline-flex rounded-xl bg-violet-500 px-4 py-2.5 text-sm font-medium text-white">Open ZULU AI on Render ↗</a>
+        <h2 className="font-medium">Current infrastructure</h2>
+        <div className="mt-4 space-y-4">
+          {rows.map(([key,state,description])=><div key={key} className="flex items-start justify-between gap-4 border-t border-white/[0.07] pt-4">
+            <div><p className="font-mono text-xs text-zinc-200">{key}</p><p className="mt-1 text-xs text-zinc-500">{description}</p></div>
+            <span className={"shrink-0 text-xs "+(state==="configured"||state==="connected"||state==="ok"?"text-emerald-300":"text-amber-200")}>{state}</span>
+          </div>)}
+        </div>
+        <a href="https://dashboard.render.com/web/srv-dcl2mek0916s73cii1v0" target="_blank" rel="noreferrer" className="mt-5 inline-flex rounded-xl border border-white/10 px-4 py-2.5 text-sm text-violet-200">Open Render environment ↗</a>
       </section>
-      <p className="mt-6 text-xs text-zinc-600">Configured does not mean tested. ZULU AI will only mark the provider WORKING after a successful live model request.</p>
+      <p className="mt-6 text-xs text-zinc-600">Cloudflare is the only provider currently confirmed live. OpenAI, Claude and Gemini stay marked NOT CONNECTED until their keys are configured.</p>
     </div>
   </main>;
 }
