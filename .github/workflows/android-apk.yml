@@ -55,6 +55,27 @@ jobs:
         run: npx cap add android
       - name: Sync Android project
         run: npx cap sync android
+      - name: Apply text-only ZULU launcher icon
+        run: |
+          mkdir -p android/app/src/main/res/drawable-nodpi android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/values
+          cp android-assets/ic_launcher_foreground.png android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
+          cat > android/app/src/main/res/values/zulu_launcher.xml <<'XML'
+          <resources>
+            <color name="ic_launcher_background">#09090f</color>
+          </resources>
+          XML
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/ic_launcher_background" />
+            <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          XML
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml <<'XML'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/ic_launcher_background" />
+            <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          XML
       - name: Build installable debug APK
         working-directory: android
         run: ./gradlew assembleDebug
