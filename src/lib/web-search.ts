@@ -27,7 +27,7 @@ export function parseSearchRss(xml: string): PublicWebResult[] {
     if (!title || !rawUrl || !excerpt) continue;
     try {
       const url = new URL(rawUrl);
-      if (url.protocol !== "https:" || !url.hostname || url.hostname === "www.bing.com") continue;
+      if (url.protocol !== "https:" || !url.hostname) continue;
       results.push({ title, url: url.toString(), excerpt });
     } catch { /* Ignore malformed search results. */ }
     if (results.length >= 5) break;
