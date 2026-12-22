@@ -86,3 +86,13 @@ Updated: 2026-12-22
 - Provider environment audit: Cloudflare account/token variables are present; OpenAI, Anthropic and Google AI key variables are not present on the Render service. Cloudflare has not yet passed a live connection test after this release. Therefore none of those providers should be described as verified yet.
 - Node 26 CI alignment: a separate PR changes CI from Node 20 to Node 26 to match Render. The Node 26 CI run passed install, npm audit (0 vulnerabilities), Prisma generation, typecheck, lint, tests and build. Render's npm install log for the deployment reported 2 advisories despite CI Node 26 reporting 0; this discrepancy needs investigation before making a blanket production dependency-audit claim.
 - Original octopus artwork remains unmodified; it was not found in the inspected repository.
+
+## Continued implementation — Living Universe phase 2
+- Added bundled typeface JSON and extruded bevelled 3D ZULU letters with metal materials; letters remain real WebGL geometry, not CSS text.
+- Added section-specific camera destinations with a 700ms-class eased transition and subtle pointer/touch parallax. Non-home pages use demand rendering: the camera invalidates frames only while a transition is settling or pointer input changes.
+- Added drag throw momentum and short-lived particle bursts on tap; retained spring return, neighbour separation, and empty-space gravity gathering/scattering.
+- Completed workspace navigation on the chat route (the previous condition accidentally hid navigation there). Added Image Studio naming, Integrations and Settings destinations, and anchor targets within Settings.
+- Model Intelligence orbit nodes now distinguish verified (green), configured/unverified (amber), unavailable (red), and disconnected (neutral) using actual provider status.
+- Chat composer emits a content-free typing event; the 3D chat backdrop responds with a brief cyan energy ripple. No message text is passed to the scene.
+- Added minimum mobile navigation touch sizing and reduced-motion transition safeguards.
+- This phase's changes are on `continue/living-universe-phase2`; typecheck/lint/tests/build and Render deployment are pending.
