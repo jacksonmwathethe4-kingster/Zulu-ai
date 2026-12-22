@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import ModelCompare from "./model-compare";
 import { useEffect, useState } from "react";
 type Provider = { id: string; name: string; configured: boolean; defaultModel: string; models: {id:string;label:string}[] };
 type Status = { configured: boolean; provider: string; model: string | null; checks: { apiKey: string; accountId: string; model: string }; providers: Provider[] };
@@ -70,6 +71,7 @@ export default function SettingsPage() {
           </div>)}
         </div>
       </section>
+            <ModelCompare providers={status?.providers || []} />
       <section className="mt-5 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
         <h2 className="font-medium">Current infrastructure</h2>
         <div className="mt-4 space-y-4">
