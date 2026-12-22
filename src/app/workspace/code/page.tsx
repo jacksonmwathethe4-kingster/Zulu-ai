@@ -202,6 +202,23 @@ export default function CodeWorkspace() {
         <div className="mt-4 flex flex-wrap gap-4 text-sm"><a className="text-emerald-200 underline" href={applied.branchUrl} target="_blank" rel="noreferrer">Review branch ↗</a><a className="text-emerald-200 underline" href={applied.commitUrl} target="_blank" rel="noreferrer">View commit ↗</a></div>
         <p className="mt-3 break-all font-mono text-[10px] text-zinc-500">{applied.commitSha}</p>
         {!pullRequest ? <button type="button" disabled={creatingPr} onClick={createDraftPullRequest} className="mt-4 rounded-xl border border-emerald-300/30 px-4 py-2.5 text-xs text-emerald-100 disabled:opacity-50">{creatingPr ? "Creating draft PR…" : "Create draft pull request"}</button> : <p className="mt-4 text-sm text-emerald-100">Draft PR #{pullRequest.number} created · <a className="underline" href={pullRequest.url} target="_blank" rel="noreferrer">Review on GitHub ↗</a></p>}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button type="button" disabled={checking} onClick={checkAutomatedTests} className="rounded-xl border border-violet-300/30 px-4 py-2.5 text-xs text-violet-100 disabled:opacity-50">{checking ? "Checking GitHub Actions…" : "Check automated tests"}</button>
+          {checks?.run?.url && <a className="text-xs text-violet-200 underline" href={checks.run.url} target="_blank" rel="noreferrer">Open workflow run ↗</a>}
+        </div>
+        {checks && <div className="mt-4 rounded-xl border border-white/10 bg-black/20 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-medium text-zinc-200">Automated verification</p>
+            <span className="rounded-full px-2.5 py-1 text-[10px] text-zinc-300">{checks.conclusion || checks.status.replaceAll("_", " ")}</span>
+          </div>
+          {checks.message && <p className="mt-2 text-xs leading-5 text-zinc-400">{checks.message}</p>}
+          {checks.run && <p className="mt-2 text-[11px] text-zinc-500">{checks.run.name || "GitHub Actions"} · Run #{checks.run.runNumber || checks.run.id} · {checks.run.event || "workflow"}</p>}
+          {checks.jobs?.map((job, index) => <div key={(job.name || "job") + index} className="mt-3 border-t border-white/5 pt-3">
+            <div className="flex items-center justify-between gap-2 text-xs"><span className="text-zinc-300">{job.name || "Job"}</span><span className="text-zinc-400">{job.conclusion || job.status}</span></div>
+            {job.steps?.map((step, stepIndex) => <div key={(step.name || "step") + stepIndex} className="mt-1 flex justify-between gap-3 text-[10px] text-zinc-500"><span>{step.name}</span><span>{step.conclusion || step.status}</span></div>)}
+          </div>)}
+          <p className="mt-3 text-[10px] text-zinc-500">Results come directly from GitHub Actions. ZULU AI does not claim tests passed until GitHub reports success.</p>
+        </div>}
       </section>}
 
       {plan && <section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
