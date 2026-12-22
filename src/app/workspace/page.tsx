@@ -6,7 +6,7 @@ export default async function Workspace() {
   if(!user) redirect("/login");
   const modules=[
     ["Projects","NOT BUILT","Organise chats, files and context.",null],
-    ["Research","NOT BUILT","Source-backed research workspace.",null],
+    ["Research","PREVIEW","Wikipedia-based research with source links.","/workspace/research"],
     ["Create","NOT BUILT","Image generation workspace.",null],
     ["Code","NOT BUILT","Your software development workspace.",null],
     ["Memory","OPTIONAL","User-controlled facts ZULU AI may remember.","/workspace/memory"],
