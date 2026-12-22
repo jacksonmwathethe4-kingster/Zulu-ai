@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUserFromRequest } from "@/lib/session";
 import { decryptGitHubToken, githubRequest } from "@/lib/github-connection";
-import { consumeRateLimit } from "@/lib/rate-limit";
+import { consumeDistributedRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 const querySchema = z.object({
@@ -24,7 +24,7 @@ type JobsResponse = { jobs?: Array<{
 export async function GET(request: NextRequest) {
   const user = await getCurrentUserFromRequest(request);
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
-  const rate = consumeRateLimit("agent-checks:" + user.id, 20, 60_000);
+  const rate = await consumeDistributedRateLimit("agent-checks:" + user.id, 20, 60_000);
   if (!rate.allowed) return NextResponse.json({ error: "Check limit reached. Try again shortly." }, { status: 429 });
   const parsed = querySchema.safeParse({ branch: request.nextUrl.searchParams.get("branch") });
   if (!parsed.success) return NextResponse.json({ error: "Choose a valid ZULU AI agent branch." }, { status: 400 });
