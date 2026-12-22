@@ -49,6 +49,10 @@ export async function GET() {
       aiUsageEvents: {
         orderBy: { createdAt: "asc" },
         select: { id: true, providerId: true, model: true, inputTokens: true, outputTokens: true, totalTokens: true, latencyMs: true, createdAt: true }
+      },
+      aiBudgetReservations: {
+        orderBy: { createdAt: "asc" },
+        select: { id: true, providerId: true, model: true, reason: true, amountUsd: true, status: true, createdAt: true, settledAt: true }
       }
     }
   });
