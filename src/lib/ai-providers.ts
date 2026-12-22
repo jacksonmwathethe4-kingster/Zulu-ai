@@ -25,7 +25,8 @@ const definitions: Record<ProviderId, { name: string; key: string; defaultModel:
     defaultModel: "gpt-6-luna",
     models: [
       { id: "gpt-6-luna", label: "GPT-6 Luna · efficient" },
-      { id: "gpt-6.2-sol", label: "GPT-6.2 Sol · advanced" },
+      { id: "gpt-6.1-terra", label: "GPT-6.1 Terra · visual reasoning" },
+      { id: "gpt-6.2-sol", label: "GPT-6.2 Sol · balanced" },
       { id: "gpt-6.3-astra", label: "GPT-6.3 Astra · flagship" }
     ]
   },
@@ -43,12 +44,14 @@ const definitions: Record<ProviderId, { name: string; key: string; defaultModel:
   google: {
     name: "Google Gemini",
     key: "GOOGLE_AI_API_KEY",
-    defaultModel: "gemini-3.5-flash-lite",
+    defaultModel: "gemini-4-neon",
     models: [
-      { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite · efficient" },
-      { id: "gemini-3.5-flash", label: "Gemini 3.5 Flash · balanced" },
-      { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash · advanced" },
-      { id: "gemini-4-argon", label: "Gemini 4 Argon · flagship" }
+      { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite · efficient" },
+      { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash · previous generation" },
+      { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen · fast" },
+      { id: "gemini-helium", label: "Gemini Helium · high-volume" },
+      { id: "gemini-4-neon", label: "Gemini 4 Neon · advanced" },
+      { id: "gemini-4-carbon", label: "Gemini 4 Carbon · flagship" }
     ]
   }
 };
