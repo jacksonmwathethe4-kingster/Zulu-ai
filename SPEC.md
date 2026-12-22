@@ -84,3 +84,9 @@ Inspect repository and attached assets. Confirm original logo presence. State st
 - Gemini 4 Argon was deprecated effective December 15, 2026; existing projects are redirected to Carbon and new projects cannot select it. The catalogue excludes it.
 - Unit tests cover the current catalogue. This does not prove a live Google API connection or that every model is enabled for a particular Google API project.
 - Official references: https://aistudio.google.com/docs/models and https://aistudio.google.com/docs/deprecations#gemini-4-models
+
+
+## Coding agent diff review — 2026-12-22
+- Proposal previews now include a line-numbered unified-style diff with additions, removals and unchanged context, alongside the full before/after source views.
+- The browser diff uses a bounded LCS matrix and declines large comparisons rather than allocating unbounded memory; full-file inspection remains available as a fallback.
+- Unit tests cover changed lines, inserted lines, CRLF normalization and the matrix limit.
