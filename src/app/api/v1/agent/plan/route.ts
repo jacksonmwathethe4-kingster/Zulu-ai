@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUserFromRequest } from "@/lib/session";
 import { decryptGitHubToken, githubRequest } from "@/lib/github-connection";
 import { generateWithProvider, getAutoProviderCandidates } from "@/lib/ai-providers";
 import { consumeRateLimit } from "@/lib/rate-limit";
@@ -27,7 +27,7 @@ function scorePath(path: string, keywords: string[]) {
 }
 
 export async function POST(request: NextRequest) {
-  const user = await getCurrentUser();
+  const user = await getCurrentUserFromRequest(request);
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   const rate = consumeRateLimit("agent-plan:" + user.id, 5, 60_000);
   if (!rate.allowed) return NextResponse.json({ error: "Coding plan limit reached. Try again in a minute." }, { status: 429, headers: { "Retry-After": String(Math.ceil(rate.retryAfterMs / 1000)) } });
