@@ -107,3 +107,8 @@ Updated: 2026-12-22
 - The 3D wordmark now stays in the persistent scene across workspace sections: on chat and other portals it eases backward, scales down and dims; interactive physics is enabled only on the home observatory.
 
 - CI run 51068537320 passed all six steps (install/audit, Prisma generate, typecheck, lint, unit tests, production build) on commit a80792993e53055ecfbc97abeb779a23648020ac. This run predates the final procedural contact-shadow and demand-rendered receding-wordmark adjustments; those need a fresh run.
+
+- Expanded the hero artifact from ZULU to the complete ZULU AI wordmark, with AI as a secondary extruded line.
+- Added lightweight procedural radial contact-shadow textures; no real-time shadow maps.
+- Fixed the mobile chat layout so its composer remains above the persistent bottom navigation and dynamic keyboard viewport.
+- The More navigation sheet now closes on Escape and announces itself as a modal dialog.
