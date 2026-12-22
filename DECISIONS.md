@@ -53,3 +53,11 @@
 - The first coding-agent release can inspect a selected repository and generate a plan from a bounded selection of source files.
 - Read-only planning is deliberate. Code execution and repository writes remain disabled until diff review, branch isolation, explicit approval and test controls exist.
 - OAuth app credentials are owner-configured in Render Environment; no secret is stored in Git.
+
+
+## 2026-12-22 product completion decisions
+- Keep the original Living Universe atmosphere; use portals only on home and simplified atmospheric scenes in workspaces.
+- PDF/image attachments are stored privately in Postgres with strict per-file and per-message limits. Only multimodal providers receive binary content; text-only Cloudflare models reject those files clearly.
+- Daily AI cost control uses atomic pre-request reservations and a conservative estimate; it is not an invoice. Unknown model prices fail closed. The server-wide default is USD $0.25 per UTC day, controlled by the adult account owner.
+- Live quality scorecard runs are not automatic because they can incur provider usage. CI validates the 25-task fixture only; live runs require adult account-owner approval.
+- Do not invent or redraw the missing scribble octopus logo; retain the text-only ZULU AI wordmark until the owner supplies the exact asset.

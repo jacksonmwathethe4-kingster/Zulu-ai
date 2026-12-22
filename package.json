@@ -11,7 +11,8 @@
     "test": "vitest run",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
-    "db:dev": "prisma migrate dev"
+    "db:dev": "prisma migrate dev",
+    "scorecard:validate": "node scripts/validate-scorecard.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
