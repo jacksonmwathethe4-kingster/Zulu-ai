@@ -5,11 +5,11 @@ export default async function Workspace() {
   const user=await getCurrentUser();
   if(!user) redirect("/login");
   const modules=[
-    ["Projects","NOT BUILT","Organise chats, files and context.","/workspace/projects"],
-    ["Research","NOT BUILT","Source-backed research workspace.","/workspace/research"],
-    ["Create","NOT BUILT","Image generation workspace.","/workspace/create"],
-    ["Code","NOT BUILT","Your software development workspace.","/workspace/code"],
-    ["Connect","NEEDS CONFIGURATION","Configure model providers.","/workspace/settings"]
+    ["Projects","NOT BUILT","Organise chats, files and context."],
+    ["Research","NOT BUILT","Source-backed research workspace."],
+    ["Create","NOT BUILT","Image generation workspace."],
+    ["Code","NOT BUILT","Your software development workspace."],
+    ["Connect","NEEDS CONFIGURATION","Configure model providers."]
   ];
   return (
     <main className="min-h-screen p-5 sm:p-8">
