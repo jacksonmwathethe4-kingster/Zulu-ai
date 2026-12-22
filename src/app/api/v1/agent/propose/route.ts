@@ -9,7 +9,7 @@ import { allowedAgentPath, createProposalToken, newAgentBranch, type AgentFileCh
 
 export const runtime = "nodejs";
 const schema = z.object({ task: z.string().trim().min(5).max(1500) });
-type TreeEntry = { path: string; type: string; size?: number };
+type TreeEntry = { path: string; type: string; mode?: string; size?: number };
 type TreeResponse = { tree?: TreeEntry[] };
 type RefResponse = { object?: { sha?: string } };
 type ContentResponse = { type?: string; encoding?: string; content?: string; sha?: string };
@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
 
     const keywords = parsed.data.task.toLowerCase().split(/[^a-z0-9]+/).filter(word => word.length > 2).slice(0, 12);
     const selected = (treeData.tree || [])
-      .filter(entry => entry.type === "blob" && entry.size !== undefined && entry.size <= 16000 && allowedAgentPath(entry.path))
+      .filter(entry => entry.type === "blob" && entry.mode === "100644" && entry.size !== undefined && entry.size <= 16000 && allowedAgentPath(entry.path))
       .sort((a, b) => {
         const score = (path: string) => {
           const lower = path.toLowerCase();
