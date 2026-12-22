@@ -1,7 +1,8 @@
 "use client";
 
 import { Canvas, ThreeEvent, useFrame } from "@react-three/fiber";
-import { Float, PerformanceMonitor, RoundedBox, Sparkles, Stars, Text } from "@react-three/drei";
+import { Float, PerformanceMonitor, RoundedBox, Sparkles, Stars, Text3D } from "@react-three/drei";
+import helvetikerBold from "three/examples/fonts/helvetiker_bold.typeface.json";
 import { Suspense, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
@@ -13,7 +14,6 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
   const group = useRef<THREE.Group>(null);
   const velocity = useRef(new THREE.Vector3());
   const home = useMemo(() => new THREE.Vector3(...position), [position]);
-  const material = useMemo(() => new THREE.MeshStandardMaterial({ metalness: 0.72, roughness: 0.22 }), []);
   const last = useRef(new THREE.Vector3(...position));
   const dragging = useRef(false);
   const arrival = useRef(0);
@@ -93,15 +93,16 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
 
   return (
     <group ref={group} position={position}>
-      <Text
-        fontSize={size}
-        letterSpacing={-0.07}
-        anchorX="center"
-        anchorY="middle"
-        color={color}
-        outlineWidth={0.012}
-        outlineColor="#a78bfa"
-        material={material}
+      <Text3D
+        font={helvetikerBold}
+        size={size}
+        height={0.16}
+        bevelEnabled
+        bevelThickness={0.028}
+        bevelSize={0.014}
+        bevelSegments={3}
+        curveSegments={10}
+        letterSpacing={-0.08}
         onPointerOver={() => setPressed(true)}
         onPointerOut={() => { if (!dragging.current) setPressed(false); }}
         onPointerDown={start}
@@ -111,12 +112,13 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
         onPointerCancel={end}
       >
         {letter}
-      </Text>
+        <meshStandardMaterial color={color} metalness={0.82} roughness={0.2} emissive={color} emissiveIntensity={0.08} />
+      </Text3D>
     </group>
   );
 }
 
-function World({ quality, active }: { quality: Quality; active: boolean }) {
+function World({ quality, active, section }: { quality: Quality; active: boolean; section: string }) {
   const ring = useRef<THREE.Group>(null);
   const gravity = useRef<GravityField>({ active: false, point: new THREE.Vector3() });
   const registry = useRef<Array<THREE.Vector3 | null>>([]);
@@ -129,6 +131,15 @@ function World({ quality, active }: { quality: Quality; active: boolean }) {
     { letter: "U", position: [1.85, 0.05, 0] as [number, number, number], color: "#67e8f9", size: 1.55 }
   ], []);
   useFrame((state, delta) => {
+    const views: Record<string, [number, number, number]> = {
+      home: [0, 0, 8], chat: [0, 0.08, 8.8], projects: [-0.45, 0.12, 8.5], research: [0.45, 0.12, 8.5], create: [0, -0.18, 8.4], code: [0.55, -0.08, 8.8], settings: [-0.55, -0.08, 8.8], memory: [0, 0.18, 8.5], trust: [0, -0.12, 8.5]
+    };
+    const view = views[section] || [0, 0, 8.5];
+    const pointerStrength = quality === "lite" ? 0 : 0.16;
+    state.camera.position.x = THREE.MathUtils.damp(state.camera.position.x, view[0] + state.pointer.x * pointerStrength, 4.5, delta);
+    state.camera.position.y = THREE.MathUtils.damp(state.camera.position.y, view[1] + state.pointer.y * pointerStrength * 0.65, 4.5, delta);
+    state.camera.position.z = THREE.MathUtils.damp(state.camera.position.z, view[2], 4.5, delta);
+    state.camera.lookAt(0, 0, 0);
     if (ring.current && active && !lite) {
       ring.current.rotation.z += delta * 0.025;
       ring.current.rotation.x = Math.sin(state.clock.elapsedTime * 0.11) * 0.08;
@@ -188,7 +199,7 @@ function World({ quality, active }: { quality: Quality; active: boolean }) {
   );
 }
 
-export default function UniverseScene({ quality, active, paused, onContextLoss, onPerformanceDecline }: { quality: Quality; active: boolean; paused: boolean; onContextLoss: () => void; onPerformanceDecline: () => void }) {
+export default function UniverseScene({ quality, active, section, paused, onContextLoss, onPerformanceDecline }: { quality: Quality; active: boolean; section: string; paused: boolean; onContextLoss: () => void; onPerformanceDecline: () => void }) {
   return (
     <Canvas
       dpr={quality === "high" ? [1, 1.5] : [1, 1.15]}
@@ -203,7 +214,7 @@ export default function UniverseScene({ quality, active, paused, onContextLoss, 
     >
       <Suspense fallback={null}>
         <PerformanceMonitor onDecline={onPerformanceDecline} />
-        <World quality={quality} active={active} />
+        <World quality={quality} active={active} section={section} />
       </Suspense>
     </Canvas>
   );
