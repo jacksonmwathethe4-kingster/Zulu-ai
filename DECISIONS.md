@@ -39,3 +39,17 @@
 - Fallback is allowed only to a configured provider with suitable capabilities; disclose fallback to the user. Never silently claim a different model.
 - Provider credentials stay server-side. Each adapter requires a real connection test before it can be marked working.
 - No paid plans, billing, or paid provider usage without explicit approval. The existing Cloudflare integration remains the only verified provider until more are configured and tested.
+
+## 2026-12-22: Multi-source research and comparison
+- Research retrieval uses Wikipedia for encyclopedia context and Crossref/OpenAlex for scholarly publication records.
+- Each retrieved source receives a stable response-local ID; synthesis is instructed to cite those IDs and disclose missing abstracts or evidence gaps.
+- Public-index coverage is not exhaustive and source-ID matching is not claim-level citation verification.
+- Model Compare sends the same prompt to 2–4 explicitly selected, configured providers. It is never an automatic background call; paid provider usage may incur charges.
+- AI-intensive research, comparison and coding-plan routes have per-user in-memory rate limits. These limits are per application instance and are not a global spending cap.
+
+## 2026-12-22: GitHub coding-agent foundation
+- Initial GitHub integration is an OAuth App with read:user and public_repo scope; v1 intentionally limits selection to public repositories.
+- Tokens are encrypted at rest with AES-256-GCM and a key derived from the server-only SESSION_SECRET. Disconnect attempts remote token revocation and deletes local credentials even if revocation is unavailable.
+- The first coding-agent release can inspect a selected repository and generate a plan from a bounded selection of source files.
+- Read-only planning is deliberate. Code execution and repository writes remain disabled until diff review, branch isolation, explicit approval and test controls exist.
+- OAuth app credentials are owner-configured in Render Environment; no secret is stored in Git.
