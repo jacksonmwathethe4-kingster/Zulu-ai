@@ -79,7 +79,9 @@ export async function POST(request: NextRequest) {
   const catalogue = getProviderCatalogue();
   const isAutomatic = !parsed.data.providerId || parsed.data.providerId === "auto";
   const automaticCandidates = isAutomatic ? getAutoProviderCandidates(parsed.data.message) : [];
-  const automatic = automaticCandidates[0] || null;
+  const automatic = safeAttachments.length
+    ? automaticCandidates.find(item => ["openai", "anthropic", "google"].includes(item.provider.id)) || null
+    : automaticCandidates[0] || null;
   const selected = isAutomatic
     ? automatic?.provider
     : catalogue.find(item => item.id === parsed.data.providerId);
@@ -89,7 +91,9 @@ export async function POST(request: NextRequest) {
   if (!selected || !selected.configured) {
     return NextResponse.json({
       error: parsed.data.providerId === "auto" || !parsed.data.providerId
-        ? "Automatic routing has no eligible configured provider. Cloudflare is the default free auto-route; other providers must be explicitly allow-listed by the server operator."
+        ? safeAttachments.length
+          ? "No configured multimodal provider is allow-listed for automatic routing. Select a configured OpenAI, Claude or Gemini provider manually, or ask the server operator to allow-list one."
+          : "Automatic routing has no eligible configured provider. Cloudflare is the default free auto-route; other providers must be explicitly allow-listed by the server operator."
         : "That provider is not configured yet. Add its server-side key in Render Environment first."
     }, { status: 503 });
   }
