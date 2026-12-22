@@ -2,28 +2,31 @@
 Updated: 2026-12-22
 
 ## Phase 1 — Foundation
-- Repository inspection: WORKING — GitHub repository and main branch confirmed.
-- Original scribble octopus logo: NEEDS CONFIGURATION — no logo asset was present in inspected repository files.
-- Stack selection: WORKING — Next.js + TypeScript + Tailwind CSS + Prisma + PostgreSQL; rationale in DECISIONS.md.
-- Application shell: IN PROGRESS.
-- Database schema/migrations: IN PROGRESS.
-- Invite-only authentication: IN PROGRESS.
-- Health endpoint: IN PROGRESS.
-- Automated tests: NOT VERIFIED — GitHub connector can commit files but cannot run application commands.
-- Deployment: NOT BUILT — runtime, database and hosting configuration required.
+- Repository/specification files: WORKING — SPEC.md, STATUS.md and DECISIONS.md are committed.
+- Stack choice: WORKING — Next.js + TypeScript + Tailwind CSS + Prisma + PostgreSQL selected and recorded.
+- Mobile-first landing shell: NOT VERIFIED — source committed; runtime/build not yet executed.
+- Original scribble octopus logo: NEEDS CONFIGURATION — not found in inspected repository files; using text-only wordmark.
+- PostgreSQL schema and initial migration: NOT VERIFIED — Prisma schema and SQL migration committed; migration not applied to a live database.
+- Invite-only registration and login: NOT VERIFIED — server routes, password hashing and HTTP-only sessions committed; no live database/env configuration or integration tests yet.
+- Health endpoint: NOT VERIFIED — endpoint committed; database connection not tested.
+- Data isolation gate: NOT PASSED — no project/data APIs or cross-user integration tests yet.
+- CI workflow: CONFIGURED — GitHub Actions workflow committed; no run result has been observed.
+- Deployment: NOT BUILT — no host, database or deployment secrets configured.
 
-## Later phases
+## Other phases
 - Intelligence/provider integration: NOT BUILT.
 - Projects/research: NOT BUILT.
 - Create/code/connect: NOT BUILT.
 - VS Code extension: NOT BUILT.
-- Hardening/production release: NOT BUILT.
+- Hardening/release: NOT BUILT.
 
-## Blockers
-- Original logo asset not found.
-- No database URL, session secret, invite code or provider credentials supplied; never commit secrets.
-- No deployment host configured.
-- No verified live URL.
+## Known blockers and risks
+- Original logo asset is missing.
+- DATABASE_URL, SESSION_SECRET and INVITE_CODE must be configured outside Git.
+- Authentication currently has no tested rate limiting or full account recovery flow.
+- No database migration has been applied and no end-to-end tests have passed.
+- No live URL exists. No deployment has been attempted.
+- The GitHub connector can commit source files but cannot execute Node.js build/test commands.
 
 ## Next step
-Finish Phase 1 source scaffold, then run install, migrations, tests and production build in a Node.js environment. Never mark a feature WORKING until tested.
+Observe the GitHub Actions CI run, fix any build/type/lint errors, then configure a development PostgreSQL database and test invite-only auth on mobile before claiming the Phase 1 gate passed.
