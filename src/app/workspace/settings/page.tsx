@@ -35,9 +35,9 @@ export default function SettingsPage() {
     ["DATABASE_URL",database==="ok"?"connected":database,"Neon PostgreSQL connection."]
   ];
   const setup=[
-    ["OpenAI","OPENAI_API_KEY","OPENAI_MODEL","https://platform.openai.com/api-keys"],
-    ["Anthropic Claude","ANTHROPIC_API_KEY","ANTHROPIC_MODEL","https://console.anthropic.com/settings/keys"],
-    ["Google Gemini","GOOGLE_AI_API_KEY","GOOGLE_AI_MODEL","https://aistudio.google.com/app/apikey"]
+    ["OpenAI","OPENAI_API_KEY","OPENAI_MODEL"],
+    ["Anthropic Claude","ANTHROPIC_API_KEY","ANTHROPIC_MODEL"],
+    ["Google Gemini","GOOGLE_AI_API_KEY","GOOGLE_AI_MODEL"]
   ];
   return <main className="min-h-screen px-5 py-8 sm:px-8">
     <div className="mx-auto max-w-3xl">
@@ -62,13 +62,12 @@ export default function SettingsPage() {
       </section>
       <section className="mt-5 rounded-2xl border border-violet-400/20 bg-violet-400/[0.04] p-5">
         <h2 className="font-medium">Add more providers securely</h2>
-        <p className="mt-2 text-sm leading-6 text-zinc-400">Open each provider&apos;s key page, create your own API key, then add the variable in Render → ZULU AI → Environment. Never paste keys into ZULU chat or GitHub. These providers may charge for API usage; don&apos;t add a paid key unless you approve its costs.</p>
+        <p className="mt-2 text-sm leading-6 text-zinc-400">An adult account owner must create and manage any external provider accounts, approve applicable usage costs, and add each secret directly in Render → ZULU AI → Environment. Do not create provider accounts or add paid credentials yourself. Never paste keys into ZULU chat, VS Code, or GitHub.</p>
         <div className="mt-4 space-y-4">
-          {setup.map(([name,key,model,url])=><div key={key} className="border-t border-white/10 pt-4">
+          {setup.map(([name,key,model])=><div key={key} className="border-t border-white/10 pt-4">
             <p className="text-sm font-medium">{name}</p>
             <p className="mt-1 font-mono text-xs text-violet-200">{key}</p>
             <p className="mt-1 font-mono text-[11px] text-zinc-500">{model} (optional model override)</p>
-            <a href={url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-violet-300 underline">Official key page ↗</a>
           </div>)}
         </div>
       </section>
