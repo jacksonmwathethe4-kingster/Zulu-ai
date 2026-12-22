@@ -16,7 +16,7 @@ type WorkflowRun = {
   created_at?: string; updated_at?: string;
 };
 type RunsResponse = { workflow_runs?: WorkflowRun[] };
-type JobsResponse = { jobs?: Array<{
+type JobsResponse = { jobs?: Array<{\n  id?: number;
   id?: number; name?: string; status?: string; conclusion?: string | null;
   steps?: Array<{ name?: string; status?: string; conclusion?: string | null }>;
 }> };
@@ -42,13 +42,14 @@ async function readFailureLog(token: string, repoPath: string, jobId: number) {
 }
 function redactFailureLog(value: string) {
   return value
-    .replace(/(authorization\\s*:\\s*bearer\\s+)[^\\s]+/gi, "$1[REDACTED]")
-    .replace(/(token|secret|password|api[_-]?key|client[_-]?secret)(\\s*[=:]\\s*)["']?[^\\s"'&,]+/gi, "$1$2[REDACTED]")
-    .replace(/\\b(gh[pousr]_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,})\\b/g, "[REDACTED_TOKEN]")
-    .replace(/https?:\\/\\/[^\\s"'<>]+/g, match => { try { const url = new URL(match); return url.origin + url.pathname; } catch { return "[URL]"; } })
+    .replace(/(authorization\s*:\s*bearer\s+)[^\s]+/gi, "$1[REDACTED]")
+    .replace(/(token|secret|password|api[_-]?key|client[_-]?secret)(\s*[=:]\s*)["']?[^\s"'&,]+/gi, "$1$2[REDACTED]")
+    .replace(/\b(gh[pousr]_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,})\b/g, "[REDACTED_TOKEN]")
+    .replace(/https?:\/\/[^\s"'<>]+/g, match => { try { const url = new URL(match); return url.origin + url.pathname; } catch { return "[URL]"; } })
     .slice(-10000);
 }
-\nexport async function GET(request: NextRequest) {
+
+export async function GET(request: NextRequest) {
   const user = await getCurrentUserFromRequest(request);
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   const rate = await consumeDistributedRateLimit("agent-checks:" + user.id, 20, 60_000);
@@ -87,8 +88,8 @@ function redactFailureLog(value: string) {
 
     let jobs: JobsResponse["jobs"] = [];\n    let jobDataForLogs: JobsResponse["jobs"] = [];
     if (latest.id && latest.status === "completed") {
-      const jobData = await githubRequest(token, repoPath + "/actions/runs/" + latest.id + "/jobs?per_page=20") as JobsResponse;
-      jobDataForLogs = jobData.jobs || [];\n      jobs = (jobData.jobs || []).map(job => ({
+      const jobData = await githubRequest(token, repoPath + "/actions/runs/" + latest.id + "/jobs?per_page=20") as JobsResponse;\n      jobDataForLogs = jobData.jobs || [];
+      jobs = (jobData.jobs || []).map(job => ({\n        id: job.id,
         name: job.name, status: job.status, conclusion: job.conclusion,
         steps: (job.steps || []).map(step => ({
           name: step.name, status: step.status, conclusion: step.conclusion
@@ -102,7 +103,7 @@ function redactFailureLog(value: string) {
         if (failureDiagnostics.length >= 10000) break;
         try {
           const log = await readFailureLog(token, repoPath, job.id!);
-          if (log) failureDiagnostics += "\\n### " + (job.name || "Failed job") + "\\n" + redactFailureLog(log).slice(0, 5000);
+          if (log) failureDiagnostics += "\n### " + (job.name || "Failed job") + "\n" + redactFailureLog(log).slice(0, 5000);
         } catch { /* Diagnostics are best-effort; status remains available. */ }
       }
       failureDiagnostics = failureDiagnostics.slice(0, 10000);

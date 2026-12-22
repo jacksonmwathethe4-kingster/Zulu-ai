@@ -15,7 +15,7 @@ type Proposal = {
 };
 type Applied = { branchUrl: string; commitUrl: string; branch: string; commitSha: string; changedFiles: string[] };
 type PullRequest = { url: string; number: number; draft: boolean };
-type CheckResult = { branch: string; headSha: string; status: string; conclusion: string | null; message?: string; failureDiagnostics?: string; run?: { id: number; name?: string; event?: string; runNumber?: number; url?: string }; jobs?: Array<{ name?: string; status?: string; conclusion?: string | null; steps?: Array<{ name?: string; status?: string; conclusion?: string | null }> }> };
+type CheckResult = { branch: string; headSha: string; status: string; conclusion: string | null; message?: string; failureDiagnostics?: string; failureDiagnostics?: string; run?: { id: number; name?: string; event?: string; runNumber?: number; url?: string }; jobs?: Array<{ name?: string; status?: string; conclusion?: string | null; steps?: Array<{ name?: string; status?: string; conclusion?: string | null }> }> };
 
 export default function CodeWorkspace() {
   const [repository, setRepository] = useState<Repository | null>(null);
@@ -50,7 +50,7 @@ export default function CodeWorkspace() {
     try {
       const response = await fetch("/api/v1/agent/plan", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ task: task.trim() })
+        body: JSON.stringify({ task: task.trim(), ...(useFailureContext && checks?.failureDiagnostics ? { failureContext: checks.failureDiagnostics } : {}) })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not generate a coding plan.");
@@ -61,7 +61,7 @@ export default function CodeWorkspace() {
     } finally { setBusy(false); }
   }
 
-  async function generateProposal() {
+  async function generateProposal(useFailureContext = false) {
     if (busy || task.trim().length < 5) return;
     setBusy(true); setError(""); setProposal(null); setApplied(null); setPlan("");
     try {
