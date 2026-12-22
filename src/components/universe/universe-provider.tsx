@@ -46,7 +46,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
   const pathname = usePathname();
   const inWorkspace = pathname.startsWith("/workspace");
   const section = pathname === "/" || pathname === "/workspace" ? "home" : pathname.replace("/workspace/", "").split("/")[0] || "home";
-  const active = pathname === "/" || pathname === "/workspace";
+  // Keep the 3D universe alive throughout the authenticated workspace, not only on the landing route.\n  const active = pathname === "/" || inWorkspace;
   const showWorkspaceNavigation = inWorkspace;
   const [quality, setQuality] = useState<Quality>("balanced");
   const [ready, setReady] = useState(false);
@@ -117,7 +117,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
           {mobileMore.map(item => <Link key={item.href} href={item.href} onClick={() => setMoreOpen(false)} aria-current={pathname === item.href || (pathname === "/workspace/settings" && item.label === "Model Intelligence") ? "page" : undefined}>{item.label}<span>↗</span></Link>)}
         </div>}
       </>}
-      {(active || (inWorkspace && pathname !== "/workspace/chat")) && <button
+      {(active || inWorkspace) && <button
         type="button"
         className="zulu-quality-control"
         onClick={cycleQuality}
