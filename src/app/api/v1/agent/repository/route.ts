@@ -1,6 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUserFromRequest } from "@/lib/session";
 import { decryptGitHubToken, githubRequest } from "@/lib/github-connection";
 
 export const runtime = "nodejs";
@@ -8,8 +8,8 @@ export const runtime = "nodejs";
 type GitHubTreeEntry = { path: string; type: string; size?: number; sha: string };
 type GitHubTree = { tree?: GitHubTreeEntry[]; truncated?: boolean };
 
-export async function GET() {
-  const user = await getCurrentUser();
+export async function GET(request: NextRequest) {
+  const user = await getCurrentUserFromRequest(request);
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   const connection = await db.gitHubConnection.findUnique({ where: { ownerId: user.id } });
   if (!connection?.selectedRepoFullName || !connection.selectedRepoDefaultBranch) {
