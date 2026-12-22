@@ -124,3 +124,5 @@ Updated: 2026-12-22
 - These are presentation-only changes; API routes, authentication, stored data, and workspace workflows remain unchanged.
 - Phase two and procedural-reflection fix are live on Render at commit c39c7b52759320ce925ba42f35670263baf5dec0. Render reported the service live and the Next server ready.
 - Manual acceptance still outstanding: inspect at 360px, 768px and 1440px, verify drag/throw/gravity on a touch device, measure FPS and lazy 3D chunk gzip size, test live provider status with a signed-in owner, and confirm original octopus artwork is available.
+
+- Arrival animation now skips immediately on first pointer/touch, keyboard, or scroll input, matching the interaction requirement while preserving the 1.35-second automatic settle when idle.

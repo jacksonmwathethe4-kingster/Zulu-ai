@@ -41,6 +41,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
   const [motionReduced, setMotionReduced] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [typingPulse, setTypingPulse] = useState(0);
+  const [introSkipped, setIntroSkipped] = useState(false);
   const [scrollDepth, setScrollDepth] = useState(0);
 
   useEffect(() => {
@@ -51,9 +52,13 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
     if (reduced || (smallScreen && typeof lowMemory === "number" && lowMemory <= 4)) setQuality("lite");
     const timer = window.setTimeout(() => setReady(true), 650);
     const typing = () => setTypingPulse(value => value + 1);
+    const skipIntro = () => setIntroSkipped(true);
+    window.addEventListener("pointerdown", skipIntro, { once: true });
+    window.addEventListener("keydown", skipIntro, { once: true });
     window.addEventListener("zulu:typing", typing);
     let scrollFrame = 0;
     const scroll = () => {
+      setIntroSkipped(true);
       if (scrollFrame) return;
       scrollFrame = window.requestAnimationFrame(() => {
         setScrollDepth(Math.min(window.scrollY / 900, 1));
@@ -63,7 +68,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
     window.addEventListener("scroll", scroll, { passive: true });
     const visibility = () => setPaused(document.hidden);
     document.addEventListener("visibilitychange", visibility);
-    return () => { window.clearTimeout(timer); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("zulu:typing", typing); window.removeEventListener("scroll", scroll); if (scrollFrame) window.cancelAnimationFrame(scrollFrame); };
+    return () => { window.clearTimeout(timer); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("zulu:typing", typing); window.removeEventListener("pointerdown", skipIntro); window.removeEventListener("keydown", skipIntro); window.removeEventListener("scroll", scroll); if (scrollFrame) window.cancelAnimationFrame(scrollFrame); };
   }, []);
 
   useEffect(() => {
@@ -82,7 +87,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
 
   return (
     <div className="zulu-universe-root">
-      {ready && quality !== "lite" && <div className="zulu-universe-canvas" aria-hidden="true"><UniverseBoundary key={quality} onError={() => setQuality("lite")}><Scene quality={quality} active={active} section={section} typingPulse={typingPulse} scrollDepth={scrollDepth} paused={paused} onContextLoss={() => setQuality("lite")} onPerformanceDecline={() => setQuality(current => current === "high" ? "balanced" : "lite")} /></UniverseBoundary></div>}
+      {ready && quality !== "lite" && <div className="zulu-universe-canvas" aria-hidden="true"><UniverseBoundary key={quality} onError={() => setQuality("lite")}><Scene quality={quality} active={active} section={section} typingPulse={typingPulse} scrollDepth={scrollDepth} skipIntro={introSkipped} paused={paused} onContextLoss={() => setQuality("lite")} onPerformanceDecline={() => setQuality(current => current === "high" ? "balanced" : "lite")} /></UniverseBoundary></div>}
       <div className="zulu-universe-content">{children}</div>
       {inWorkspace && <>
         <nav className="zulu-side-rail" aria-label="Workspace navigation">
