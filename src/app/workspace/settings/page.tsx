@@ -3,7 +3,7 @@ import Link from "next/link";
 import ModelCompare from "./model-compare";
 import GitHubConnection from "./github-connection";
 import { useEffect, useState } from "react";
-type Provider = { id: string; name: string; configured: boolean; defaultModel: string; models: {id:string;label:string}[] };
+type Provider = { id: string; name: string; configured: boolean; defaultModel: string; models: {id:string;label:string}[]; status?: string; verifiedAt?: string | null; lastCheckedAt?: string | null; latencyMs?: number | null };
 type Status = { configured: boolean; provider: string; model: string | null; checks: { apiKey: string; accountId: string; model: string }; providers: Provider[] };
 export default function SettingsPage() {
   const [status,setStatus]=useState<Status|null>(null);
@@ -26,7 +26,10 @@ export default function SettingsPage() {
       setTestResults(current=>({ ...current, [providerId]: data.reply+" · "+data.model }));
     } catch(error) {
       setTestErrors(current=>({ ...current, [providerId]: error instanceof Error?error.message:"Provider test failed." }));
-    } finally { setTestingProvider(""); }
+    } finally {
+      setTestingProvider("");
+      fetch("/api/v1/provider/status", { cache: "no-store" }).then(r => r.json()).then(setStatus).catch(() => undefined);
+    }
   }
   const rows=[
     ["CLOUDFLARE_ACCOUNT_ID",status?.checks.accountId||"checking","Your Cloudflare account identifier."],
@@ -61,9 +64,9 @@ export default function SettingsPage() {
         <div className="flex items-center justify-between gap-3"><h2 className="font-medium">Provider connections</h2><span className="text-xs text-emerald-300">{status?.configured?status.provider+" configured":"No provider configured"}</span></div>
         <div className="mt-5 space-y-4">
           {(status?.providers||[]).map(provider=><div key={provider.id} className="flex items-center justify-between gap-4 border-t border-white/[0.07] pt-4">
-            <div><p className="text-sm font-medium">{provider.name}</p><p className="mt-1 text-xs text-zinc-500">{provider.configured?provider.defaultModel:"Add the server key below to activate"}</p></div>
+            <div><p className="text-sm font-medium">{provider.name}</p><p className="mt-1 text-xs text-zinc-500">{provider.configured?provider.defaultModel:"Add the server key below to activate"}</p>{provider.status==="verified"&&provider.verifiedAt&&<p className="mt-1 text-[10px] text-emerald-300/80">Verified {new Date(provider.verifiedAt).toLocaleString()} · {provider.latencyMs ?? "—"} ms</p>}{provider.status==="unavailable"&&<p className="mt-1 text-[10px] text-rose-300/80">Last live test failed · retry the connection test</p>}</div>
             <div className="flex shrink-0 flex-col items-end gap-2">
-              <span className={"text-xs "+(provider.configured?"text-amber-200":"text-zinc-500")}>{provider.configured?"CONFIGURED":"NOT CONNECTED"}</span>
+              <span className={"text-xs "+(provider.status==="verified"?"text-emerald-300":provider.status==="unavailable"?"text-rose-300":provider.configured?"text-amber-200":"text-zinc-500")}>{provider.status==="verified"?"VERIFIED":provider.status==="unavailable"?"UNAVAILABLE":provider.configured?"CONFIGURED · UNVERIFIED":"DISCONNECTED"}</span>
               {provider.configured&&<button onClick={()=>testProvider(provider.id)} disabled={Boolean(testingProvider)} className="rounded-lg border border-white/10 px-3 py-1.5 text-[11px] text-violet-200 disabled:opacity-40">{testingProvider===provider.id?"Testing…":"Test connection"}</button>}
             </div>
             {testResults[provider.id]&&<p className="mt-2 w-full text-xs text-emerald-300">Verified: {testResults[provider.id]}</p>}
