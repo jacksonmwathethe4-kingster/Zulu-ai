@@ -6,23 +6,25 @@ type Status = { configured: boolean; provider: string; model: string | null; che
 export default function SettingsPage() {
   const [status,setStatus]=useState<Status|null>(null);
   const [database,setDatabase]=useState("checking");
-  const [testing,setTesting]=useState(false);
-  const [testResult,setTestResult]=useState("");
-  const [testError,setTestError]=useState("");
+  const [testingProvider,setTestingProvider]=useState("");
+  const [testResults,setTestResults]=useState<Record<string,string>>({});
+  const [testErrors,setTestErrors]=useState<Record<string,string>>({});
   useEffect(()=>{
     fetch("/api/v1/provider/status",{cache:"no-store"}).then(r=>r.json()).then(setStatus).catch(()=>setStatus(null));
     fetch("/api/v1/health",{cache:"no-store"}).then(r=>r.json()).then(data=>setDatabase(data.database)).catch(()=>setDatabase("unavailable"));
   },[]);
-  async function testProvider() {
-    setTesting(true); setTestResult(""); setTestError("");
+  async function testProvider(providerId: string) {
+    setTestingProvider(providerId);
+    setTestResults(current=>({ ...current, [providerId]: "" }));
+    setTestErrors(current=>({ ...current, [providerId]: "" }));
     try {
-      const response=await fetch("/api/v1/provider/test",{method:"POST"});
+      const response=await fetch("/api/v1/provider/test",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({providerId})});
       const data=await response.json();
       if(!response.ok) throw new Error(data.error||"Provider test failed.");
-      setTestResult(data.reply+" · "+data.model);
+      setTestResults(current=>({ ...current, [providerId]: data.reply+" · "+data.model }));
     } catch(error) {
-      setTestError(error instanceof Error?error.message:"Provider test failed.");
-    } finally { setTesting(false); }
+      setTestErrors(current=>({ ...current, [providerId]: error instanceof Error?error.message:"Provider test failed." }));
+    } finally { setTestingProvider(""); }
   }
   const rows=[
     ["CLOUDFLARE_ACCOUNT_ID",status?.checks.accountId||"checking","Your Cloudflare account identifier."],
@@ -45,13 +47,16 @@ export default function SettingsPage() {
         <div className="mt-5 space-y-4">
           {(status?.providers||[]).map(provider=><div key={provider.id} className="flex items-center justify-between gap-4 border-t border-white/[0.07] pt-4">
             <div><p className="text-sm font-medium">{provider.name}</p><p className="mt-1 text-xs text-zinc-500">{provider.configured?provider.defaultModel:"Add the server key below to activate"}</p></div>
-            <span className={"shrink-0 text-xs "+(provider.configured?"text-emerald-300":"text-zinc-500")}>{provider.configured?"CONFIGURED":"NOT CONNECTED"}</span>
+            <div className="flex shrink-0 flex-col items-end gap-2">
+              <span className={"text-xs "+(provider.configured?"text-emerald-300":"text-zinc-500")}>{provider.configured?"CONFIGURED":"NOT CONNECTED"}</span>
+              {provider.configured&&<button onClick={()=>testProvider(provider.id)} disabled={Boolean(testingProvider)} className="rounded-lg border border-white/10 px-3 py-1.5 text-[11px] text-violet-200 disabled:opacity-40">{testingProvider===provider.id?"Testing…":"Test connection"}</button>}
+            </div>
+            {testResults[provider.id]&&<p className="mt-2 w-full text-xs text-emerald-300">Verified: {testResults[provider.id]}</p>}
+            {testErrors[provider.id]&&<p role="alert" className="mt-2 w-full text-xs text-rose-300">{testErrors[provider.id]}</p>}
           </div>)}
         </div>
         <p className="mt-5 text-xs leading-5 text-zinc-500">Configured means a server key exists. A provider is only verified after a successful live request. Choose among configured providers and their models directly in the chat screen.</p>
-        <button onClick={testProvider} disabled={testing||!status?.providers?.some(provider=>provider.id==="cloudflare"&&provider.configured)} className="mt-5 rounded-xl bg-violet-500 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40">{testing?"Testing Cloudflare…":"Test Cloudflare connection"}</button>
-        {testResult&&<p className="mt-3 text-sm text-emerald-300">Verified: {testResult}</p>}
-        {testError&&<p role="alert" className="mt-3 text-sm text-rose-300">{testError}</p>}
+        <p className="mt-5 text-xs text-zinc-500">Use each provider's Test connection button to verify its actual API key and model. Testing a paid provider may incur usage charges.</p>
       </section>
       <section className="mt-5 rounded-2xl border border-violet-400/20 bg-violet-400/[0.04] p-5">
         <h2 className="font-medium">Add more providers securely</h2>
