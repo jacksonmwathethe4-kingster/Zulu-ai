@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { FormEvent, useState } from "react";
 export default function LoginPage() {
   const [mode,setMode]=useState<"login"|"register">("login");
@@ -21,7 +22,7 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center px-5 py-10">
       <div className="w-full max-w-md">
-        <a href="/" className="text-xl font-semibold">ZULU <span className="text-violet-400">AI</span></a>
+        <Link href="/" className="text-xl font-semibold">ZULU <span className="text-violet-400">AI</span></Link>
         <div className="mt-10 rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:p-8">
           <h1 className="text-2xl font-semibold">{mode==="login"?"Welcome back":"Request tester access"}</h1>
           <p className="mt-2 text-sm text-zinc-400">{mode==="login"?"Sign in to your private workspace.":"Registration is invite-only during early access."}</p>
