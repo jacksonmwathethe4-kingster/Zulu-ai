@@ -67,13 +67,12 @@ describe("current provider model catalogue", () => {
   it("offers Anthropic's documented current model IDs", () => {
     const provider = getProviderCatalogue().find(item => item.id === "anthropic");
     const ids = provider?.models.map(model => model.id) || [];
-    expect(provider?.defaultModel).toBe("claude-sonnet-5-5");
+    expect(provider?.defaultModel).toBe("claude-sonnet-5-6");
     expect(ids).toContain("claude-haiku-5-5");
-    expect(ids).toContain("claude-sonnet-5-5");
-    expect(ids).toContain("claude-opus-5-5");
+    expect(ids).toContain("claude-sonnet-5-6");
+    expect(ids).toContain("claude-opus-5-6");
     expect(ids).toContain("claude-fable-5-2");
-    expect(ids).not.toContain("claude-sonnet-5-6");
-    expect(ids).not.toContain("claude-opus-5-6");
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it("offers documented current Gemini model IDs only", () => {
