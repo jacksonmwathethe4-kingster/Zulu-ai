@@ -118,3 +118,9 @@ Updated: 2026-12-22
 
 - CI run 51069774761 passed all six gates on commit 03d434b009e3e0d515815f25060e8df48392991b; npm audit reported 0 vulnerabilities and Next production build completed. Shared first-load JS was 103 kB; route first-load totals were approximately 108–111 kB. The lazy Three.js chunk size was not separately measured.
 - Image Studio preview now also closes with Escape. That final accessibility adjustment postdates run 51069774761 and must be included in the next verification.
+
+## Portal consistency polish
+- Standardized portal-number eyebrow labels across Projects (01), Research (02), Image Studio (03), Coding Agent (04), Model Intelligence (05), Memory (06), Trust & Privacy (07), and Chat (00).
+- These are presentation-only changes; API routes, authentication, stored data, and workspace workflows remain unchanged.
+- Phase two and procedural-reflection fix are live on Render at commit c39c7b52759320ce925ba42f35670263baf5dec0. Render reported the service live and the Next server ready.
+- Manual acceptance still outstanding: inspect at 360px, 768px and 1440px, verify drag/throw/gravity on a touch device, measure FPS and lazy 3D chunk gzip size, test live provider status with a signed-in owner, and confirm original octopus artwork is available.
