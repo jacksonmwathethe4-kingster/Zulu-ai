@@ -102,7 +102,7 @@ export default function VSCodeSettingsPage() {
           <li>Enter the ZULU AI server URL and paste the one-time token.</li>
           <li>Use the ZULU AI commands to inspect the repository, plan tasks, review proposed changes and check GitHub Actions.</li>
         </ol>
-        <p className="mt-4 text-xs leading-5 text-amber-200">The extension creates GitHub branches and draft pull requests only after separate approval. It does not edit local files, run repository code or merge pull requests.</p>
+        <p className="mt-4 text-xs leading-5 text-amber-200">The extension can apply reviewed proposals to matching local VS Code files after a separate confirmation, or create an isolated GitHub branch and draft pull request after separate approvals. It never runs terminal commands or project code and never merges pull requests.</p>
         <a href="https://github.com/jacksonmwathethe4-kingster/Zulu-ai/tree/main/vscode-extension" target="_blank" rel="noreferrer" className="mt-4 inline-block text-xs text-violet-200 underline">View extension source ↗</a>
       </section>
     </div>
