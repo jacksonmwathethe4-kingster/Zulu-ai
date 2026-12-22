@@ -365,7 +365,19 @@ export async function* streamWithProvider(input: {
     if (!key) throw new Error("Anthropic is not configured on the server.");
     const system = messages.find(message => message.role === "system")?.content || "";
     const conversation = messages.filter(message => message.role !== "system").map(message => ({
-      role: message.role === "assistant" ? "assistant" : "user", content: message.content
+      role: message.role === "assistant" ? "assistant" : "user",
+      content: typeof message.content === "string" ? message.content : message.content.map(part => {
+        if (part.type === "text") return { type: "text", text: part.text };
+        if (part.type === "image") return {
+          type: "image",
+          source: { type: "base64", media_type: part.mimeType, data: part.dataBase64 }
+        };
+        return {
+          type: "document",
+          title: part.name,
+          source: { type: "base64", media_type: part.mimeType, data: part.dataBase64 }
+        };
+      })
     }));
     response = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -389,7 +401,11 @@ export async function* streamWithProvider(input: {
   const system = messages.find(message => message.role === "system")?.content || "";
   const contents = messages.filter(message => message.role !== "system").map(message => ({
     role: message.role === "assistant" ? "model" : "user",
-    parts: [{ text: message.content }]
+    parts: typeof message.content === "string" ? [{ text: message.content }] : message.content.map(part =>
+      part.type === "text"
+        ? { text: part.text }
+        : { inlineData: { mimeType: part.mimeType, data: part.dataBase64 } }
+    )
   }));
   response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
     method: "POST",
