@@ -118,3 +118,42 @@ This section supersedes older presentation-status rows above where they conflict
 - Before writing, it checks every local file still matches the proposal's original content, rejects traversal/absolute paths, secret directories, symlinks and non-regular files, and ensures resolved paths remain inside the selected workspace.
 - Multi-file writes attempt rollback if a write fails. The extension does not run terminal commands or execute project code; local edits are not auto-committed or pushed.
 - VSIX packaging and installation acceptance are still pending CI and owner installation.
+
+
+## 2026-12-22 final release reconciliation — PRs #39 and #40
+
+This section supersedes older status statements above where they conflict.
+
+### Latest live release
+- PR #39 merged as commit `63e8c438d476563f5170b8a5b7c057f1fcb66cd6`; Render deployment `dep-dclcuvg473hc73a4c1dg` reached live.
+- PR #40 merged as commit `78f0f3f296e6d701d51c4c6e30919d796b0e178a`; Render deployment `dep-dclda2lbedkc73bb8710` reached live.
+- Main CI run `51154339812` passed on the PR #40 merge commit.
+- The coding agent now uses import-aware repository context and can read bounded, redacted GitHub Actions failure diagnostics to prepare a targeted correction proposal. It still requires explicit user approval and does not auto-merge or execute repository code.
+
+### Android installation
+- **APK BUILD PASSED:** GitHub Actions run `51154339842` built the Android Capacitor wrapper from the live main commit and uploaded artifact `17588290834`.
+- Artifact: `https://github.com/jacksonmwathethe4-kingster/Zulu-ai/actions/runs/51154339842/artifacts/17588290834`.
+- The APK is debug-signed for direct Android testing, not a production Play Store release. It loads `https://zulu-ai.onrender.com` in a native Capacitor shell and requires an internet connection. It is not an offline bundle.
+- The Android adaptive launcher icon uses a text-only ZULU AI wordmark because the exact original scribble-octopus artwork is not in the repository or the searched Library assets.
+- The app must still be installed and tested on the owner's Android phone. No device installation or hands-on mobile acceptance test has been performed by the build pipeline.
+
+### Account and model controls
+- **IMPLEMENTED — owner acceptance pending:** `POST /api/v1/account/delete` requires the current password and exact confirmation phrase, is rate-limited, destroys the active session and deletes the user row with related user-owned records through Prisma cascades.
+- The account deletion flow removes the app's stored GitHub connection record and token ciphertext. It does not independently revoke the user's OAuth grant at GitHub; the owner may need to revoke the ZULU AI app grant in GitHub account settings.
+- Privacy settings now expose account export, memory settings and permanent account deletion.
+- PWA manifest and text-only app icon are present.
+- Gemini catalogue was corrected to use the documented `gemini-3.6-flash` ID rather than the retired `gemini-3.5-flash` ID. The other provider model IDs remain subject to live account-level connection tests.
+
+### Remaining requirements from SPEC.md
+- **NOT BUILT:** Google sign-in. Current account flow remains invite-only email/password.
+- **PARTIAL:** chat accepts up to three small text/source files. PDF and image attachments are not implemented.
+- **NOT BUILT:** an owner-configurable hard daily monetary spending cap. Existing per-user request rate limits are not a spending cap.
+- **IMPLEMENTED — live acceptance pending:** image generation endpoint and Image Studio; a successful owner-approved real generation test is still required.
+- **IMPLEMENTED — installation acceptance pending:** VS Code extension source and packaging workflow; the VSIX has not yet been installed and exercised by the owner.
+- **PARTIAL:** coding agent can inspect, plan, propose, branch, check GitHub Actions and use failed-check diagnostics. It does not run arbitrary repository code or tests in an isolated sandbox.
+- **PENDING:** phone acceptance for chat streaming, projects, research source/citation quality, memory controls, account export/deletion, image generation and the coding-agent workflow.
+- **PENDING:** 360px/768px/1440px layout review, touch/drag behavior, measured 3D performance, accessibility review and app installation test.
+- **NEEDS OWNER ASSET:** exact original scribble-octopus logo; do not redraw it. Text-only wordmark remains the approved fallback.
+- **NOT BUILT:** production keystore / release-signed APK. The current downloadable APK is debug-signed and suitable for testing only.
+
+Do not describe the product as fully complete until these remaining requirements are either implemented or explicitly removed from the accepted product scope, and the critical phone acceptance tests pass.
