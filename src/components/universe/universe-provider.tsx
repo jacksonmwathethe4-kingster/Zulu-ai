@@ -46,7 +46,8 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
   const pathname = usePathname();
   const inWorkspace = pathname.startsWith("/workspace");
   const section = pathname === "/" || pathname === "/workspace" ? "home" : pathname.replace("/workspace/", "").split("/")[0] || "home";
-  // Keep the 3D universe alive throughout the authenticated workspace, not only on the landing route.\n  const active = pathname === "/" || inWorkspace;
+  // Keep the 3D universe alive throughout the authenticated workspace, not only on the landing route.
+  const active = pathname === "/" || inWorkspace;
   const showWorkspaceNavigation = inWorkspace;
   const [quality, setQuality] = useState<Quality>("balanced");
   const [ready, setReady] = useState(false);
