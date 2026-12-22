@@ -163,31 +163,54 @@ export default function ChatPage() {
           placeholder="Message ZULU AI…"
           className="w-full resize-none bg-transparent px-2 py-2 text-[15px] leading-6 text-zinc-100 outline-none placeholder:text-zinc-500"
         />
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-white/[.07] pt-3">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <label className="sr-only" htmlFor="zulu-provider">AI provider</label>
-            <select id="zulu-provider" value={selectedProviderId} onChange={event => {
-              const provider = providers.find(item => item.id === event.target.value);
-              setSelectedProviderId(event.target.value);
-              setSelectedModelId(provider?.defaultModel || "");
-            }} className="zulu-chat-pill max-w-[190px] rounded-xl px-3 py-2 text-xs text-zinc-200">
-              <option value="auto">Auto · recommended</option>
-              {providers.filter(provider => provider.configured).map(provider => <option key={provider.id} value={provider.id}>{provider.name} · {provider.status === "verified" ? "verified" : "unverified"}</option>)}
-            </select>
-            {activeProvider && <>
-              <label className="sr-only" htmlFor="zulu-model">Model</label>
-              <select id="zulu-model" value={selectedModelId || activeProvider.defaultModel} onChange={event => setSelectedModelId(event.target.value)} className="zulu-chat-pill max-w-[190px] rounded-xl px-3 py-2 text-xs text-zinc-300">
-                {activeProvider.models.map(model => <option key={model.id} value={model.id}>{model.label}</option>)}
-              </select>
-            </>}
-            {projects.length > 0 && <select aria-label="Project context" value={selectedProjectId} onChange={event => { setSelectedProjectId(event.target.value); if (conversationId) newConversation(); }} className="zulu-chat-pill max-w-[150px] rounded-xl px-3 py-2 text-xs text-zinc-400">
-              <option value="">No project</option>{projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
-            </select>}
+        <div className="zulu-composer-dock mt-3 border-t border-white/[.07] pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <div className="zulu-control-group">
+                <span className="zulu-control-icon">✧</span>
+                <div className="zulu-control-field">
+                  <span className="zulu-control-caption">INTELLIGENCE</span>
+                  <label className="sr-only" htmlFor="zulu-provider">AI provider</label>
+                  <select id="zulu-provider" value={selectedProviderId} onChange={event => {
+                    const provider = providers.find(item => item.id === event.target.value);
+                    setSelectedProviderId(event.target.value);
+                    setSelectedModelId(provider?.defaultModel || "");
+                  }} className="zulu-chat-pill zulu-control-select">
+                    <option value="auto">Auto · recommended</option>
+                    {providers.filter(provider => provider.configured).map(provider => <option key={provider.id} value={provider.id}>{provider.name} · {provider.status === "verified" ? "verified" : "unverified"}</option>)}
+                  </select>
+                </div>
+              </div>
+              {activeProvider && <div className="zulu-control-group zulu-model-control">
+                <span className="zulu-control-icon">◈</span>
+                <div className="zulu-control-field">
+                  <span className="zulu-control-caption">MODEL</span>
+                  <label className="sr-only" htmlFor="zulu-model">Model</label>
+                  <select id="zulu-model" value={selectedModelId || activeProvider.defaultModel} onChange={event => setSelectedModelId(event.target.value)} className="zulu-chat-pill zulu-control-select">
+                    {activeProvider.models.map(model => <option key={model.id} value={model.id}>{model.label}</option>)}
+                  </select>
+                </div>
+              </div>}
+              {projects.length > 0 && <div className="zulu-control-group zulu-project-control">
+                <span className="zulu-control-icon">⌘</span>
+                <div className="zulu-control-field">
+                  <span className="zulu-control-caption">WORKSPACE</span>
+                  <label className="sr-only" htmlFor="zulu-project">Project context</label>
+                  <select id="zulu-project" value={selectedProjectId} onChange={event => { setSelectedProjectId(event.target.value); if (conversationId) newConversation(); }} className="zulu-chat-pill zulu-control-select">
+                    <option value="">No project</option>{projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
+                  </select>
+                </div>
+              </div>}
+            </div>
+            <div className="zulu-send-cluster">
+              <span className="hidden text-[10px] text-zinc-600 sm:block">ENTER TO SEND</span>
+              {busy && <button type="button" onClick={() => abort.current?.abort()} className="zulu-stop-button">Stop</button>}
+              <button disabled={busy || !input.trim()} className="zulu-action zulu-send-button disabled:opacity-40">{busy ? <><span className="zulu-send-spinner"/> Thinking</> : <>Send <span aria-hidden="true">↗</span></>}</button>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="hidden text-[10px] text-zinc-600 sm:block">↵ Send · ⇧↵ New line</span>
-            {busy && <button type="button" onClick={() => abort.current?.abort()} className="rounded-xl border border-rose-300/20 px-3 py-2 text-xs text-rose-200">Stop</button>}
-            <button disabled={busy || !input.trim()} className="zulu-action min-h-10 rounded-xl px-5 text-xs disabled:opacity-40">{busy ? "Thinking…" : "Send ↗"}</button>
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <span className="text-[10px] text-zinc-600">✦ Living Intelligence</span>
+            <span className="text-[10px] text-zinc-600">⇧ + ENTER for a new line</span>
           </div>
         </div>
       </div>
@@ -197,30 +220,37 @@ export default function ChatPage() {
 
   return (
     <main className="zulu-chat-shell relative flex min-h-[100svh] w-full flex-col overflow-hidden">
-      <header className="zulu-chat-header relative z-20 flex h-[66px] shrink-0 items-center justify-between border-b border-white/[.07] px-4 sm:px-7">
-        <div className="flex items-center gap-3">
-          <Link href="/workspace" className="flex items-center gap-2 text-base font-semibold tracking-[-.04em] text-zinc-100"><span className="flex h-8 w-8 items-center justify-center rounded-xl border border-violet-300/20 bg-violet-300/[.08] text-violet-200">Z</span> ZULU <span className="text-violet-300">AI</span></Link>
-          <span className="hidden text-xs text-zinc-600 sm:inline">/</span>
-          <span className="hidden text-xs text-zinc-400 sm:inline">{messages.length ? "Conversation" : "Your AI space"}</span>
+      <header className="zulu-chat-header relative z-20 flex min-h-[68px] shrink-0 items-center justify-between gap-3 border-b border-white/[.07] px-4 sm:px-7">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link href="/workspace" className="flex shrink-0 items-center gap-2 text-base font-semibold tracking-[-.04em] text-zinc-100"><span className="zulu-brand-glyph">Z</span><span>ZULU <span className="text-violet-300">AI</span></span></Link>
+          <span className="hidden h-7 w-px bg-white/10 sm:block"/>
+          <div className="hidden min-w-0 sm:block">
+            <p className="text-[10px] font-semibold tracking-[.2em] text-violet-300/80">THE LIVING UNIVERSE</p>
+            <p className="mt-0.5 truncate text-[11px] text-zinc-500">{messages.length ? "A space for ideas in motion" : "Your intelligence, without boundaries"}</p>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => setHistoryOpen(true)} className="rounded-xl border border-white/[.09] bg-white/[.025] px-3 py-2 text-xs text-zinc-300 transition hover:border-violet-300/30 hover:text-white">History</button>
-          <Link href="/workspace/settings#providers" className="rounded-xl border border-white/[.09] bg-white/[.025] px-3 py-2 text-xs text-zinc-300 transition hover:border-violet-300/30 hover:text-white">Models</Link>
-          <button type="button" onClick={newConversation} className="rounded-xl bg-violet-300/[.12] px-3 py-2 text-xs font-medium text-violet-100 transition hover:bg-violet-300/[.2]">＋ New chat</button>
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <button type="button" onClick={() => setHistoryOpen(true)} className="zulu-header-button"><span aria-hidden="true">◷</span><span className="hidden sm:inline">History</span></button>
+          <Link href="/workspace/settings#providers" className="zulu-header-button"><span aria-hidden="true">◈</span><span className="hidden sm:inline">Models</span></Link>
+          <button type="button" onClick={newConversation} className="zulu-new-chat-button"><span aria-hidden="true">＋</span><span className="hidden sm:inline">New chat</span><span className="sm:hidden">New</span></button>
         </div>
       </header>
 
       {messages.length === 0 ? (
         <section className="relative z-10 flex flex-1 flex-col items-center justify-center px-4 pb-10 pt-8 sm:px-8">
-          <div className="mb-7 text-center">
-            <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-300/20 bg-violet-300/[.08] text-xl text-violet-200 shadow-[0_0_55px_rgba(139,92,246,.14)]">✳</div>
+          <div className="zulu-chat-hero mb-7 text-center">
+            <div className="zulu-hero-orb mb-6"><span className="zulu-hero-orb-core">Z</span><i/><i/><i/></div>
             <p className="zulu-kicker justify-center">THE LIVING INTELLIGENCE UNIVERSE</p>
-            <h1 className="mt-4 text-3xl font-semibold tracking-[-.045em] text-zinc-50 sm:text-5xl">What can I help with?</h1>
-            <p className="mt-3 text-sm text-zinc-400">Ask anything. Think, explore, create and build — all in one place.</p>
+            <h1 className="zulu-hero-title mt-4 text-3xl font-semibold tracking-[-.055em] text-zinc-50 sm:text-5xl">A universe of ideas.</h1>
+            <p className="mt-3 text-sm text-zinc-400">Think deeper. Create freely. Build what comes next.</p>
           </div>
           {composer(true)}
-          <div className="mt-7 flex flex-wrap justify-center gap-2">
-            {["Explain a difficult idea","Help me write something","Plan a project"].map(prompt => <button key={prompt} type="button" onClick={() => setInput(prompt)} className="rounded-full border border-white/[.09] bg-white/[.025] px-4 py-2 text-xs text-zinc-400 transition hover:border-violet-300/30 hover:text-violet-100">{prompt}</button>)}
+          <div className="zulu-prompt-starters mt-7">
+            {[
+              { icon: "✧", title: "Explore an idea", prompt: "Help me explore an interesting idea in depth." },
+              { icon: "⌘", title: "Build something", prompt: "Help me plan and build a project step by step." },
+              { icon: "◇", title: "Create something", prompt: "Help me create something original and useful." }
+            ].map(item => <button key={item.title} type="button" onClick={() => setInput(item.prompt)} className="zulu-prompt-card"><span>{item.icon}</span><strong>{item.title}</strong><i>↗</i></button>)}
           </div>
         </section>
       ) : (
