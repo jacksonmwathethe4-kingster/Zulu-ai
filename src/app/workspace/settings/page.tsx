@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import ModelCompare from "./model-compare";
+import GitHubConnection from "./github-connection";
 import { useEffect, useState } from "react";
 type Provider = { id: string; name: string; configured: boolean; defaultModel: string; models: {id:string;label:string}[] };
 type Status = { configured: boolean; provider: string; model: string | null; checks: { apiKey: string; accountId: string; model: string }; providers: Provider[] };
