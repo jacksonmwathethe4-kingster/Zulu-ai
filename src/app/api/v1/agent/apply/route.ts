@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUserFromRequest } from "@/lib/session";
 import { decryptGitHubToken, githubRequest } from "@/lib/github-connection";
-import { consumeRateLimit } from "@/lib/rate-limit";
+import { consumeDistributedRateLimit } from "@/lib/rate-limit";
 import { allowedAgentPath, readProposalToken } from "@/lib/agent-proposal";
 
 export const runtime = "nodejs";
@@ -17,7 +17,7 @@ type CommitResponse = { sha?: string; tree?: { sha?: string } };
 export async function POST(request: NextRequest) {
   const user = await getCurrentUserFromRequest(request);
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
-  const rate = consumeRateLimit("agent-apply:" + user.id, 2, 60_000);
+  const rate = await consumeDistributedRateLimit("agent-apply:" + user.id, 2, 60_000);
   if (!rate.allowed) return NextResponse.json({ error: "Branch creation limit reached. Try again in a minute." }, { status: 429, headers: { "Retry-After": String(Math.ceil(rate.retryAfterMs / 1000)) } });
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Explicit approval of a valid proposal is required." }, { status: 400 });
