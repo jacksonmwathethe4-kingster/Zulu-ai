@@ -66,6 +66,15 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
     return () => { window.clearTimeout(timer); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("zulu:typing", typing); window.removeEventListener("scroll", scroll); if (scrollFrame) window.cancelAnimationFrame(scrollFrame); };
   }, []);
 
+  useEffect(() => {
+    if (!moreOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMoreOpen(false);
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [moreOpen]);
+
   function cycleQuality() {
     if (motionReduced) return;
     setQuality(current => current === "high" ? "balanced" : current === "balanced" ? "lite" : "high");
@@ -86,7 +95,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
           {primary.map(item => <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined} className={pathname === item.href ? "is-active" : ""}><span>{item.icon}</span><small>{item.label}</small></Link>)}
           <button type="button" onClick={() => setMoreOpen(value => !value)} aria-expanded={moreOpen} aria-label="More destinations"><span>···</span><small>More</small></button>
         </nav>
-        {moreOpen && <div className="zulu-more-sheet" role="dialog" aria-label="More workspace destinations">
+        {moreOpen && <div className="zulu-more-sheet" role="dialog" aria-modal="true" aria-label="More workspace destinations">
           {secondary.map(item => <Link key={item.href} href={item.href} onClick={() => setMoreOpen(false)}>{item.label}<span>↗</span></Link>)}
         </div>}
       </>}
