@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUserFromRequest } from "@/lib/session";
 import { decryptGitHubToken, githubRequest } from "@/lib/github-connection";
 import { consumeRateLimit } from "@/lib/rate-limit";
 
@@ -11,7 +11,7 @@ type CompareResponse = { ahead_by?: number; files?: Array<{ filename?: string }>
 type PullResponse = { html_url?: string; number?: number; draft?: boolean };
 
 export async function POST(request: NextRequest) {
-  const user = await getCurrentUser();
+  const user = await getCurrentUserFromRequest(request);
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   const rate = consumeRateLimit("agent-pr:" + user.id, 2, 60_000);
   if (!rate.allowed) return NextResponse.json({ error: "Draft pull request limit reached. Try again in a minute." }, { status: 429 });
