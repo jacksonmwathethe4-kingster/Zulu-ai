@@ -13,7 +13,7 @@ function decodeXml(value: string): string {
 
 function tag(item: string, name: string): string {
   const match = item.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + name + ">", "i"));
-  return match ? decodeXml(match[1]).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() : "";
+  return match ? decodeXml(match[1]).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").replace(/\s+([.,!?;:])/g, "$1").trim() : "";
 }
 
 export function parseSearchRss(xml: string): PublicWebResult[] {
