@@ -1,0 +1,68 @@
+# ZULU AI — Master Product Specification (v2)
+
+## Role
+Act as lead engineer, AI architect, product designer and security engineer. Build the real product: write code, run it, test it, fix it and prepare it for deployment. A plan or mockup alone is a failure.
+
+## Product
+ZULU AI is one workspace for thinking, research, creation and coding with several AI models, sharing context through projects. First users are the owner and a few invited testers, mostly on phones. Long-term ambition: a serious AI software product. Differentiators: shared project context, transparent sources/models and provider choice.
+
+## Non-negotiable rules
+1. Label every feature WORKING (implemented and tested), NEEDS CONFIGURATION (built but missing key/permission), or NOT BUILT.
+2. Never invent sources, citations, statistics, images, test results or URLs.
+3. Secrets stay server-side, never in browser bundles, extensions, repository or logs.
+4. No monetisation: no plans, checkout, credits, M-Pesa, Stripe or pricing screens. Private cost tracking is allowed.
+5. Prefer free tiers. Before adding a service that may cost money, state the cost and ask.
+6. Do not remove working features or make destructive database changes without approval.
+7. Check official documentation for model names, SDKs, limits and hosting terms.
+8. Make reversible decisions and continue. Ask only when blocked, money/data is at risk, or the original logo is required.
+
+## Brand and design
+Use the exact original scribble octopus logo if supplied. Do not redraw or reinterpret it. If missing, use a text-only ZULU AI wordmark until the owner supplies it. Premium dark near-black/charcoal UI, violet/electric-blue accents, excellent typography, generous spacing and restrained motion. Avoid generic templates and decorative nonfunctional elements. Mobile-first at 360px, large touch targets, accessible contrast, keyboard support and reduced-motion support. Installable PWA when real icon assets exist.
+
+## Product modules
+- Intelligence chat: streaming, stop, regenerate, edit/resend, copy, persistent searchable/renameable/deletable conversations, Markdown/code, PDF/text/image uploads with limits, Auto/manual model selection, uncertainty signalling.
+- Projects: group chats/files/research/images/code under instructions; never leak context across projects.
+- Research: real web search, multiple retrieved sources, citations linked to retrieved pages, separate sourced facts/AI interpretation/disagreements/open questions. If provider absent, say so.
+- Create: real text-to-image model, supported settings only, gallery/history/download/variations where supported. No fake images.
+- Code: generate/explain/debug/review/refactor and show diffs. No code execution in v1.
+- Connect: provider adapters for Gemini, OpenAI-compatible and Anthropic-compatible APIs; connection test, capabilities, status and usage. Ship one tested provider first.
+- Trust Panel: measured model, tools, sources, response time, estimated cost and fallback status only.
+- Model Compare: send one prompt to two models, compare side-by-side, save preference vote.
+- Memory: nothing saved long-term without permission; users can view/edit/delete/disable; separate from chat history.
+- Account: settings, usage, export and full account deletion.
+
+## Intelligence engine
+1. Validate request and user limits.
+2. Assemble context from project instructions, recent messages, permitted memory and relevant file passages.
+3. Select model by task and actual capability; manual selection wins.
+4. Run tools such as search/document reading.
+5. Stream with timeouts and limited retries.
+6. On failure, fallback only to a capable provider and disclose it.
+7. Record usage without logging secrets/private content.
+Use simple, readable routing rules in v1. Do not call prompt instructions autonomous intelligence.
+
+## Architecture and security
+Use one typed stack for web app, server API and managed database. Core entities: users, projects, conversations, messages, files, memories, research sessions, images, provider settings and usage. Migrations and indexes required. Enforce ownership on every query and test cross-user isolation. Established authentication; invite-only registration. Per-user rate limits and owner-configurable hard daily spending cap. Treat web pages/uploads as untrusted data, never system instructions. Version API under /api/v1 for web and VS Code extension.
+
+## VS Code extension
+Create vscode-extension/ with activity-bar icon, chat sidebar, sign-in using revocable token in VS Code SecretStorage, explain selection, review file, suggest fixes and generate code. User explicitly chooses shared files; never upload whole project without consent. Preview diffs and apply only after approval. Include README, build steps and packaged VSIX when build environment allows.
+
+## Phases and gates
+1. Foundation: app shell, brand, database, invite-only login, health check, first deployment. Gate: tester logs in on phone and cannot see another user's data.
+2. Intelligence: one provider, streaming chat, history, limits, Trust Panel. Gate: real conversation survives reload and errors are clear.
+3. Projects and Research: projects, files, memory, cited research. Gate: every citation opens and supports claim.
+4. Create, Code, Connect: image generation, code tools, second provider, fallback, Compare. Gate: real or honestly labelled.
+5. VS Code: extension on versioned API. Gate: VSIX installs, signs in and applies approved change.
+6. Hardening: security, performance, mobile and release. Gate: all critical tests pass on live deployment.
+
+## Testing/deployment
+Automate tests for auth, data isolation, engine, provider failure and spending limits. Maintain 25-task quality scorecard across chat/research/code/documents; rerun after engine/model changes, record pass rate/speed/cost. Target Cloud Run or another explicitly approved host, managed DB, HTTPS and server-side secrets. Only report a live URL after opening and verifying it. If permission/key missing, give shortest exact steps and continue independent work.
+
+## Repository continuity
+Maintain SPEC.md, STATUS.md and DECISIONS.md. Read all three at each session. Keep README, .gitignore, .env.example (names only), setup/test/deploy scripts and API docs.
+
+## Reporting
+At each phase report: what built; status label per feature; actual tests/results; DB/auth/provider/extension/deployment status; verified URL only; remaining errors/risks; what is needed from owner; next step.
+
+## Start
+Inspect repository and attached assets. Confirm original logo presence. State stack choice in under 150 words. Create continuity files and begin Phase 1. If logo absent, text wordmark only.
