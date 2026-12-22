@@ -9,9 +9,9 @@ import * as THREE from "three";
 
 type Quality = "high" | "balanced" | "lite";
 type GravityField = { active: boolean; point: THREE.Vector3 };
-type ArtifactProps = { letter: string; position: [number, number, number]; color: string; size: number; active: boolean; index: number; registry: React.MutableRefObject<Array<THREE.Vector3 | null>>; gravity: React.MutableRefObject<GravityField>; shadowTexture: THREE.Texture };
+type ArtifactProps = { letter: string; position: [number, number, number]; color: string; size: number; active: boolean; index: number; registry: React.MutableRefObject<Array<THREE.Vector3 | null>>; gravity: React.MutableRefObject<GravityField>; shadowTexture: THREE.Texture; skipIntro: boolean };
 
-function Artifact({ letter, position, color, size, active, index, registry, gravity, shadowTexture }: ArtifactProps) {
+function Artifact({ letter, position, color, size, active, index, registry, gravity, shadowTexture, skipIntro }: ArtifactProps) {
   const group = useRef<THREE.Group>(null);
   const velocity = useRef(new THREE.Vector3());
   const home = useMemo(() => new THREE.Vector3(...position), [position]);
@@ -31,6 +31,10 @@ function Artifact({ letter, position, color, size, active, index, registry, grav
     if (!group.current) return;
     const dt = Math.min(delta, 0.04);
     const p = group.current.position;
+    if (skipIntro && arrival.current < 1) {
+      arrival.current = 1;
+      p.copy(home);
+    }
     if (!active) {
       velocity.current.multiplyScalar(Math.pow(0.82, dt * 60));
       const recededPosition = new THREE.Vector3(home.x, home.y, home.z - 2.8);
@@ -172,7 +176,7 @@ function EnergyRipple({ pulse }: { pulse: number }) {
   );
 }
 
-function World({ quality, active, section, typingPulse, scrollDepth }: { quality: Quality; active: boolean; section: string; typingPulse: number; scrollDepth: number }) {
+function World({ quality, active, section, typingPulse, scrollDepth, skipIntro }: { quality: Quality; active: boolean; section: string; typingPulse: number; scrollDepth: number; skipIntro: boolean }) {
   const ring = useRef<THREE.Group>(null);
   const gravity = useRef<GravityField>({ active: false, point: new THREE.Vector3() });
   const registry = useRef<Array<THREE.Vector3 | null>>([]);
@@ -266,7 +270,7 @@ function World({ quality, active, section, typingPulse, scrollDepth }: { quality
           </mesh>
         </Float>}
       </group>
-      {!lite && letters.map((item, index) => <Artifact key={item.letter + item.position[0]} {...item} index={index} registry={registry} gravity={gravity} shadowTexture={shadowTexture} active={active} />)}
+      {!lite && letters.map((item, index) => <Artifact key={item.letter + item.position[0]} {...item} index={index} registry={registry} gravity={gravity} shadowTexture={shadowTexture} skipIntro={skipIntro} active={active} />)}
       {!lite && <mesh
         position={[0, 0, -4]}
         onPointerDown={event => {
@@ -295,7 +299,7 @@ function World({ quality, active, section, typingPulse, scrollDepth }: { quality
   );
 }
 
-export default function UniverseScene({ quality, active, section, typingPulse, scrollDepth, paused, onContextLoss, onPerformanceDecline }: { quality: Quality; active: boolean; section: string; typingPulse: number; scrollDepth: number; paused: boolean; onContextLoss: () => void; onPerformanceDecline: () => void }) {
+export default function UniverseScene({ quality, active, section, typingPulse, scrollDepth, skipIntro, paused, onContextLoss, onPerformanceDecline }: { quality: Quality; active: boolean; section: string; typingPulse: number; scrollDepth: number; skipIntro: boolean; paused: boolean; onContextLoss: () => void; onPerformanceDecline: () => void }) {
   return (
     <Canvas
       dpr={quality === "high" ? [1, 1.5] : [1, 1.15]}
@@ -310,7 +314,7 @@ export default function UniverseScene({ quality, active, section, typingPulse, s
     >
       <Suspense fallback={null}>
         <PerformanceMonitor onDecline={onPerformanceDecline} />
-        <World quality={quality} active={active} section={section} typingPulse={typingPulse} scrollDepth={scrollDepth} />
+        <World quality={quality} active={active} section={section} typingPulse={typingPulse} scrollDepth={scrollDepth} skipIntro={skipIntro} />
       </Suspense>
     </Canvas>
   );
