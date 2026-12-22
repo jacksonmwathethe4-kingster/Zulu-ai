@@ -1,5 +1,5 @@
 # ZULU AI — Status
-Updated: 2026-12-22 — Project workspace implementation pushed; production verification pending
+Updated: 2026-12-22 — Project workspace and multi-provider implementation pushed; latest production verification pending
 
 ## Live foundation and intelligence
 - Render deployment and Neon migrations previously verified live.
@@ -12,21 +12,28 @@ Updated: 2026-12-22 — Project workspace implementation pushed; production veri
 
 | Feature | Status |
 |---|---|
-| Projects list/create UI | IMPLEMENTED — awaiting live deployment and phone test |
-| Rename and delete project | IMPLEMENTED — awaiting live test |
-| Project instructions editor | IMPLEMENTED — awaiting live test |
+| Projects list/create UI | IMPLEMENTED — live deployment confirmed; user acceptance test pending |
+| Rename and delete project | IMPLEMENTED — live acceptance test pending |
+| Project instructions editor | IMPLEMENTED — live acceptance test pending |
 | Project ownership checks | IMPLEMENTED in API — cross-account isolation test pending |
-| Link conversations to projects | IMPLEMENTED in schema/API — migration and live test pending |
+| Link conversations to projects | IMPLEMENTED in schema/API — migration deployed; live acceptance test pending |
 | Project instructions included in chat context | IMPLEMENTED in API — live acceptance pending |
-| Project selector in chat | IMPLEMENTED — awaiting live deployment and phone test |
+| Project selector in chat | IMPLEMENTED — live acceptance test pending |
 
 Migration added: `202612220004_project_context`. It adds nullable `Conversation.projectId`, an index, and a foreign key that preserves conversations if a project is deleted.
 
-## Multi-model intelligence — NOT BUILT
+## Multi-provider intelligence — IMPLEMENTED IN CODE; LIVE VERIFICATION PENDING
 
-The live engine currently uses the configured Cloudflare provider. A multi-provider registry, model catalogue, manual model picker, task-based routing, fallback, provider connection management and side-by-side model comparison are still NOT BUILT.
+- Server-side provider registry and adapters added for Cloudflare Workers AI, OpenAI, Anthropic Claude and Google Gemini.
+- Chat accepts an explicit provider and model selection; unconfigured providers are rejected rather than silently substituted.
+- Chat UI has provider and model selectors populated from server-side readiness.
+- Connections page lists each provider and supports a real test request for each configured provider.
+- Provider secrets are read only from server environment variables; never returned to the browser.
+- Current Cloudflare configuration remains the only provider previously verified live. OpenAI, Anthropic and Google require their own server-side keys and must remain NOT CONNECTED until configured and tested.
+- The normalized response adapter currently buffers the model response before emitting it to the chat stream; true token-by-token streaming across all providers remains a follow-up.
+- Automatic task-based routing, transparent fallback, side-by-side Model Compare, usage/cost measurement and per-user provider settings are NOT BUILT.
 
-Target provider families: OpenAI, Anthropic, Google Gemini, Cloudflare Workers AI and compatible OpenAI-style endpoints. Each adapter must be tested separately; a provider must not appear WORKING until a real request succeeds. Provider secrets must remain server-side. Do not add paid services or billing without explicit approval. Users must be able to select a model manually; Auto routing must be transparent and disclose the actual model used.
+Supported server variables: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, optional `CLOUDFLARE_AI_MODEL` (or legacy `AI_MODEL`); `OPENAI_API_KEY` / optional `OPENAI_MODEL`; `ANTHROPIC_API_KEY` / optional `ANTHROPIC_MODEL`; `GOOGLE_AI_API_KEY` / optional `GOOGLE_AI_MODEL`. Optional `ZULU_DEFAULT_PROVIDER` chooses the default provider. Keep every key in Render Environment only. OpenAI, Anthropic and Gemini API use may incur charges; do not add paid keys or enable paid usage without explicit approval.
 
 ## Remaining modules
 
@@ -40,10 +47,10 @@ Target provider families: OpenAI, Anthropic, Google Gemini, Cloudflare Workers A
 
 ## Immediate next steps
 
-1. Wait for Render to deploy the project changes and confirm migration `202612220004_project_context` succeeds.
-2. Test project create, rename, instructions save, project chat context, and delete on a phone.
-3. Run automated typecheck, lint and tests; fix any regressions before marking Projects WORKING.
-4. Build the multi-provider registry and model selection only after the project context gate passes.
+1. Confirm the latest Render deployment builds and goes LIVE after the provider registry, model picker and settings changes.
+2. Test a real Cloudflare chat from the model picker; verify project create, rename, instructions, project chat and delete on a phone.
+3. Run automated tests and confirm provider test requests; only label configured providers WORKING after live requests succeed.
+4. Add true token streaming for each provider, then task-based routing, transparent fallback and Model Compare.
 5. Continue to prefer free tiers; no paid plan or billing change is authorized.
 
 Never label a feature WORKING until the relevant live test passes. Never commit secrets or expose private user data.
