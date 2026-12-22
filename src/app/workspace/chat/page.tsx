@@ -168,7 +168,7 @@ export default function ChatPage() {
       </aside>
       <section className="flex min-h-screen min-w-0 flex-1 flex-col">
         <header className="zulu-chat-header flex items-center justify-between border-b border-white/10 px-4 py-4 sm:px-7">
-          <div><Link href="/workspace" className="text-xs text-zinc-500 md:hidden">← Workspace</Link><h1 className="font-medium">Intelligence</h1></div>
+          <div><Link href="/workspace" className="text-xs text-zinc-500 md:hidden">← Workspace</Link><p className="zulu-kicker text-[9px]">PORTAL 00 / CORE INTELLIGENCE</p><h1 className="mt-1 font-medium">Intelligence</h1></div>
           <Link href="/workspace/settings" className="text-xs text-violet-300">Connections ↗</Link>
         </header>
         <div className="zulu-chat-scroll flex-1 overflow-y-auto px-4 py-8 sm:px-8">
