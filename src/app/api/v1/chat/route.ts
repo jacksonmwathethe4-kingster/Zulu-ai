@@ -49,9 +49,9 @@ export async function POST(request: NextRequest) {
   const automatic = !parsed.data.providerId || parsed.data.providerId === "auto"
     ? routeTask(parsed.data.message)
     : null;
-  const selected = automatic?.provider || (parsed.data.providerId && parsed.data.providerId !== "auto"
-    ? catalogue.find(item => item.id === parsed.data.providerId)
-    : resolveProvider());
+  const selected = parsed.data.providerId === "auto" || !parsed.data.providerId
+    ? automatic?.provider
+    : catalogue.find(item => item.id === parsed.data.providerId);
   if (!selected || !selected.configured) {
     return NextResponse.json({
       error: parsed.data.providerId === "auto" || !parsed.data.providerId
