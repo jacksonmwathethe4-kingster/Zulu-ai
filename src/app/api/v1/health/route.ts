@@ -35,27 +35,40 @@ export async function GET() {
     try {
       await db.$queryRaw`SELECT 1`;
       result.database = "ok";
-
-      const [tables, migrations] = await Promise.all([
-        db.$queryRaw<Array<{ tableName: string; present: boolean }>>`
-          SELECT required.table_name AS "tableName",
-                 to_regclass('public.' || quote_ident(required.table_name)) IS NOT NULL AS present
-          FROM unnest(${requiredTables}::text[]) AS required(table_name)
-          ORDER BY required.table_name
-        `,
-        db.$queryRaw<Array<{ count: number }>>`
-          SELECT COUNT(*)::int AS count FROM "_prisma_migrations"
-        `
-      ]);
-      const missingTables = tables.filter(table => !table.present).map(table => table.tableName);
-      result.schema = {
-        complete: missingTables.length === 0,
-        migrationCount: migrations[0]?.count ?? null,
-        missingTables
-      };
-    } catch {
+      try {
+        const [tables, migrations] = await Promise.all([
+          db.$queryRaw<Array<{ tableName: string; present: boolean }>>`
+            SELECT required.table_name AS "tableName",
+                   to_regclass('public.' || quote_ident(required.table_name)) IS NOT NULL AS present
+            FROM unnest(${requiredTables}::text[]) AS required(table_name)
+            ORDER BY required.table_name
+          `,
+          db.$queryRaw<Array<{ count: number }>>`
+            SELECT COUNT(*)::int AS count FROM "_prisma_migrations"
+          `
+        ]);
+        const missingTables = tables.filter(table => !table.present).map(table => table.tableName);
+        result.schema = {
+          complete: missingTables.length === 0,
+          migrationCount: migrations[0]?.count ?? null,
+          missingTables
+        };
+        console.info("[health] database schema", result.schema);
+      } catch (error) {
+        const code = error && typeof error === "object" && "code" in error ? String(error.code) : undefined;
+        console.error("[health] schema diagnostic failed", {
+          errorName: error instanceof Error ? error.name : "UnknownError",
+          code
+        });
+      }
+    } catch (error) {
       result.database = "error";
       result.status = "degraded";
+      const code = error && typeof error === "object" && "code" in error ? String(error.code) : undefined;
+      console.error("[health] database probe failed", {
+        errorName: error instanceof Error ? error.name : "UnknownError",
+        code
+      });
     }
   }
 
