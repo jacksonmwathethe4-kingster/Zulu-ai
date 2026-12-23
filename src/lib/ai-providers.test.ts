@@ -131,6 +131,8 @@ describe("provider streaming adapter contracts", () => {
       headers: expect.objectContaining({ Authorization: "Bearer test-openai-key" }),
       body: expect.stringContaining('"stream":true')
     }));
+    const requestBody = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(requestBody.chat_template_kwargs.enable_thinking).toBe(true);
     expect(usage).toContainEqual({inputTokens:7,outputTokens:3,totalTokens:10});
   });
 
