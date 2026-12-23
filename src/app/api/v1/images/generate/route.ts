@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/session";
 import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
-import { withFlatAiBudget, DailySpendLimitError } from "@/lib/ai-budget";
+import { withFlatAiBudget } from "@/lib/ai-budget";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
       providerId: "cloudflare",
       model: "@cf/black-forest-labs/flux-1-schnell",
       reason: "image-generation",
-      amountUsd: 0.05
+      amountUsd: 0.0005
     }, () => fetch(
       `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/@cf/black-forest-labs/flux-1-schnell`,
       {
