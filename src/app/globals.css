@@ -992,3 +992,21 @@ body:has(.zulu-simple-nav) { padding-bottom: 82px; }
   .zulu-simple-nav a { min-height: 44px; }
   body:has(.zulu-simple-nav) .zulu-chat-shell { padding-bottom: 12px; }
 }
+
+
+/* The More control shares the same focus and active states as navigation links. */
+.zulu-simple-nav button {
+  cursor: pointer;
+  font: inherit;
+  color: #a1a1aa;
+  transition: color 160ms ease, background 160ms ease;
+}
+.zulu-simple-nav button.is-active {
+  color: #f5f3ff;
+  background: rgba(139,92,246,.2);
+}
+.zulu-simple-nav button:focus-visible,
+.zulu-more-sheet a:focus-visible {
+  outline: 2px solid rgba(34,211,238,.9);
+  outline-offset: 3px;
+}
