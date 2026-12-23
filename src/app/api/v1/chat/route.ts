@@ -242,6 +242,8 @@ export async function POST(request: NextRequest) {
           answer = "";
           let candidateUsage: ProviderUsage = {};
           const candidateStarted = Date.now();
+          // A fallback candidate starts a fresh reservation stage; keep diagnostics accurate.
+          failureStage = "budget_reservation";
           const budgetReservation = await reserveAiBudget({
             ownerId: user.id,
             providerId: candidate.provider.id,
