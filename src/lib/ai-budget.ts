@@ -106,9 +106,13 @@ export async function withAiBudget<T>(
   operation: () => Promise<T>
 ): Promise<T> {
   const reservation = await reserveAiBudget(input);
-  const result = await operation();
-  await settleAiBudgetReservation(reservation.id);
-  return result;
+  try {
+    return await operation();
+  } finally {
+    // A failed provider call may still have consumed input tokens. Settle the
+    // reservation conservatively so it cannot remain orphaned for the day.
+    await settleAiBudgetReservation(reservation.id);
+  }
 }
 
 export async function withFlatAiBudget<T>(
@@ -122,7 +126,10 @@ export async function withFlatAiBudget<T>(
   operation: () => Promise<T>
 ): Promise<T> {
   const reservation = await reserveFlatAiBudget(input);
-  const result = await operation();
-  await settleAiBudgetReservation(reservation.id);
-  return result;
+  try {
+    return await operation();
+  } finally {
+    // Keep failed image/provider operations from leaving an orphaned reservation.
+    await settleAiBudgetReservation(reservation.id);
+  }
 }
