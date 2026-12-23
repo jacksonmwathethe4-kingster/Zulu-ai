@@ -57,48 +57,39 @@ jobs:
         run: npx cap add android
       - name: Sync Android project
         run: npx cap sync android
-      - name: Apply futuristic ZULU launcher icon
+      - name: Install SVG renderer
+        run: sudo apt-get update && sudo apt-get install -y librsvg2-bin
+      - name: Apply ZULU futuristic launcher artwork
         run: |
-          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/values
-          cat > android/app/src/main/res/drawable/ic_launcher_foreground.xml <<'XML'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="108dp" android:height="108dp"
-              android:viewportWidth="108" android:viewportHeight="108">
-              <path android:fillColor="#11182C" android:strokeColor="#56E7FF"
-                  android:strokeWidth="2.5" android:strokeLineJoin="round"
-                  android:pathData="M54,8 L94,31 L94,77 L54,100 L14,77 L14,31 Z"/>
-              <path android:fillColor="#00000000" android:strokeColor="#8C7BFF"
-                  android:strokeAlpha="0.65" android:strokeWidth="1"
-                  android:pathData="M54,17 L86,35 L86,73 L54,91 L22,73 L22,35 Z"/>
-              <path android:fillColor="#00000000" android:strokeColor="#52E5FF"
-                  android:strokeWidth="5" android:strokeLineCap="square"
-                  android:pathData="M35,36 L73,36 L35,72 L73,72"/>
-              <path android:fillColor="#F4FCFF"
-                  android:pathData="M37,31 L75,31 L37,77 L75,77"
-                  android:strokeColor="#A8F4FF" android:strokeWidth="1.5"/>
-              <path android:fillColor="#8B7CFF" android:pathData="M54,19 L59,27 L54,35 L49,27 Z"/>
-              <path android:fillColor="#8B7CFF" android:pathData="M54,73 L59,81 L54,89 L49,81 Z"/>
-              <path android:fillColor="#56E7FF" android:pathData="M12,52 A2,2 0,1 0,16 52 A2,2 0,1 0,12 52"/>
-              <path android:fillColor="#C58CFF" android:pathData="M92,52 A2,2 0,1 0,96 52 A2,2 0,1 0,92 52"/>
-          </vector>
-          XML
+          mkdir -p android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/values
+          rsvg-convert -w 48 -h 48 public/zulu-app-icon.svg -o android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+          rsvg-convert -w 72 -h 72 public/zulu-app-icon.svg -o android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          rsvg-convert -w 96 -h 96 public/zulu-app-icon.svg -o android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          rsvg-convert -w 144 -h 144 public/zulu-app-icon.svg -o android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          rsvg-convert -w 192 -h 192 public/zulu-app-icon.svg -o android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          rsvg-convert -w 432 -h 432 public/zulu-app-icon.svg -o android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
           cat > android/app/src/main/res/values/zulu_launcher.xml <<'XML'
-          <resources>
-            <color name="zulu_launcher_background">#09090f</color>
-          </resources>
+          <resources><color name="zulu_launcher_background">#080d24</color></resources>
           XML
           cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'XML'
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
             <background android:drawable="@color/zulu_launcher_background" />
-            <foreground android:drawable="@drawable/ic_launcher_foreground" />
+            <foreground android:drawable="@mipmap/ic_launcher_foreground" />
           </adaptive-icon>
           XML
           cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml <<'XML'
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
             <background android:drawable="@color/zulu_launcher_background" />
-            <foreground android:drawable="@drawable/ic_launcher_foreground" />
+            <foreground android:drawable="@mipmap/ic_launcher_foreground" />
           </adaptive-icon>
           XML
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          s = s.replace('android:icon="@mipmap/ic_launcher"', 'android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"')
+          p.write_text(s)
+          PY
       - name: Add a resilient Maven Central mirror
         run: |
           python - <<'PY'
