@@ -243,3 +243,10 @@ Never mark a feature fully complete solely because its code exists or CI passes.
 - Chat file picker now accepts only supported text/code formats in the free-only configuration. PDF and image selection is rejected with an explicit explanation instead of allowing an upload that the selected provider cannot understand.
 - Removed an unused landing-page map index that produced a Next.js ESLint warning.
 - Android APK workflow now rebuilds when app source changes, so a fresh installable shell artifact can be produced for the latest web app release.
+
+
+## 2026-12-23 deployment migration reliability
+- Render's pooled Neon `DATABASE_URL` caused Prisma migrate deploy to intermittently time out acquiring its session advisory lock (P1002), even when no schema changes were pending.
+- The build now checks the applied migration ledger using the normal runtime connection and skips the migration runner when all repository migrations are already applied.
+- If migrations are pending, the build requires `DIRECT_URL` and runs Prisma migrate deploy against that non-pooled Neon connection. It fails with an actionable message rather than bypassing or weakening migration locking.
+- `DATABASE_URL` remains the pooled runtime connection. `DIRECT_URL` is optional until a schema migration is pending.
