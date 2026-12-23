@@ -15,8 +15,8 @@ const definitions: Record<ProviderId, { name: string; key: string; defaultModel:
     key: "CLOUDFLARE_API_TOKEN",
     defaultModel: "@cf/zai-org/glm-4.7-flash",
     models: [
-      { id: "@cf/zai-org/glm-4.7-flash", label: "GLM-4.7-Flash" },
-      { id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", label: "Llama 3.3 70B" }
+      { id: "@cf/zai-org/glm-4.7-flash", label: "GLM-4.7-Flash · fast reasoning" },
+      { id: "@cf/google/gemma-4-26b-a4b-it", label: "Gemma 4 26B · advanced reasoning" }
     ]
   },
   openai: {
@@ -58,8 +58,10 @@ const definitions: Record<ProviderId, { name: string; key: string; defaultModel:
 };
 
 function isConfigured(id: ProviderId) {
-  if (id === "cloudflare") return Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN);
-  return Boolean(process.env[definitions[id].key]);
+  // Free-only mode: ignore paid-provider credentials even if they exist on the
+  // server. This prevents accidental OpenAI/Anthropic/Gemini API charges.
+  if (id !== "cloudflare") return false;
+  return Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN);
 }
 
 export function getProviderCatalogue() {
@@ -100,7 +102,15 @@ export function getAutoProviderCandidates(message: string) {
   return priorities[taskType]
     .map(id => available.find(item => item.id === id))
     .filter((provider): provider is ProviderDefinition => Boolean(provider))
-    .map(provider => ({ provider, taskType }));
+    .map(provider => ({
+      provider,
+      taskType,
+      // Use Gemma 4's documented reasoning/coding strengths for demanding work;
+      // keep GLM-4.7-Flash as the efficient everyday default.
+      model: provider.id === "cloudflare" && ["coding", "research", "reasoning"].includes(taskType)
+        ? "@cf/google/gemma-4-26b-a4b-it"
+        : provider.defaultModel
+    }));
 }
 
 export function routeTask(message: string) {
@@ -155,7 +165,10 @@ export async function generateWithProvider(input: {
     response = await fetch(`${base}/chat/completions`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model, messages, stream: false, max_completion_tokens: 2048, chat_template_kwargs: { enable_thinking: true } }),
+      body: JSON.stringify({
+        model, messages, stream: false, max_completion_tokens: 2048,
+        ...(model === "@cf/zai-org/glm-4.7-flash" ? { chat_template_kwargs: { enable_thinking: true } } : {})
+      }),
       signal: AbortSignal.timeout(90000)
     });
     if (!response.ok) {
@@ -345,7 +358,7 @@ export async function* streamWithProvider(input: {
         })),
         stream: true,
         max_completion_tokens: 2048,
-        chat_template_kwargs: { enable_thinking: true }
+        ...(model === "@cf/zai-org/glm-4.7-flash" ? { chat_template_kwargs: { enable_thinking: true } } : {})
       }),
       signal: AbortSignal.timeout(90000)
     });
