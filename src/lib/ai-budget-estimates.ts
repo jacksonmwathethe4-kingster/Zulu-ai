@@ -6,31 +6,22 @@ type ModelRate = { inputUsdPerMillion: number; outputUsdPerMillion: number };
 
 const MODEL_RATES: Record<string, ModelRate> = {
   "@cf/zai-org/glm-4.7-flash": { inputUsdPerMillion: 0.0605, outputUsdPerMillion: 0.40 },
-  "gpt-6-luna": { inputUsdPerMillion: 0.10, outputUsdPerMillion: 0.50 },
-  "gpt-6.1-terra": { inputUsdPerMillion: 1, outputUsdPerMillion: 5 },
-  "gpt-6.2-sol": { inputUsdPerMillion: 2, outputUsdPerMillion: 10 },
-  "gpt-6.3-astra": { inputUsdPerMillion: 8, outputUsdPerMillion: 40 },
-  "claude-haiku-5-5": { inputUsdPerMillion: 0.50, outputUsdPerMillion: 2.50 },
-  "claude-sonnet-5-6": { inputUsdPerMillion: 2, outputUsdPerMillion: 10 },
-  "claude-opus-5-6": { inputUsdPerMillion: 4, outputUsdPerMillion: 20 },
-  "claude-fable-5-2": { inputUsdPerMillion: 8, outputUsdPerMillion: 40 },
-  "gemini-3.5-flash-lite": { inputUsdPerMillion: 0.30, outputUsdPerMillion: 2.50 },
-  "gemini-3.6-flash": { inputUsdPerMillion: 1.50, outputUsdPerMillion: 7.50 },
-  "gemini-3.8-flash": { inputUsdPerMillion: 1.50, outputUsdPerMillion: 7.50 },
-  "gemini-4-hydrogen": { inputUsdPerMillion: 1.50, outputUsdPerMillion: 7.50 },
-  "gemini-4-neon": { inputUsdPerMillion: 3, outputUsdPerMillion: 15 },
-  "gemini-4-carbon": { inputUsdPerMillion: 4, outputUsdPerMillion: 20 },
-  "gemini-helium": { inputUsdPerMillion: 1.50, outputUsdPerMillion: 7.50 }
+  "@cf/google/gemma-4-26b-a4b-it": { inputUsdPerMillion: 0.10, outputUsdPerMillion: 0.30 }
 };
 
-export const DEFAULT_DAILY_SPEND_CAP_USD = 0.25;
+// Cloudflare Workers AI Free includes 10,000 neurons/day. ZULU deliberately
+// caps its own estimated usage at half that allowance, leaving room for other
+// account activity. At $0.011 per 1,000 neurons, 5,000 neurons = $0.055.
+export const FREE_MODE_DAILY_CAP_USD = 0.055;
+export const DEFAULT_DAILY_SPEND_CAP_USD = FREE_MODE_DAILY_CAP_USD;
 export const DEFAULT_MAX_OUTPUT_TOKENS = 2048;
 
 export function getDailySpendCapUsd() {
   const configured = Number(process.env.ZULU_DAILY_SPEND_CAP_USD);
-  return Number.isFinite(configured) && configured >= 0
+  const requested = Number.isFinite(configured) && configured >= 0
     ? configured
     : DEFAULT_DAILY_SPEND_CAP_USD;
+  return Math.min(requested, FREE_MODE_DAILY_CAP_USD);
 }
 
 export function estimateInputTokens(messages: BudgetMessage[]) {
