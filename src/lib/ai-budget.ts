@@ -28,7 +28,12 @@ export async function reserveAiBudget(input: {
   const dayStart = utcDayStart();
 
   return db.$transaction(async tx => {
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(84273910)`;
+    // The advisory-lock function returns PostgreSQL VOID. Do not expose that
+    // value to Prisma's raw-result deserializer; return a supported boolean instead.
+    await tx.$queryRaw`WITH lock_acquired AS MATERIALIZED (
+      SELECT pg_advisory_xact_lock(84273910)
+    )
+    SELECT TRUE AS locked FROM lock_acquired`;
     const totals = await tx.aiBudgetReservation.aggregate({
       where: { createdAt: { gte: dayStart } },
       _sum: { amountUsd: true }
@@ -68,7 +73,12 @@ export async function reserveFlatAiBudget(input: {
   if (!Number.isFinite(input.amountUsd) || input.amountUsd <= 0) throw new Error("Invalid AI budget estimate.");
   const dayStart = utcDayStart();
   return db.$transaction(async tx => {
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(84273910)`;
+    // The advisory-lock function returns PostgreSQL VOID. Do not expose that
+    // value to Prisma's raw-result deserializer; return a supported boolean instead.
+    await tx.$queryRaw`WITH lock_acquired AS MATERIALIZED (
+      SELECT pg_advisory_xact_lock(84273910)
+    )
+    SELECT TRUE AS locked FROM lock_acquired`;
     const totals = await tx.aiBudgetReservation.aggregate({ where: { createdAt: { gte: dayStart } }, _sum: { amountUsd: true } });
     const usedUsd = Number(totals._sum.amountUsd || 0);
     if (usedUsd + input.amountUsd > capUsd + 0.00000001) {
