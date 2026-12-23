@@ -28,7 +28,6 @@ describe("daily AI budget estimates", () => {
       return callback(tx);
     });
     mocks.update.mockResolvedValue({});
-    process.env.ZULU_DAILY_SPEND_CAP_USD = "10";
   });
 
   afterEach(() => {
@@ -37,6 +36,7 @@ describe("daily AI budget estimates", () => {
   });
 
   it("settles the reservation even when the provider operation fails", async () => {
+    process.env.ZULU_DAILY_SPEND_CAP_USD = "10";
     await expect(withAiBudget({
       ownerId: "test-user",
       providerId: "cloudflare",
