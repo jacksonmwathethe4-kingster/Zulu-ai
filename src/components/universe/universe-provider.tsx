@@ -38,7 +38,7 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
       {inWorkspace && (
         <>
           {moreOpen && (
-            <div className="zulu-more-sheet zulu-simple-more" role="menu" aria-label="More workspace destinations">
+            <div id="zulu-more-destinations" className="zulu-more-sheet zulu-simple-more" role="menu" aria-label="More workspace destinations">
               {moreLinks.map(item => (
                 <Link
                   key={item.href}
