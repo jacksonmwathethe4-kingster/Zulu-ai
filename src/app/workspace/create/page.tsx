@@ -62,9 +62,9 @@ export default function CreatePage() {
     <div className="mx-auto max-w-4xl">
       <Link href="/workspace" className="text-sm text-zinc-500">← Workspace</Link>
       <div className="mt-8">
-        <p className="zulu-kicker">PORTAL 03 / CREATIVE STUDIO</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Enter the image dimension.</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">Turn a description into an original image using Cloudflare Workers AI.</p>
+        <p className="zulu-kicker">CREATE / IMAGE STUDIO</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Create an image.</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">Describe what you want to create. Image generation remains paused until the account owner verifies the Cloudflare plan and explicitly enables it.</p>
       </div>
 
       <form onSubmit={generate} className="zulu-studio-shell mt-7 p-5 sm:p-6">
