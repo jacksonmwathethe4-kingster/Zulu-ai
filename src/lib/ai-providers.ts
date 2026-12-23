@@ -155,7 +155,7 @@ export async function generateWithProvider(input: {
     response = await fetch(`${base}/chat/completions`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model, messages, stream: false, max_completion_tokens: 2048, chat_template_kwargs: { enable_thinking: false } }),
+      body: JSON.stringify({ model, messages, stream: false, max_completion_tokens: 2048, chat_template_kwargs: { enable_thinking: true } }),
       signal: AbortSignal.timeout(90000)
     });
     if (!response.ok) {
@@ -345,7 +345,7 @@ export async function* streamWithProvider(input: {
         })),
         stream: true,
         max_completion_tokens: 2048,
-        chat_template_kwargs: { enable_thinking: false }
+        chat_template_kwargs: { enable_thinking: true }
       }),
       signal: AbortSignal.timeout(90000)
     });
