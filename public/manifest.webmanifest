@@ -2,7 +2,7 @@
   "name": "ZULU AI",
   "short_name": "ZULU AI",
   "description": "One workspace to think, research, create and code.",
-  "start_url": "/",
+  "start_url": "/workspace/chat",
   "scope": "/",
   "display": "standalone",
   "background_color": "#09090f",
@@ -13,6 +13,20 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Chat with ZULU AI",
+      "short_name": "Chat",
+      "url": "/workspace/chat",
+      "icons": [
+        {
+          "src": "/zulu-app-icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
     }
   ]
 }
