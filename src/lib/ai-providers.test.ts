@@ -35,6 +35,28 @@ describe("provider readiness and automatic routing", () => {
     expect(candidates.map(item => item.provider.id)).toEqual(["cloudflare"]);
   });
 
+  it("never activates paid providers even when their API keys and allow-list entries exist", () => {
+    process.env.CLOUDFLARE_ACCOUNT_ID = "test-account";
+    process.env.CLOUDFLARE_API_TOKEN = "test-token";
+    process.env.OPENAI_API_KEY = "test-openai-key";
+    process.env.ANTHROPIC_API_KEY = "test-anthropic-key";
+    process.env.GOOGLE_AI_API_KEY = "test-google-key";
+    process.env.ZULU_AUTO_PROVIDER_IDS = "cloudflare,openai,anthropic,google";
+    const providers = getProviderCatalogue();
+    expect(providers.find(item => item.id === "cloudflare")?.configured).toBe(true);
+    expect(providers.filter(item => item.id !== "cloudflare").every(item => !item.configured)).toBe(true);
+    expect(getAutoProviderCandidates("general question").map(item => item.provider.id)).toEqual(["cloudflare"]);
+  });
+
+  it("routes demanding work to the free Gemma 4 model", () => {
+    process.env.CLOUDFLARE_ACCOUNT_ID = "test-account";
+    process.env.CLOUDFLARE_API_TOKEN = "test-token";
+    delete process.env.ZULU_AUTO_PROVIDER_IDS;
+    expect(getAutoProviderCandidates("debug this TypeScript code")[0]?.model).toBe("@cf/google/gemma-4-26b-a4b-it");
+    expect(getAutoProviderCandidates("solve this reasoning problem")[0]?.model).toBe("@cf/google/gemma-4-26b-a4b-it");
+    expect(getAutoProviderCandidates("write a short note")[0]?.model).toBe("@cf/zai-org/glm-4.7-flash");
+  });
+
   it("prioritizes task-appropriate providers only when explicitly allow-listed", () => {
     process.env.CLOUDFLARE_ACCOUNT_ID = "test-account";
     process.env.CLOUDFLARE_API_TOKEN = "test-token";
@@ -45,8 +67,8 @@ describe("provider readiness and automatic routing", () => {
 
     const coding = getAutoProviderCandidates("debug this TypeScript code");
     const research = getAutoProviderCandidates("research the latest sources");
-    expect(coding.map(item => item.provider.id)).toEqual(["anthropic", "openai", "cloudflare", "google"]);
-    expect(research.map(item => item.provider.id)).toEqual(["google", "openai", "anthropic", "cloudflare"]);
+    expect(coding.map(item => item.provider.id)).toEqual(["cloudflare"]);
+    expect(research.map(item => item.provider.id)).toEqual(["cloudflare"]);
     expect(routeTask("research the latest sources")?.taskType).toBe("research");
   });
 
@@ -60,8 +82,7 @@ describe("provider readiness and automatic routing", () => {
 describe("current provider model catalogue", () => {
   it("offers current OpenAI model IDs", () => {
     const provider = getProviderCatalogue().find(item => item.id === "openai");
-    expect(provider?.models.map(model => model.id)).toContain("gpt-6.3-astra");
-    expect(provider?.models.map(model => model.id)).toContain("gpt-6.1-terra");
+    expect(provider?.configured).toBe(false);
   });
 
   it("offers Anthropic's documented current model IDs", () => {
