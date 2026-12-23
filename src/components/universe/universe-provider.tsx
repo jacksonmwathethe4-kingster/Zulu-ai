@@ -83,16 +83,20 @@ export default function UniverseProvider({ children }: { children: React.ReactNo
         </nav>
         {moreOpen && <div className="zulu-more-sheet zulu-simple-more" role="dialog" aria-modal="true" aria-label="More workspace tools">
           <p className="px-3 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-[.18em] text-zinc-500">Your tools</p>
+          <p className="px-3 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-[.18em] text-zinc-500">Workspace</p>
           {[
             { href: "/workspace/research", label: "Research" },
-            { href: "/workspace/create", label: "Image Studio" },
-            { href: "/workspace/code", label: "Coding Agent" },
             { href: "/workspace/projects", label: "Projects" },
-            { href: "/workspace/settings#providers", label: "Models & connections" },
-            { href: "/workspace/settings#integrations", label: "Integrations" },
+            { href: "/workspace/create", label: "Create images" },
+            { href: "/workspace/code", label: "Build with code" }
+          ].map(item => <Link key={item.href} href={item.href} onClick={() => setMoreOpen(false)}>{item.label}<span>↗</span></Link>)}
+          <div className="my-2 border-t border-white/[.08]" />
+          <p className="px-3 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-[.18em] text-zinc-500">Account</p>
+          {[
+            { href: "/workspace/settings#providers", label: "AI models" },
             { href: "/workspace/memory", label: "Memory" },
-            { href: "/workspace/trust", label: "Trust & privacy" },
-            { href: "/workspace/settings#settings", label: "Settings" }
+            { href: "/workspace/trust", label: "Privacy & status" },
+            { href: "/workspace/settings", label: "Settings" }
           ].map(item => <Link key={item.href} href={item.href} onClick={() => setMoreOpen(false)}>{item.label}<span>↗</span></Link>)}
         </div>}
       </>}
