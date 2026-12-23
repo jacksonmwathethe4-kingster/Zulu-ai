@@ -336,7 +336,7 @@ export default function ChatPage() {
         </div>
         <div className="zulu-header-command-dock shrink-0">
           <button type="button" onClick={() => setHistoryOpen(true)} className="zulu-header-button" aria-label="Open conversation history"><span aria-hidden="true">◷</span><span className="hidden sm:inline">History</span></button>
-          <button type="button" onClick={newConversation} className="zulu-new-chat-button"><span aria-hidden="true">＋</span><span className="hidden sm:inline">New chat</span><span className="sm:hidden">New</span></button>
+          <button type="button" onClick={() => newConversation()} className="zulu-new-chat-button"><span aria-hidden="true">＋</span><span className="hidden sm:inline">New chat</span><span className="sm:hidden">New</span></button>
         </div>
       </header>
 
@@ -376,7 +376,7 @@ export default function ChatPage() {
         <button type="button" aria-label="Close conversation history" onClick={() => setHistoryOpen(false)} className="absolute inset-0 bg-black/65 backdrop-blur-sm"/>
         <aside className="relative z-10 flex h-full w-[min(360px,88vw)] flex-col border-r border-white/10 bg-[#0b0a13]/95 p-4 shadow-2xl backdrop-blur-2xl">
           <div className="flex items-center justify-between"><h2 className="text-sm font-semibold text-zinc-100">Your conversations</h2><button type="button" onClick={() => setHistoryOpen(false)} className="rounded-lg px-3 py-2 text-sm text-zinc-400 hover:bg-white/5" aria-label="Close">✕</button></div>
-          <button type="button" onClick={newConversation} className="mt-5 rounded-xl border border-violet-300/20 bg-violet-300/[.08] px-4 py-3 text-left text-sm text-violet-100">＋ Start a new conversation</button>
+          <button type="button" onClick={() => newConversation()} className="mt-5 rounded-xl border border-violet-300/20 bg-violet-300/[.08] px-4 py-3 text-left text-sm text-violet-100">＋ Start a new conversation</button>
           <nav className="mt-5 min-h-0 flex-1 space-y-1 overflow-y-auto">
             {conversations.length ? conversations.map(item => <button key={item.id} type="button" onClick={() => openConversation(item.id)} className={"w-full rounded-xl px-3 py-3 text-left text-sm transition " + (item.id === conversationId ? "bg-violet-300/[.12] text-violet-100" : "text-zinc-400 hover:bg-white/[.05] hover:text-zinc-100")}><span className="block truncate">{item.title}</span><span className="mt-1 block text-[10px] text-zinc-600">{new Date(item.updatedAt).toLocaleDateString()}</span></button>) : <p className="px-2 py-4 text-xs text-zinc-500">Your saved conversations will appear here.</p>}
           </nav>
