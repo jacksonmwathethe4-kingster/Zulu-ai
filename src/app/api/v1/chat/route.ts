@@ -6,7 +6,7 @@ import { streamWithProvider, getProviderCatalogue, getAutoProviderCandidates, ty
 import { consumeDistributedRateLimit } from "@/lib/distributed-rate-limit";
 import { searchPublicWeb, type PublicWebResult } from "@/lib/web-search";
 import { validateChatAttachment, MAX_CHAT_ATTACHMENTS, MAX_CHAT_ATTACHMENT_TOTAL_BYTES } from "@/lib/chat-attachments";
-import { reserveAiBudget, settleAiBudgetReservation } from "@/lib/ai-budget";
+import { reserveAiBudget, settleAiBudgetReservation, DailySpendLimitError } from "@/lib/ai-budget";
 
 export const runtime = "nodejs";
 const requestSchema = z.object({
@@ -234,6 +234,7 @@ export async function POST(request: NextRequest) {
         let lastError: unknown = null;
         let finalUsage: ProviderUsage = {};
         let finalLatencyMs = 0;
+        let failureStage = "budget_reservation";
         for (const candidate of providerCandidates) {
           const candidateModel = !isAutomatic && candidate.provider.id === selected.id ? model : candidate.provider.defaultModel;
           usedProvider = candidate.provider;
@@ -249,6 +250,7 @@ export async function POST(request: NextRequest) {
             reason: "chat"
           });
           try {
+            failureStage = "provider_stream";
             let metadataSent = false;
             for await (const token of streamWithProvider({
               providerId: candidate.provider.id as ProviderId,
@@ -292,6 +294,7 @@ export async function POST(request: NextRequest) {
         }
         // Record every completed request, even when a provider omits token usage.
         // Token fields remain null rather than inventing estimates.
+        failureStage = "persist_usage";
         await db.aiUsageEvent.create({
           data: {
             ownerId: user.id,
@@ -303,13 +306,24 @@ export async function POST(request: NextRequest) {
             latencyMs: finalLatencyMs
           }
         }).catch(() => undefined);
+        failureStage = "persist_assistant_message";
         await db.message.create({
           data: { conversationId: conversation.id, role: "assistant", content: answer, model: `${usedProvider.id}:${usedModel}` }
         });
+        failureStage = "update_conversation";
         await db.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } });
         controller.enqueue(encoder.encode("data: [DONE]\n\n"));
       } catch (error) {
         const message = error instanceof Error ? error.message : "The selected provider could not complete the request.";
+        const errorCode = error && typeof error === "object" && "code" in error ? String(error.code) : null;
+        const errorKind = error instanceof DailySpendLimitError ? "daily_spend_limit" : errorCode ? "coded_error" : error instanceof Error ? error.name : "unknown";
+        console.error("[chat] request failed", {
+          stage: failureStage,
+          providerId: usedProvider.id,
+          model: usedModel,
+          errorKind,
+          errorCode
+        });
         controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: message })}\n\n`));
       } finally {
         controller.close();
