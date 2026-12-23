@@ -1,6 +1,6 @@
-const { readdirSync } = require("node:fs");
-const { spawnSync } = require("node:child_process");
-const { PrismaClient } = require("@prisma/client");
+import { readdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { PrismaClient } from "@prisma/client";
 
 async function main() {
   const migrationNames = readdirSync("prisma/migrations", { withFileTypes: true })

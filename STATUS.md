@@ -250,3 +250,7 @@ Never mark a feature fully complete solely because its code exists or CI passes.
 - The build now checks the applied migration ledger using the normal runtime connection and skips the migration runner when all repository migrations are already applied.
 - If migrations are pending, the build requires `DIRECT_URL` and runs Prisma migrate deploy against that non-pooled Neon connection. It fails with an actionable message rather than bypassing or weakening migration locking.
 - `DATABASE_URL` remains the pooled runtime connection. `DIRECT_URL` is optional until a schema migration is pending.
+
+
+### Migration script CI correction
+- The first CI run caught the migration helper using CommonJS imports, which violated the repository's ESLint rule. Converted it to native ESM; no database or budget safeguards were weakened.
