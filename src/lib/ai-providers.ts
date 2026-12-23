@@ -65,13 +65,20 @@ function isConfigured(id: ProviderId) {
 }
 
 export function getProviderCatalogue() {
-  return (Object.keys(definitions) as ProviderId[]).map(id => ({
-    id,
-    name: definitions[id].name,
-    configured: isConfigured(id),
-    defaultModel: process.env[id === "cloudflare" ? "CLOUDFLARE_AI_MODEL" : id === "openai" ? "OPENAI_MODEL" : id === "anthropic" ? "ANTHROPIC_MODEL" : "GOOGLE_AI_MODEL"] || (id === "cloudflare" ? process.env.AI_MODEL : undefined) || definitions[id].defaultModel,
-    models: definitions[id].models
-  }));
+  return (Object.keys(definitions) as ProviderId[]).map(id => {
+    const configuredModel = process.env[id === "cloudflare" ? "CLOUDFLARE_AI_MODEL" : id === "openai" ? "OPENAI_MODEL" : id === "anthropic" ? "ANTHROPIC_MODEL" : "GOOGLE_AI_MODEL"]
+      || (id === "cloudflare" ? process.env.AI_MODEL : undefined);
+    const defaultModel = definitions[id].models.some(model => model.id === configuredModel)
+      ? configuredModel as string
+      : definitions[id].defaultModel;
+    return {
+      id,
+      name: definitions[id].name,
+      configured: isConfigured(id),
+      defaultModel,
+      models: definitions[id].models
+    };
+  });
 }
 
 export type AutoTaskType = "coding" | "research" | "writing" | "reasoning" | "general";
