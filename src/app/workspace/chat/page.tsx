@@ -117,7 +117,7 @@ export default function ChatPage() {
     setHistoryOpen(false);
   }
 
-  function newConversation() {
+  function newConversation(preserveProject = false) {
     abort.current?.abort();
     setConversationId("");
     setMessages([]);
@@ -125,7 +125,7 @@ export default function ChatPage() {
     setAttachments([]);
     setBinaryAttachments([]);
     setError("");
-    setSelectedProjectId("");
+    if (!preserveProject) setSelectedProjectId("");
     setHistoryOpen(false);
   }
 
@@ -140,7 +140,7 @@ export default function ChatPage() {
     if (projectId) setSelectedProjectId(projectId);
   }, []);
 
-  useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages]);
+  useEffect(() => { bottom.current?.scrollIntoView({ behavior: busy ? "auto" : "smooth", block: "end" }); }, [messages, busy]);
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -227,7 +227,12 @@ export default function ChatPage() {
           for (const line of block.split("\n")) if (line.startsWith("data:")) applyEvent(line.slice(5).trim());
           boundary = buffer.indexOf("\n\n");
         }
-        if (done) break;
+        if (done) {
+          buffer += "\n\n";
+          const finalBlock = buffer.trim();
+          if (finalBlock) for (const line of finalBlock.split("\n")) if (line.startsWith("data:")) applyEvent(line.slice(5).trim());
+          break;
+        }
       }
       if (!answer.trim()) throw new Error("The selected model returned no readable answer. Check the provider connection and model.");
       await loadConversations();
@@ -250,7 +255,7 @@ export default function ChatPage() {
     <form onSubmit={send} className={"zulu-composer w-full " + (centered ? "max-w-[780px]" : "max-w-[820px]")}>
       {error && <p role="alert" className="mb-3 rounded-xl border border-rose-400/20 bg-rose-400/[.07] px-4 py-3 text-left text-sm text-rose-200">{error}</p>}
       <div className="zulu-chat-composer-wrap rounded-[24px] p-3 sm:p-4">
-        <input ref={fileInput} type="file" multiple accept=".txt,.md,.mdx,.json,.csv,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.html,.css,.scss,.yml,.yaml,.toml,.sql,.xml,.sh,.log" onChange={addAttachments} className="hidden" aria-label="Choose text or code files" />
+        <input ref={fileInput} type="file" multiple accept=".txt,.md,.mdx,.json,.csv,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.html,.css,.scss,.yml,.yaml,.toml,.sql,.xml,.sh,.log,.pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" onChange={addAttachments} className="hidden" aria-label="Choose text or code files" />
         {(attachments.length + binaryAttachments.length) > 0 && <div className="mb-3 flex flex-wrap gap-2">{[...attachments.map(file => ({ name: file.name, kind: "text" })), ...binaryAttachments.map(file => ({ name: file.name, kind: file.mimeType === "application/pdf" ? "PDF" : "image" }))].map((file, index) => <span key={file.name + index} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-violet-300/20 bg-violet-300/[.07] px-2.5 py-1.5 text-xs text-violet-100"><span className="max-w-[180px] truncate">{file.name} · {file.kind}</span><button type="button" onClick={() => { if (index < attachments.length) setAttachments(current => current.filter((_, itemIndex) => itemIndex !== index)); else setBinaryAttachments(current => current.filter((_, itemIndex) => itemIndex !== index - attachments.length)); }} aria-label={"Remove " + file.name} className="text-violet-200/70 hover:text-white">×</button></span>)}</div>}
         <p className="mb-2 px-1 text-[10px] leading-4 text-zinc-500">Ask anything or turn on Search for current web information. Use Images to create pictures.</p>
         <textarea
@@ -258,7 +263,7 @@ export default function ChatPage() {
           onChange={event => { setInput(event.target.value); if (event.target.value.trim()) window.dispatchEvent(new Event("zulu:typing")); }}
           onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }}
           rows={centered ? 3 : 2}
-          maxLength={12000}
+          maxLength={50000}
           aria-label="Message ZULU AI"
           placeholder="Message ZULU AI…"
           className="w-full resize-none bg-transparent px-2 py-2 text-[15px] leading-6 text-zinc-100 outline-none placeholder:text-zinc-500"
@@ -306,7 +311,7 @@ export default function ChatPage() {
               <div className="zulu-control-field">
                 <span className="zulu-control-caption">PROJECT</span>
                 <label className="sr-only" htmlFor="zulu-project">Project context</label>
-                <select id="zulu-project" value={selectedProjectId} onChange={event => { setSelectedProjectId(event.target.value); if (conversationId) newConversation(); }} className="zulu-chat-pill zulu-control-select">
+                <select id="zulu-project" value={selectedProjectId} onChange={event => { setSelectedProjectId(event.target.value); if (conversationId) newConversation(true); }} className="zulu-chat-pill zulu-control-select">
                   <option value="">No project</option>{projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
                 </select>
               </div>
