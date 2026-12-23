@@ -185,3 +185,28 @@ Do not describe the product as fully complete until these remaining requirements
 - **PENDING:** verify account export and permanent account deletion end-to-end; GitHub OAuth grant revocation remains a separate GitHub account action.
 
 Do not label the product fully complete until the live owner/device acceptance gates pass and remaining requirements are either implemented or explicitly removed from scope.
+
+
+## 2026-12-23 verified production and acceptance status
+
+- Latest main commit `897869f145633e5e120dadc6077b22a0e704d7fa` is deployed to Render; deploy `dep-dclm2obncjis7389lseg` reached **live**.
+- Production schema diagnostic confirms `complete: true`, 11 migrations and no missing required tables.
+- Main-branch CI run `51260084718` passed: Prisma generation, TypeScript typecheck, ESLint, unit tests, scorecard fixture validation and production build.
+- PR #49 preserves the user's typed draft and selected attachments after failed sends.
+- PR #50 adds safe production schema diagnostics.
+- PR #51 adds privacy-safe chat failure classification (stage, provider/model IDs, error class and structured code); it does not log message text, attachments, tokens, credentials or raw provider response bodies.
+- **Chat send root cause remains unconfirmed.** No authenticated chat POST failure is present in the production logs available for this check. The database schema is not the cause based on the live schema diagnostic. One real signed-in send is still required to produce a failure-stage record.
+- A follow-up diagnostics correction is in review: reset the failure stage to `budget_reservation` before each automatic fallback candidate reserves budget, so a later candidate's reservation error cannot be mislabeled as a provider-stream error.
+- The 25 scorecard fixtures passed structural validation only; no live model-quality run was performed.
+- Still awaiting owner/device acceptance: phone install and streaming, image generation, VS Code extension installation, coding-agent end-to-end approval/branch/PR flow, responsive/touch/3D performance and accessibility checks.
+- Live tests that may consume paid provider usage, production signing-key setup and account-owner-only configuration remain outside unattended verification. No secrets or signing keys should be shared in chat.
+
+
+
+## Confirmed chat failure root cause — 2026-12-23
+
+- User reproduced the chat failure in production. The exact Prisma error says it cannot deserialize PostgreSQL column type `void`.
+- Root cause identified in `src/lib/ai-budget.ts`: both `reserveAiBudget` and `reserveFlatAiBudget` called `tx.$queryRaw` with `SELECT pg_advisory_xact_lock(84273910)`. PostgreSQL advisory transaction lock functions return `void`, which Prisma cannot deserialize as a raw result.
+- Fix prepared in PR #53 branch: execute the advisory lock inside a materialized CTE and return only `TRUE AS locked`, a Prisma-supported boolean. The transaction-scoped lock and spending cap remain enabled; no lock or budget protection is bypassed.
+- The same fix covers chat and flat-reservation workflows such as image generation.
+- Prisma advisory-lock correction passed the full CI workflow on commit `25db71a01d6a946c17c423bb352cad78e4575b54` (Prisma generation, typecheck, lint, unit tests, scorecard fixture validation and production build). The final branch head also includes a documentation-only correction; production deployment and a successful signed-in chat retry are still required before declaring chat fixed. User must retry a short message after deployment to confirm end-to-end streaming.
