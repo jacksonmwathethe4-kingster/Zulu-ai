@@ -79,6 +79,15 @@ describe("daily AI budget estimates", () => {
     expect(withPdf).toBeGreaterThan(textOnly);
   });
 
+  it("has a verified budget estimate for the free Gemma 4 model", () => {
+    const result = estimateAiRequestCostUsd({
+      providerId: "cloudflare",
+      model: "@cf/google/gemma-4-26b-a4b-it",
+      messages: [{ role: "user", content: "Reason through this carefully." }]
+    });
+    expect(result.estimatedUsd).toBeGreaterThan(0);
+  });
+
   it("fails closed when a model has no verified price", () => {
     expect(() => estimateAiRequestCostUsd({
       providerId: "cloudflare",
@@ -88,8 +97,10 @@ describe("daily AI budget estimates", () => {
   });
 
   it("uses a safe default and accepts a configured cap", () => {
-    expect(getDailySpendCapUsd()).toBe(0.25);
+    expect(getDailySpendCapUsd()).toBe(0.055);
     process.env.ZULU_DAILY_SPEND_CAP_USD = "0.10";
-    expect(getDailySpendCapUsd()).toBe(0.1);
+    expect(getDailySpendCapUsd()).toBe(0.055);
+    process.env.ZULU_DAILY_SPEND_CAP_USD = "0.01";
+    expect(getDailySpendCapUsd()).toBe(0.01);
   });
 });
