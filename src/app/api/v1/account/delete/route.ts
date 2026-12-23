@@ -33,10 +33,11 @@ export async function POST(request: NextRequest) {
   const passwordMatches = await bcrypt.compare(parsed.data.password, account.passwordHash);
   if (!passwordMatches) return NextResponse.json({ error: "The password is incorrect. Your account has not been changed." }, { status: 403 });
 
-  // Revoke the current session before deleting the user. Prisma cascades remove
-  // all user-owned rows through the schema's onDelete: Cascade relations.
-  await destroySession();
+  // Delete the account first. The database cascades revoke all sessions and
+  // remove user-owned rows atomically; only clear the browser cookie afterward.
+  // If the database delete fails, the user's current session remains usable.
   await db.user.delete({ where: { id: user.id } });
+  await destroySession();
 
   return NextResponse.json({ success: true, message: "Your ZULU AI account and associated data have been deleted." }, {
     headers: { "Cache-Control": "no-store" }
