@@ -227,14 +227,14 @@ export async function POST(request: NextRequest) {
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       let answer = "";
+      let usedProvider = selected;
+      let usedModel = model;
+      let failureStage = "budget_reservation";
       try {
         let completed = false;
-        let usedProvider = selected;
-        let usedModel = model;
         let lastError: unknown = null;
         let finalUsage: ProviderUsage = {};
         let finalLatencyMs = 0;
-        let failureStage = "budget_reservation";
         for (const candidate of providerCandidates) {
           const candidateModel = !isAutomatic && candidate.provider.id === selected.id ? model : candidate.provider.defaultModel;
           usedProvider = candidate.provider;
