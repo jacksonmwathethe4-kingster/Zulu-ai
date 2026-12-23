@@ -933,3 +933,9 @@ body { background: transparent; color: var(--zulu-text); }
   .zulu-simple-more { right: 12px; bottom: calc(78px + env(safe-area-inset-bottom)); left: 12px; width: auto; }
   body:has(.zulu-simple-nav) .zulu-chat-shell { padding-bottom: 76px; }
 }
+
+
+/* Keep the mobile workspace focused: the chat and More dock own the bottom edge. */
+@media (max-width: 1023px) {
+  .zulu-quality-control { display: none; }
+}
