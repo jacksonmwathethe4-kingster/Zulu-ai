@@ -233,18 +233,18 @@ export async function POST(request: NextRequest) {
       const answer = await withAiBudget({
         ownerId: user.id,
         providerId: candidate.provider.id,
-        model: candidate.provider.defaultModel,
+        model: candidate.model,
         messages: researchMessages,
         reason: "research-synthesis"
       }, () => generateWithProvider({
         providerId: candidate.provider.id,
-        model: candidate.provider.defaultModel,
+        model: candidate.model,
         messages: researchMessages
       }));
       const citationAudit = auditResearchCitations(answer, sources.map(source => source.id));
       return NextResponse.json({
         query, answer, sources, citationAudit, aiStatus: "working",
-        provider: candidate.provider.name, model: candidate.provider.defaultModel,
+        provider: candidate.provider.name, model: candidate.model,
         taskType: candidate.taskType,
         coverage: { webSearch: webResult.status === "fulfilled", fullPageReads, wikipedia: wikiResult.status === "fulfilled", crossref: crossrefResult.status === "fulfilled", openAlex: openAlexResult.status === "fulfilled" }
       });
