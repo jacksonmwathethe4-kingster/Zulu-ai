@@ -1,9 +1,56 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { estimateAiRequestCostUsd, estimateInputTokens, getDailySpendCapUsd } from "./ai-budget-estimates";
 
+const mocks = vi.hoisted(() => ({
+  transaction: vi.fn(),
+  update: vi.fn()
+}));
+
+vi.mock("@/lib/db", () => ({
+  db: {
+    $transaction: mocks.transaction,
+    aiBudgetReservation: { update: mocks.update }
+  }
+}));
+
+import { withAiBudget } from "./ai-budget";
+
 describe("daily AI budget estimates", () => {
+  beforeEach(() => {
+    mocks.transaction.mockImplementation(async (callback: (tx: unknown) => unknown) => {
+      const tx = {
+        $queryRaw: vi.fn().mockResolvedValue([{ locked: true }]),
+        aiBudgetReservation: {
+          aggregate: vi.fn().mockResolvedValue({ _sum: { amountUsd: 0 } }),
+          create: vi.fn().mockResolvedValue({ id: "reservation-1" })
+        }
+      };
+      return callback(tx);
+    });
+    mocks.update.mockResolvedValue({});
+    process.env.ZULU_DAILY_SPEND_CAP_USD = "10";
+  });
+
   afterEach(() => {
+    vi.clearAllMocks();
     delete process.env.ZULU_DAILY_SPEND_CAP_USD;
+  });
+
+  it("settles the reservation even when the provider operation fails", async () => {
+    await expect(withAiBudget({
+      ownerId: "test-user",
+      providerId: "cloudflare",
+      model: "@cf/zai-org/glm-4.7-flash",
+      messages: [{ role: "user", content: "Hello" }],
+      reason: "test"
+    }, async () => {
+      throw new Error("provider failed");
+    })).rejects.toThrow("provider failed");
+
+    expect(mocks.update).toHaveBeenCalledWith({
+      where: { id: "reservation-1" },
+      data: { status: "settled", settledAt: expect.any(Date) }
+    });
   });
 
   it("estimates text input and reserves the configured output ceiling", () => {
