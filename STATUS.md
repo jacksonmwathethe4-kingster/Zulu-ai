@@ -201,3 +201,12 @@ Do not label the product fully complete until the live owner/device acceptance g
 - Still awaiting owner/device acceptance: phone install and streaming, image generation, VS Code extension installation, coding-agent end-to-end approval/branch/PR flow, responsive/touch/3D performance and accessibility checks.
 - Live tests that may consume paid provider usage, production signing-key setup and account-owner-only configuration remain outside unattended verification. No secrets or signing keys should be shared in chat.
 
+
+
+## Confirmed chat failure root cause — 2026-12-23
+
+- User reproduced the chat failure in production. The exact Prisma error says it cannot deserialize PostgreSQL column type `void`.
+- Root cause identified in `src/lib/ai-budget.ts`: both `reserveAiBudget` and `reserveFlatAiBudget` called `tx.$queryRaw` with `SELECT pg_advisory_xact_lock(84273910)`. PostgreSQL advisory transaction lock functions return `void`, which Prisma cannot deserialize as a raw result.
+- Fix prepared in PR #52 branch: execute the advisory lock inside a materialized CTE and return only `TRUE AS locked`, a Prisma-supported boolean. The transaction-scoped lock and spending cap remain enabled; no lock or budget protection is bypassed.
+- The same fix covers chat and flat-reservation workflows such as image generation.
+- Awaiting CI verification and production deployment before declaring chat fixed. User must retry a short message after deployment to confirm end-to-end streaming.
