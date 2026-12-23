@@ -131,9 +131,27 @@ describe("provider streaming adapter contracts", () => {
       headers: expect.objectContaining({ Authorization: "Bearer test-openai-key" }),
       body: expect.stringContaining('"stream":true')
     }));
-    const requestBody = JSON.parse(fetchMock.mock.calls[0][1].body as string);
-    expect(requestBody.chat_template_kwargs.enable_thinking).toBe(true);
     expect(usage).toContainEqual({inputTokens:7,outputTokens:3,totalTokens:10});
+  });
+
+  it("keeps GLM reasoning enabled in Cloudflare streaming requests", async () => {
+    process.env.CLOUDFLARE_API_TOKEN = "test-cloudflare-key";
+    process.env.CLOUDFLARE_ACCOUNT_ID = "test-cloudflare-account";
+    const fetchMock = vi.fn().mockResolvedValue(new Response(
+      'data: {"choices":[{"delta":{"content":"Reasoned"}}]}\n\n' +
+      'data: [DONE]\n\n',
+      { status: 200, headers: { "Content-Type": "text/event-stream" } }
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    const { streamWithProvider } = await import("./ai-providers");
+    const answer = await collect(streamWithProvider({
+      providerId: "cloudflare",
+      model: "@cf/zai-org/glm-4.7-flash",
+      messages: [{ role: "user", content: "Solve this carefully." }]
+    }));
+    expect(answer).toBe("Reasoned");
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.chat_template_kwargs.enable_thinking).toBe(true);
   });
 
   it("uses Anthropic Messages SSE events and accumulates reported token counts", async () => {
