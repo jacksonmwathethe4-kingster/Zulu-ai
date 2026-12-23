@@ -236,8 +236,8 @@ export async function POST(request: NextRequest) {
         let finalUsage: ProviderUsage = {};
         let finalLatencyMs = 0;
         for (const candidate of providerCandidates) {
-          const candidateModel = isAutomatic
-            ? ("model" in candidate ? candidate.model : candidate.provider.defaultModel)
+          const candidateModel: string = isAutomatic
+            ? automaticCandidates.find(item => item.provider.id === candidate.provider.id)?.model || candidate.provider.defaultModel
             : candidate.provider.id === selected.id ? model : candidate.provider.defaultModel;
           usedProvider = candidate.provider;
           usedModel = candidateModel;
