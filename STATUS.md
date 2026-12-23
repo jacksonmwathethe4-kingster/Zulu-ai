@@ -254,3 +254,9 @@ Never mark a feature fully complete solely because its code exists or CI passes.
 
 ### Migration script CI correction
 - The first CI run caught the migration helper using CommonJS imports, which violated the repository's ESLint rule. Converted it to native ESM; no database or budget safeguards were weakened.
+
+
+## 2026-12-23 settings simplification
+- Removed the decorative provider-orbit visualization from settings.
+- Removed paid-provider setup prompts from the normal settings screen. The page now explains the free-only GLM/Gemma routing and that image generation remains paused pending account-owner billing verification.
+- Provider comparison is hidden unless more than one approved provider is configured.

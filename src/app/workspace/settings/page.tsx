@@ -37,30 +37,12 @@ export default function SettingsPage() {
     ["AI_MODEL",status?.checks.model||"default","Defaults to GLM-4.7-Flash for Cloudflare."],
     ["DATABASE_URL",database==="ok"?"connected":database,"Neon PostgreSQL connection."]
   ];
-  const setup=[
-    ["OpenAI","OPENAI_API_KEY","OPENAI_MODEL"],
-    ["Anthropic Claude","ANTHROPIC_API_KEY","ANTHROPIC_MODEL"],
-    ["Google Gemini","GOOGLE_AI_API_KEY","GOOGLE_AI_MODEL"]
-  ];
   return <main className="zulu-page min-h-screen px-5 py-8 sm:px-8">
     <div className="mx-auto max-w-3xl">
       <Link href="/workspace" className="text-sm text-zinc-500">← Workspace</Link>
-      <p className="zulu-kicker mt-8">PORTAL 05 / MODEL INTELLIGENCE</p>
-      <h1 className="mt-2 text-3xl font-semibold">Connections & intelligence</h1>
-      <p className="mt-3 text-sm leading-6 text-zinc-400">Connect multiple AI providers. Every key stays on the server and is never sent to the browser.</p>
-      <section className="zulu-model-orbit mt-7" aria-label="Provider network visualization">
-        <div className="zulu-orbit-core"><span>Z</span><small>INTELLIGENCE CORE</small></div>
-        <div className="zulu-orbit-track zulu-orbit-track-one" />
-        <div className="zulu-orbit-track zulu-orbit-track-two" />
-        <div className="zulu-orbit-nodes" role="list" aria-label="Provider status list">
-          {(status?.providers || []).map((provider,index) => <div key={provider.id} role="listitem" className={"zulu-provider-node zulu-provider-node-" + index}>
-            <span className={"zulu-provider-node-dot " + (provider.status === "verified" ? "is-verified" : provider.status === "unavailable" ? "is-unavailable" : provider.configured ? "is-configured" : "")} />
-            <span>{provider.name}</span>
-            <small>{provider.status === "verified" ? "VERIFIED" : provider.status === "unavailable" ? "UNAVAILABLE" : provider.configured ? "CONFIGURED · UNVERIFIED" : "DISCONNECTED"}</small>
-          </div>)}
-        </div>
-        <p className="zulu-orbit-caption">PROVIDER NETWORK / REAL SERVER CONFIGURATION</p>
-      </section>
+      <p className="zulu-kicker mt-8">CONNECTIONS / FREE AI MODE</p>
+      <h1 className="mt-2 text-3xl font-semibold">AI & connections</h1>
+      <p className="mt-3 text-sm leading-6 text-zinc-400">ZULU AI is currently locked to its free-only Cloudflare setup. Your provider keys stay on the server.</p>
       <section id="providers" className="mt-8 scroll-mt-8 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
         <div className="flex items-center justify-between gap-3"><h2 className="font-medium">Provider connections</h2><span className="text-xs text-emerald-300">{status?.providers.filter(provider => provider.status === "verified").length || 0} verified providers</span></div>
         <div className="mt-5 space-y-4">
@@ -77,18 +59,11 @@ export default function SettingsPage() {
         <p className="mt-5 text-xs leading-5 text-zinc-500">Configured means a server key exists. A provider is only verified after a successful live request. Choose among configured providers and their models directly in the chat screen.</p>
         <p className="mt-5 text-xs text-zinc-500">Use each provider&apos;s Test connection button to verify its actual API key and model. Testing a paid provider may incur usage charges.</p>
       </section>
-      <section className="mt-5 rounded-2xl border border-violet-400/20 bg-violet-400/[0.04] p-5">
-        <h2 className="font-medium">Add more providers securely</h2>
-        <p className="mt-2 text-sm leading-6 text-zinc-400">An adult account owner must create and manage any external provider accounts, approve applicable usage costs, and add each secret directly in Render → ZULU AI → Environment. Do not create provider accounts or add paid credentials yourself. Never paste keys into ZULU chat, VS Code, or GitHub.</p>
-        <div className="mt-4 space-y-4">
-          {setup.map(([name,key,model])=><div key={key} className="border-t border-white/10 pt-4">
-            <p className="text-sm font-medium">{name}</p>
-            <p className="mt-1 font-mono text-xs text-violet-200">{key}</p>
-            <p className="mt-1 font-mono text-[11px] text-zinc-500">{model} (optional model override)</p>
-          </div>)}
-        </div>
+      <section className="mt-5 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
+        <h2 className="font-medium">Free-only mode</h2>
+        <p className="mt-2 text-sm leading-6 text-zinc-400">Everyday chat uses GLM-4.7-Flash. Coding and deeper reasoning use Gemma 4 through Cloudflare Workers AI. Paid-provider fallback is disabled. Image generation stays paused until the account owner verifies the Cloudflare plan and deliberately enables it.</p>
       </section>
-            <ModelCompare providers={status?.providers || []} />
+      {(status?.providers || []).filter(provider => provider.configured).length > 1 && <ModelCompare providers={status?.providers || []} />
       <div id="integrations" className="scroll-mt-8"><GitHubConnection /></div>
       <section className="mt-5 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
