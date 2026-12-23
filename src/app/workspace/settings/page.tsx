@@ -63,7 +63,7 @@ export default function SettingsPage() {
         <h2 className="font-medium">Free-only mode</h2>
         <p className="mt-2 text-sm leading-6 text-zinc-400">Everyday chat uses GLM-4.7-Flash. Coding and deeper reasoning use Gemma 4 through Cloudflare Workers AI. Paid-provider fallback is disabled. Image generation stays paused until the account owner verifies the Cloudflare plan and deliberately enables it.</p>
       </section>
-      {(status?.providers || []).filter(provider => provider.configured).length > 1 && <ModelCompare providers={status?.providers || []} />
+      {(status?.providers || []).filter(provider => provider.configured).length > 1 && <ModelCompare providers={status?.providers || []} />}
       <div id="integrations" className="scroll-mt-8"><GitHubConnection /></div>
       <section className="mt-5 rounded-2xl border border-white/10 bg-white/[0.025] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
