@@ -80,9 +80,7 @@ export async function POST(request: NextRequest) {
   const catalogue = getProviderCatalogue();
   const isAutomatic = !parsed.data.providerId || parsed.data.providerId === "auto";
   const automaticCandidates = isAutomatic ? getAutoProviderCandidates(parsed.data.message) : [];
-  const automatic = safeAttachments.length
-    ? automaticCandidates.find(item => ["openai", "anthropic", "google"].includes(item.provider.id)) || null
-    : automaticCandidates[0] || null;
+  const automatic = safeAttachments.length ? null : automaticCandidates[0] || null;
   const selected = isAutomatic
     ? automatic?.provider
     : catalogue.find(item => item.id === parsed.data.providerId);
@@ -101,7 +99,7 @@ export async function POST(request: NextRequest) {
 
   if (safeAttachments.length && !["openai", "anthropic", "google"].includes(selected.id)) {
     return NextResponse.json({
-      error: "PDF and image attachments require a multimodal provider. Select OpenAI, Claude or Gemini in Model and project options, then send again."
+      error: "File and image understanding is not enabled in free-only mode yet. Send a text question instead."
     }, { status: 400 });
   }
   const model = parsed.data.modelId || selected.defaultModel;
@@ -236,7 +234,9 @@ export async function POST(request: NextRequest) {
         let finalUsage: ProviderUsage = {};
         let finalLatencyMs = 0;
         for (const candidate of providerCandidates) {
-          const candidateModel = !isAutomatic && candidate.provider.id === selected.id ? model : candidate.provider.defaultModel;
+          const candidateModel = isAutomatic
+            ? ("model" in candidate ? candidate.model : candidate.provider.defaultModel)
+            : candidate.provider.id === selected.id ? model : candidate.provider.defaultModel;
           usedProvider = candidate.provider;
           usedModel = candidateModel;
           answer = "";
