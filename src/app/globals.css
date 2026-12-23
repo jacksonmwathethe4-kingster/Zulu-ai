@@ -939,3 +939,56 @@ body { background: transparent; color: var(--zulu-text); }
 @media (max-width: 1023px) {
   .zulu-quality-control { display: none; }
 }
+
+
+/* ZULU AI simplified workspace: chat first, with three clear tools. */
+.zulu-simple-nav {
+  position: fixed;
+  z-index: 40;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: min(390px, calc(100vw - 24px));
+  padding: 6px;
+  border: 1px solid rgba(255,255,255,.11);
+  border-radius: 18px;
+  background: rgba(12,12,19,.94);
+  box-shadow: 0 12px 36px rgba(0,0,0,.32);
+  backdrop-filter: blur(18px);
+}
+.zulu-simple-nav a {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: #a1a1aa;
+  font-size: 12px;
+  text-decoration: none;
+  transition: color 160ms ease, background 160ms ease;
+}
+.zulu-simple-nav a.is-active {
+  color: #f5f3ff;
+  background: rgba(139,92,246,.2);
+}
+.zulu-simple-nav a:hover { color: white; background: rgba(255,255,255,.07); }
+body:has(.zulu-simple-nav) { padding-bottom: 82px; }
+@media (max-width: 1023px) {
+  .zulu-simple-nav {
+    right: 12px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: 12px;
+    width: auto;
+    transform: none;
+    min-height: 58px;
+  }
+  .zulu-simple-nav a { min-height: 44px; }
+  body:has(.zulu-simple-nav) .zulu-chat-shell { padding-bottom: 12px; }
+}
