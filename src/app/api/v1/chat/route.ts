@@ -279,6 +279,9 @@ export async function POST(request: NextRequest) {
             await settleAiBudgetReservation(budgetReservation.id);
             break;
           } catch (error) {
+            // A failed upstream call can still incur input-token usage. Settle
+            // its reservation so retries do not leave it orphaned indefinitely.
+            await settleAiBudgetReservation(budgetReservation.id);
             lastError = error;
             // Never switch providers after any user-visible output has been sent.
             if (answer.length > 0 || !isAutomatic) throw error;
