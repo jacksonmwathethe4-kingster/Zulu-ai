@@ -10,11 +10,19 @@ export default function CreatePage() {
   const [image, setImage] = useState("");
   const [model, setModel] = useState("");
   const [busy, setBusy] = useState(false);
-  const [costApproved, setCostApproved] = useState(false);
+  const [generationEnabled, setGenerationEnabled] = useState(false);
+  const [availabilityChecked, setAvailabilityChecked] = useState(false);
   const [error, setError] = useState("");
   const [history, setHistory] = useState<ImageHistoryEntry[]>([]);
   const [selectedImage, setSelectedImage] = useState<ImageHistoryEntry | null>(null);
   useEffect(() => { listImageHistory().then(setHistory).catch(() => setHistory([])); }, []);
+  useEffect(() => {
+    fetch("/api/v1/images/generate", { cache: "no-store" })
+      .then(response => response.json())
+      .then(data => setGenerationEnabled(data.enabled === true))
+      .catch(() => setGenerationEnabled(false))
+      .finally(() => setAvailabilityChecked(true));
+  }, []);
   useEffect(() => {
     if (!selectedImage) return;
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -26,7 +34,7 @@ export default function CreatePage() {
 
   async function generate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || prompt.trim().length < 5 || !costApproved) return;
+    if (busy || !generationEnabled || prompt.trim().length < 5) return;
     setBusy(true);
     setError("");
     setImage("");
@@ -64,10 +72,9 @@ export default function CreatePage() {
         <textarea id="image-prompt" value={prompt} onChange={event => setPrompt(event.target.value)} maxLength={2048} rows={5} placeholder="A cinematic editorial illustration of a futuristic coastal city at sunrise, elegant architecture, soft violet and amber light…" className="mt-3 w-full resize-y rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-zinc-100 outline-none focus:border-violet-400/50" />
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <span className="text-[11px] text-zinc-500">{prompt.length}/2048 characters · 4-step generation</span>
-          <button disabled={busy || prompt.trim().length < 5 || !costApproved} className="rounded-xl bg-violet-500 px-5 py-3 text-xs font-semibold text-white disabled:opacity-40">{busy ? "Creating image…" : "Generate image →"}</button>
+          <button disabled={busy || !availabilityChecked || !generationEnabled || prompt.trim().length < 5} className="rounded-xl bg-violet-500 px-5 py-3 text-xs font-semibold text-white disabled:opacity-40">{busy ? "Creating image…" : !availabilityChecked ? "Checking availability…" : !generationEnabled ? "Generation paused" : "Generate image →"}</button>
         </div>
-        <label className="mt-4 flex items-start gap-2 text-xs leading-5 text-amber-100/90"><input type="checkbox" checked={costApproved} onChange={event => setCostApproved(event.target.checked)} className="mt-1" /><span>I have confirmed that the Cloudflare account owner approves any applicable image-generation usage costs.</span></label>
-        <p className="mt-2 text-[11px] leading-5 text-zinc-500">Image generation may use paid Cloudflare Workers AI capacity or account credits. Do not proceed without the account owner’s approval.</p>
+        <p role="status" className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs leading-5 text-zinc-400">{!availabilityChecked ? "Checking whether image generation has been enabled by the account owner…" : generationEnabled ? "Image generation is enabled by the account owner. Requests may consume Cloudflare account usage." : "Image generation is paused. The account owner must first verify the Cloudflare plan and billing settings, then enable it server-side. This app will not send image-generation requests while it is paused."}</p>
       </form>
 
       {error && <p role="alert" className="mt-5 rounded-xl border border-rose-400/20 p-4 text-sm text-rose-200">{error}</p>}

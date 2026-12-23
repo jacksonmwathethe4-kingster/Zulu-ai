@@ -11,9 +11,26 @@ const schema = z.object({
   prompt: z.string().trim().min(5).max(2048)
 });
 
+function imageGenerationEnabled() {
+  // This must be enabled server-side by the account owner after checking billing.
+  return process.env.ZULU_IMAGE_GENERATION_ENABLED === "true";
+}
+
+export async function GET() {
+  return NextResponse.json({
+    enabled: imageGenerationEnabled(),
+    message: imageGenerationEnabled()
+      ? "Image generation is enabled by the account owner."
+      : "Image generation is paused until the account owner verifies the Cloudflare plan and explicitly enables it."
+  }, { headers: { "Cache-Control": "no-store" } });
+}
+
 export async function POST(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  if (!imageGenerationEnabled()) {
+    return NextResponse.json({ error: "Image generation is paused until the account owner verifies the Cloudflare plan and explicitly enables it. No image request was sent." }, { status: 503 });
+  }
 
   const rate = await consumeDistributedRateLimit("image-generate:" + user.id, 2, 60_000);
   if (!rate.allowed) {
