@@ -3,7 +3,7 @@ const config = {
   appName: "ZULU AI",
   webDir: "www",
   server: {
-    url: "https://zulu-ai.onrender.com",
+    url: "https://zulu-ai.onrender.com/workspace/chat",
     cleartext: false,
     androidScheme: "https"
   },
