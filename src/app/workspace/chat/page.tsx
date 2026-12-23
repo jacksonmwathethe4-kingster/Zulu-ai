@@ -52,35 +52,17 @@ export default function ChatPage() {
     if (!selected.length) return;
     const allowedText = /\.(txt|md|mdx|json|csv|ts|tsx|js|jsx|mjs|cjs|py|html|css|scss|yml|yaml|toml|sql|xml|sh|log)$/i;
     const nextText = [...attachments];
-    const nextBinary = [...binaryAttachments];
     let totalText = nextText.reduce((sum, file) => sum + file.content.length, 0);
-    let totalBinary = nextBinary.reduce((sum, file) => sum + file.sizeBytes, 0);
     for (const file of selected) {
-      if (nextText.length + nextBinary.length >= 3) { setError("Attach up to 3 files per message."); break; }
+      if (nextText.length >= 3) { setError("Attach up to 3 files per message."); break; }
       const extension = file.name.toLowerCase().split(".").pop() || "";
       const fallbackMime = extension === "pdf" ? "application/pdf" : extension === "png" ? "image/png" : extension === "jpg" || extension === "jpeg" ? "image/jpeg" : extension === "webp" ? "image/webp" : "";
       const mimeType = ["application/pdf", "image/png", "image/jpeg", "image/webp"].includes(file.type) ? file.type : fallbackMime;
       if (["application/pdf", "image/png", "image/jpeg", "image/webp"].includes(mimeType)) {
-        if (file.size > 2 * 1024 * 1024) { setError(file.name + " is larger than the 2 MB per-file limit."); continue; }
-        if (totalBinary + file.size > 5 * 1024 * 1024) { setError("PDF and image attachments are limited to 5 MB total per message."); break; }
-        try {
-          const dataUrl = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Unreadable file"));
-            reader.onerror = () => reject(new Error("Could not read file"));
-            reader.readAsDataURL(file);
-          });
-          const dataBase64 = dataUrl.split(",")[1] || "";
-          if (!dataBase64) { setError("Could not encode " + file.name + "."); continue; }
-          const name = file.name.replace(/[\r\n\u0000]/g, "_").slice(0, 100);
-          nextBinary.push({ name, mimeType, sizeBytes: file.size, dataBase64 });
-          totalBinary += file.size;
-        } catch {
-          setError("Could not read " + file.name + ".");
-        }
+        setError("PDF and image understanding is unavailable in free-only mode. Attach a text or code file instead.");
         continue;
       }
-      if (!allowedText.test(file.name)) { setError(file.name + " is not a supported text, PDF or image file."); continue; }
+      if (!allowedText.test(file.name)) { setError(file.name + " is not a supported text or code file."); continue; }
       if (file.size > 12 * 1024) { setError(file.name + " is larger than the 12 KB per-file text limit."); continue; }
       try {
         const content = await file.text();
@@ -94,7 +76,7 @@ export default function ChatPage() {
       }
     }
     setAttachments(nextText);
-    setBinaryAttachments(nextBinary);
+    setBinaryAttachments([]);
   }
 
   async function loadConversations() {
@@ -255,7 +237,7 @@ export default function ChatPage() {
     <form onSubmit={send} className={"zulu-composer w-full " + (centered ? "max-w-[780px]" : "max-w-[820px]")}>
       {error && <p role="alert" className="mb-3 rounded-xl border border-rose-400/20 bg-rose-400/[.07] px-4 py-3 text-left text-sm text-rose-200">{error}</p>}
       <div className="zulu-chat-composer-wrap rounded-[24px] p-3 sm:p-4">
-        <input ref={fileInput} type="file" multiple accept=".txt,.md,.mdx,.json,.csv,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.html,.css,.scss,.yml,.yaml,.toml,.sql,.xml,.sh,.log,.pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" onChange={addAttachments} className="hidden" aria-label="Choose text or code files" />
+        <input ref={fileInput} type="file" multiple accept=".txt,.md,.mdx,.json,.csv,.ts,.tsx,.js,.jsx,.mjs,.cjs,.py,.html,.css,.scss,.yml,.yaml,.toml,.sql,.xml,.sh,.log" onChange={addAttachments} className="hidden" aria-label="Choose text or code files" />
         {(attachments.length + binaryAttachments.length) > 0 && <div className="mb-3 flex flex-wrap gap-2">{[...attachments.map(file => ({ name: file.name, kind: "text" })), ...binaryAttachments.map(file => ({ name: file.name, kind: file.mimeType === "application/pdf" ? "PDF" : "image" }))].map((file, index) => <span key={file.name + index} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-violet-300/20 bg-violet-300/[.07] px-2.5 py-1.5 text-xs text-violet-100"><span className="max-w-[180px] truncate">{file.name} · {file.kind}</span><button type="button" onClick={() => { if (index < attachments.length) setAttachments(current => current.filter((_, itemIndex) => itemIndex !== index)); else setBinaryAttachments(current => current.filter((_, itemIndex) => itemIndex !== index - attachments.length)); }} aria-label={"Remove " + file.name} className="text-violet-200/70 hover:text-white">×</button></span>)}</div>}
         <p className="mb-2 px-1 text-[10px] leading-4 text-zinc-500">Ask anything or turn on Search for current web information. Use Images to create pictures.</p>
         <textarea

@@ -238,3 +238,8 @@ Do not label the product fully complete until the live owner/device acceptance g
 - No provider usage test, image generation test, paid-provider test, billing change, or production signing-key operation was performed as part of this audit.
 
 Never mark a feature fully complete solely because its code exists or CI passes.
+
+## 2026-12-23 free-mode UX and mobile artifact update
+- Chat file picker now accepts only supported text/code formats in the free-only configuration. PDF and image selection is rejected with an explicit explanation instead of allowing an upload that the selected provider cannot understand.
+- Removed an unused landing-page map index that produced a Next.js ESLint warning.
+- Android APK workflow now rebuilds when app source changes, so a fresh installable shell artifact can be produced for the latest web app release.

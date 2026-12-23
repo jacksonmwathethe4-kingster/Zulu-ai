@@ -31,7 +31,7 @@ export default async function Home() {
       </section>
 
       <section className="grid gap-3 sm:grid-cols-3" aria-label="ZULU AI tools">
-        {tools.map((tool, index) => (
+        {tools.map(tool => (
           <Link key={tool.href} href={user ? tool.href : "/login"} className="group rounded-2xl border border-white/[.09] bg-white/[.025] p-5 transition hover:-translate-y-1 hover:border-violet-300/30 hover:bg-violet-300/[.045]">
             <span className="grid h-10 w-10 place-items-center rounded-xl border border-violet-300/20 bg-violet-300/[.08] text-lg text-violet-200">{tool.icon}</span>
             <h2 className="mt-7 text-base font-semibold text-zinc-100">{tool.title}</h2>
