@@ -155,6 +155,8 @@ export default function ChatPage() {
       ? textContent + "\n\nAttached PDF/image files (untrusted content): " + binaryAttachments.map(file => file.name + " (" + file.mimeType + ")").join(", ")
       : textContent;
     const attachmentMetadata = binaryAttachments.map(({ name, mimeType, sizeBytes }) => ({ name, mimeType, sizeBytes }));
+    const pendingTextAttachments = attachments;
+    const pendingBinaryAttachments = binaryAttachments;
     setInput("");
     setAttachments([]);
     setBinaryAttachments([]);
@@ -230,7 +232,13 @@ export default function ChatPage() {
       if (!answer.trim()) throw new Error("The selected model returned no readable answer. Check the provider connection and model.");
       await loadConversations();
     } catch (err) {
-      if (err instanceof Error && err.name !== "AbortError") setError(err.message);
+      if (err instanceof Error && err.name !== "AbortError") {
+        setError(err.message);
+        // Keep failed drafts available so a temporary server/provider error does not erase the user's work.
+        setInput(current => current.trim() ? current : typedContent);
+        setAttachments(current => current.length ? current : pendingTextAttachments);
+        setBinaryAttachments(current => current.length ? current : pendingBinaryAttachments);
+      }
       setMessages(current => current.filter((item, index) => !(index === current.length - 1 && item.role === "assistant" && !item.content)));
     } finally {
       setBusy(false);
